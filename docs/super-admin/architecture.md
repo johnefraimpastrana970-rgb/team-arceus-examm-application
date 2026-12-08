@@ -10,7 +10,7 @@ Every module uses one of two API layers, and they never mix:
 
 | Layer | File | Backed by | Used for |
 | --- | --- | --- | --- |
-| `ExamApp.adminApi` | `js/admin-api.js` + `js/admin-live.js` | **Supabase (live)** | Sign-in, Command Center counts, Student/Teacher Masterlists, Class Masterlists, Audit & Activity Log |
+| `ExamApp.adminApi` | `js/admin-api.js` + `js/admin-live.js` | **Supabase (live)** | Sign-in, Command Center counts, Student/Teacher Masterlists, Masterlist Imports, Class Masterlists, Audit & Activity Log |
 | `ExamApp.adminOpsApi` | `js/ops/admin-ops-api.js` + `js/ops/admin-ops-mock.js` | **Browser simulation (demo)** | Notifications now; incidents, monitoring, exam control and the other new modules later |
 
 Rules for the demo layer:
@@ -37,6 +37,10 @@ Central management/
   js/ops/admin-ops-mock.js        demo adapter (notifications)
   js/admin-search.js              global search: pages + LIVE students/teachers + demo records
   js/admin-shell.js               sidebar groups, header (search, status, quick actions, bell), breadcrumbs
+  imports.html + js/pages/imports.js   Masterlist Imports (LIVE) — see masterlist-imports.md
+  js/admin-import-file.js         reads CSV / XLSX in the browser (no library)
+  js/admin-import-map.js          column → field matching, ambiguity detection
+  css/admin-imports.css
 ```
 
 Script order on every shell page: `admin-live.js` → `components/admin-ui.js` →
@@ -49,8 +53,8 @@ Script order on every shell page: `admin-live.js` → `components/admin-ui.js` �
   are shown greyed out with a **Soon** tag and aren't links.
 - Admin Profile and Notifications are in the header only (Account menu and
   bell), so links aren't repeated.
-- Quick actions link to existing pages with `?action=add` or `?action=import`
-  (Student and Teacher Masterlists).
+- Quick actions link to existing pages: `?action=add` on the Student and
+  Teacher Masterlists, and `imports.html?kind=student|teacher` for imports.
 - Global search opens with the header button, `/` or `Ctrl+K`.
 
 ## Build phases
@@ -77,6 +81,8 @@ Script order on every shell page: `admin-live.js` → `components/admin-ui.js` �
 
 ## Database status
 
-No database, schema, policy or Auth change was made for the Super Admin
-expansion. `supabase/migrations/20261209000000_hardening.sql` exists but is
-**on hold and not applied**.
+Phase 1 made no database change. For Masterlist Imports (approved
+2026-12-09) two migrations are written and tested locally but **not applied**;
+the project owner applies them in the SQL Editor, in this order:
+`20261209000000_hardening.sql`, then `20261210000000_masterlist_imports.sql`.
+Until then the Masterlist Imports page answers "migration required".

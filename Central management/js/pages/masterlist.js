@@ -28,7 +28,7 @@
     ctx.root.appendChild(T.pageHead("Student Masterlist",
       "The registrar's full copy of the student masterlist (central masterlist). A student on this list with status Enrolled can sign in to the Student Portal with their Student ID and a code sent to the Gmail below — no registration. Teachers' class masterlists are checked against it.",
       [T.btn("Add student", { primary: true, onClick: function () { editDialog(null); } }),
-       T.btn("Import CSV", { onClick: importDialog }),
+       h("a", { class: "btn btn--ghost btn--sm", href: acfg.routes.imports + "?kind=student" }, "Import CSV / Excel"),
        T.btn("Export CSV", { onClick: exportCsv })]));
 
     /* toolbar */
@@ -96,8 +96,10 @@
         return ctx.call("getStudent", id).then(function (s) {
           body.innerHTML = "";
           body.appendChild(T.kv([
-            ["Student ID", s.studentId], ["Name", s.fullName], ["Program", s.program], ["Year level", String(s.yearLevel)],
-            ["Section", s.section], ["Status", statusChip(s.status)], ["Masterlist Gmail", s.gclassEmail],
+            ["Student ID", s.studentId], ["Name", s.fullName], ["Middle name", s.middleName], ["Program", s.program], ["Department", s.department],
+            ["Year level", String(s.yearLevel)], ["Section", s.section],
+            ["Academic year / semester", [s.academicYear, s.semesterLabel].filter(Boolean).join(" · ")],
+            ["Status", statusChip(s.status)], ["Masterlist email", s.gclassEmail],
             ["Student account", accountChip(s.account)],
             ["Class masterlists", s.classMasterlists.length ? s.classMasterlists.join("; ") : "Not on any class masterlist"],
             ["Last changed", ui.formatDate(s.updatedAt) + " by " + s.updatedBy + " (version " + s.version + ")"],
@@ -115,18 +117,23 @@
     /* ---- add / edit ---------------------------------------------------------------- */
     function editDialog(s) {
       var create = !s;
-      s = s || { studentId: "", lastName: "", firstName: "", program: programs[0] || "", yearLevel: 1, section: "", status: "enrolled", gclassEmail: "" };
+      s = s || { studentId: "", lastName: "", firstName: "", middleName: "", program: programs[0] || "", department: "", yearLevel: 1, section: "",
+                 academicYear: "", semester: "", status: "enrolled", gclassEmail: "" };
       var f = {
         studentId: T.field({ label: "Student ID", value: s.studentId, required: true, placeholder: "24-10001", maxlength: 20, hint: create ? "Cannot be changed later." : "Student IDs cannot be changed." }),
         lastName: T.field({ label: "Last name", value: s.lastName, required: true, maxlength: 60 }),
-        firstName: T.field({ label: "First name (and middle name)", value: s.firstName, required: true, maxlength: 60 }),
+        firstName: T.field({ label: "First name", value: s.firstName, required: true, maxlength: 60 }),
+        middleName: T.field({ label: "Middle name", value: s.middleName || "", maxlength: 60, hint: "Optional." }),
         program: T.field({ label: "Program", value: s.program, required: true, maxlength: 80, placeholder: "BS Civil Engineering" }),
+        department: T.field({ label: "Department", value: s.department || "", maxlength: 100, placeholder: "Department of Civil Engineering", hint: "Optional." }),
         yearLevel: T.field({ label: "Year level", type: "select", value: String(s.yearLevel), options: [1, 2, 3, 4, 5, 6].map(function (n) { return [String(n), String(n)]; }) }),
         section: T.field({ label: "Section", value: s.section, required: true, placeholder: "BSCE - 3A", maxlength: 20 }),
+        academicYear: T.field({ label: "Academic year", value: s.academicYear || "", maxlength: 12, placeholder: "2026-2027", hint: "Optional." }),
+        semester: T.field({ label: "Semester", type: "select", value: s.semester || "", options: [["", "(not set)"], ["first", "1st semester"], ["second", "2nd semester"], ["summer", "Summer"]] }),
         status: T.field({ label: "Enrollment status", type: "select", value: s.status, options: Object.keys(STATUSES).map(function (k) { return [k, STATUSES[k]]; }),
           hint: "Only Enrolled students can sign in for the first time, join classes or take exams." }),
-        gclassEmail: T.field({ label: "Google Classroom Gmail", type: "email", value: s.gclassEmail, required: true, maxlength: 120,
-          hint: "The first-time sign-in code is sent here. Must be unique." }),
+        gclassEmail: T.field({ label: "Email", type: "email", value: s.gclassEmail, required: true, maxlength: 120,
+          hint: "An @gmail.com or @icct.edu.ph address. The first-time sign-in code is sent here. Must be unique." }),
       };
       if (!create) f.studentId.input.readOnly = true;
       var grid = h("div", { class: "t-form-grid" }, Object.keys(f).map(function (k) { return f[k].wrap; }));
@@ -143,83 +150,6 @@
         } }] });
     }
 
-    /* ---- import ------------------------------------------------------------------------ */
-    function importDialog() {
-      var file = h("input", { type: "file", accept: ".csv,text/csv", class: "input", "aria-describedby": "imp-hint" });
-      var result = h("div", { class: "a-import-result", "aria-live": "polite" });
-      var parsed = null, fileName = "", key = null;
-      var body = h("div", null, [
-        h("p", null, "Columns: " + acfg.csvColumns.join(", ") + ". Existing students (same Student ID) are updated; new ones are added. Import never deletes anyone — set a status instead."),
-        h("div", { class: "field" }, [h("label", { class: "field__label", for: "imp-file" }, "CSV file"),
-          h("div", { class: "input-frame cut-frame cut-frame--sm" }, file),
-          h("p", { class: "field__hint", id: "imp-hint" }, "Up to " + T.bytes(acfg.importMaxBytes) + " and " + acfg.importMaxRows + " students. Check the file first — nothing is saved until you apply it.")]),
-        h("p", null, T.btn("Download template", { onClick: template })),
-        result,
-      ]);
-      file.id = "imp-file";
-      var dlg = T.dialog({ title: "Import masterlist CSV", eyebrow: "Central masterlist", xwide: true, body: body,
-        actions: [{ label: "Close" },
-          { label: "Check file", onClick: function (d) { return readFile(d).then(function () { return preview(d); }).then(function () { return true; }); } },
-          { label: "Apply import", primary: true, busyLabel: "Importing…", onClick: function (d) {
-            return readFile(d).then(function () {
-              key = key || ExamApp.adminApi.idempotencyKey("import");
-              return ctx.call("importMasterlist", { fileName: fileName, rows: parsed.rows, apply: true, idempotencyKey: key });
-            }).then(function (res) {
-              renderResult(res);
-              T.announce("Imported: " + res.added.length + " added, " + res.updated.length + " updated.");
-              load();
-              return true;
-            });
-          } }] });
-      file.addEventListener("change", function () { parsed = null; key = null; result.innerHTML = ""; dlg.clearError(); });
-
-      function readFile() {
-        if (parsed) return Promise.resolve(parsed);
-        var f0 = file.files && file.files[0];
-        if (!f0) return Promise.reject(new ExamApp.ApiError("VALIDATION", "Choose a CSV file first."));
-        if (f0.size > acfg.importMaxBytes) return Promise.reject(new ExamApp.ApiError("VALIDATION", "The file is larger than " + T.bytes(acfg.importMaxBytes) + "."));
-        if (!/\.csv$/i.test(f0.name)) return Promise.reject(new ExamApp.ApiError("VALIDATION", "Choose a .csv file (save the spreadsheet as CSV first)."));
-        return f0.text().then(function (text) {
-          var p = CSV.parseCsv(text, ["studentId", "lastName", "firstName", "program", "yearLevel", "section", "email"]);
-          if (p.error) throw new ExamApp.ApiError("VALIDATION", p.error + " Download the template to see the expected columns.");
-          if (!p.rows.length) throw new ExamApp.ApiError("VALIDATION", "The file has no student rows.");
-          fileName = f0.name; parsed = p;
-          return p;
-        });
-      }
-      function preview() {
-        return ctx.call("importMasterlist", { fileName: fileName, rows: parsed.rows, apply: false }).then(renderResult);
-      }
-      function renderResult(res) {
-        result.innerHTML = "";
-        result.appendChild(h("p", { class: "a-import-summary" }, [
-          h("strong", null, res.applied ? "Imported. " : "Check result (nothing saved yet). "),
-          res.added.length + " new · " + res.updated.length + " updated · " + res.unchanged + " unchanged · " + res.errors.length + " with problems",
-        ]));
-        if (res.warnings.length) result.appendChild(h("ul", { class: "notice a-warn-list" }, res.warnings.map(function (w) { return h("li", null, w); })));
-        if (res.errors.length) result.appendChild(T.section("Rows with problems (" + res.errors.length + ") — skipped", T.table([
-          { label: "Line", num: true, render: function (e) { return String(e.line); } },
-          { label: "Student ID", render: function (e) { return e.studentId; } },
-          { label: "Problems", render: function (e) { return h("ul", { class: "t-cm-problems" }, e.problems.map(function (p) { return h("li", null, p); })); } },
-        ], res.errors, { label: "Rows with problems", compact: true, rowHeader: false })));
-        if (res.added.length) result.appendChild(T.section("New students (" + res.added.length + ")", T.table([
-          { label: "Line", num: true, render: function (e) { return String(e.line); } },
-          { label: "Student ID", render: function (e) { return e.studentId; } },
-          { label: "Name", render: function (e) { return e.fullName; } },
-        ], res.added.slice(0, 200), { label: "New students", compact: true, rowHeader: false })));
-        if (res.updated.length) result.appendChild(T.section("Updated students (" + res.updated.length + ")", T.table([
-          { label: "Line", num: true, render: function (e) { return String(e.line); } },
-          { label: "Student ID", render: function (e) { return e.studentId; } },
-          { label: "Name", render: function (e) { return e.fullName; } },
-          { label: "Changes", render: function (e) { return e.fields.join(", "); } },
-        ], res.updated.slice(0, 200), { label: "Updated students", compact: true, rowHeader: false })));
-      }
-    }
-
-    function template() {
-      S.download("central-masterlist-template.csv", CSV.toCsv(acfg.csvColumns.slice(), [["24-99999", "Dela Cruz", "Juan Miguel", "BS Civil Engineering", 3, "BSCE - 3A", "enrolled", "juan.delacruz@gmail.com"]]));
-    }
-
     function exportCsv() {
       ctx.call("exportMasterlist").then(function (res) {
         S.download(res.fileName, res.csv);
@@ -231,6 +161,6 @@
     if (T.param("id")) openStudent(T.param("id"));
     /* Header quick actions link here with ?action=add|import. */
     var action = T.param("action");
-    if (action) { T.setParam("action", ""); if (action === "add") editDialog(null); else if (action === "import") importDialog(); }
+    if (action) { T.setParam("action", ""); if (action === "add") editDialog(null); else if (action === "import") window.location.replace(acfg.routes.imports + "?kind=student"); }
   });
 })(window.ExamApp);

@@ -20,6 +20,7 @@
       dashboard: "dashboard.html",
       masterlist: "masterlist.html",              // masterlist.html?q=<search>&id=<studentId>
       teachers: "teachers.html",                  // teachers.html?q=<search>&id=<employeeId>
+      imports: "imports.html",                    // imports.html?kind=student|teacher&batch=<batchId>
       classMasterlists: "class-masterlists.html",
       activity: "activity.html",
     }),
@@ -28,12 +29,17 @@
     passwordMinLength: 12,
 
     pageSize: 25,
+    /* Masterlist imports (the database enforces the same row limits). */
     importMaxRows: 5000,
-    importMaxBytes: 2 * 1024 * 1024,
+    importMaxTeacherRows: 2000,
+    importMaxBytes: 5 * 1024 * 1024,              // CSV or XLSX file size
+    importMaxUnzippedBytes: 40 * 1024 * 1024,     // XLSX: total size after unzipping (zip-bomb guard)
+    importAccept: ".csv,.xlsx",
 
-    /* CSV columns for the central masterlist (import + export + template). */
-    csvColumns: Object.freeze(["student_id", "last_name", "first_name", "program", "year_level", "section", "status", "gmail"]),
-    /* CSV columns for the teacher masterlist. */
-    teacherCsvColumns: Object.freeze(["employee_id", "honorific", "last_name", "first_name", "title", "department", "status", "gmail"]),
+    /* Export columns (same order as admin_export_students / admin_export_teachers). */
+    csvColumns: Object.freeze(["student_id", "last_name", "first_name", "program", "year_level", "section", "status", "email",
+                               "middle_name", "department", "academic_year", "semester"]),
+    teacherCsvColumns: Object.freeze(["employee_id", "honorific", "last_name", "first_name", "title", "department", "status", "email",
+                                      "middle_name"]),
   });
 })(window.ExamApp);

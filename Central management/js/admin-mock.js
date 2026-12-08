@@ -494,7 +494,7 @@
         return [r.studentId, r.lastName, r.firstName, r.program, r.yearLevel, r.section, r.status, r.gclassEmail];
       });
       audit(ctx.state, ctx.me, "masterlist.export", rows.length + " students");
-      return { fileName: "central-masterlist-" + iso(now()).slice(0, 10) + ".csv", csv: CM.toCsv(acfg.csvColumns.slice(), rows) };
+      return { fileName: "central-masterlist-" + iso(now()).slice(0, 10) + ".csv", csv: CM.toCsv(acfg.csvColumns.slice(0, 8), rows) };
     }),
 
     listClassMasterlists: guard(function () {
@@ -702,7 +702,16 @@
       return [t.employeeId, t.honorific, t.lastName, t.firstName, t.title, t.department, t.status, t.email];
     });
     audit(ctx.state, ctx.me, "teachers.export", rows.length + " teachers");
-    return { fileName: "teacher-masterlist-" + iso(now()).slice(0, 10) + ".csv", csv: CM.toCsv(acfg.teacherCsvColumns.slice(), rows) };
+    return { fileName: "teacher-masterlist-" + iso(now()).slice(0, 10) + ".csv", csv: CM.toCsv(acfg.teacherCsvColumns.slice(0, 8), rows) };
+  });
+
+  /* Staged masterlist imports run only on the live database (server-side
+     validation and an audited batch history cannot be simulated honestly). */
+  ["importPreview", "importCommit", "importCancel", "listImports", "getImport",
+   "listColumnTemplates", "saveColumnTemplate", "deleteColumnTemplate"].forEach(function (name) {
+    A[name] = function () {
+      return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Masterlist imports need the live database."));
+    };
   });
 
   ExamApp.adminApi.registerAdapter("mock", A);

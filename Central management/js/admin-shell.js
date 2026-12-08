@@ -21,6 +21,7 @@
     dashboard:        '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     masterlist:       '<path d="M5 3h14v18H5Z"/><path d="M9 7h6M9 11h6M9 15h4"/><circle cx="7" cy="7" r=".5"/><circle cx="7" cy="11" r=".5"/><circle cx="7" cy="15" r=".5"/>',
     teachers:         '<circle cx="9" cy="7" r="3.5"/><path d="M2.5 19c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M15 4h6v5h-6z"/><path d="M18 9v3"/>',
+    imports:          '<path d="M12 3v11M7 9l5 5 5-5"/><path d="M4 15v5h16v-5"/>',
     classMasterlists: '<rect x="3" y="4" width="8" height="7"/><rect x="13" y="4" width="8" height="7"/><path d="M3 15h18M3 19h12"/>',
     activity:         '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
     logout:           '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
@@ -51,6 +52,7 @@
     { group: "User Administration", items: [
       { key: "masterlist", label: "Student Masterlist" },
       { key: "teachers", label: "Teacher Masterlist" },
+      { key: "imports", label: "Masterlist Imports" },
       { key: "admins", label: "Administrators", soon: "Phase 2" },
     ] },
     { group: "Academics", items: [
@@ -86,9 +88,9 @@
 
   var QUICK_ACTIONS = [
     { label: "Add a student", href: function () { return routes.masterlist + "?action=add"; } },
-    { label: "Import student masterlist", href: function () { return routes.masterlist + "?action=import"; } },
+    { label: "Import student masterlist", href: function () { return routes.imports + "?kind=student"; } },
     { label: "Add a teacher", href: function () { return routes.teachers + "?action=add"; } },
-    { label: "Import teacher masterlist", href: function () { return routes.teachers + "?action=import"; } },
+    { label: "Import teacher masterlist", href: function () { return routes.imports + "?kind=teacher"; } },
     { label: "View audit & activity log", href: function () { return routes.activity; } },
   ];
 

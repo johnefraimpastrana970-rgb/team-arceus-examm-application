@@ -42,6 +42,14 @@
     listClassMasterlists: { method: "GET",  path: "/api/admin/class-masterlists" },
     getClassMasterlist:   { method: "GET",  path: "/api/admin/class-masterlists/:classId" },
     listActivity:         { method: "GET",  path: "/api/admin/activity?page=" },
+    importPreview:        { method: "POST", path: "/api/admin/imports  (validate + stage; saves nothing)" },
+    importCommit:         { method: "POST", path: "/api/admin/imports/:batchId/commit" },
+    importCancel:         { method: "POST", path: "/api/admin/imports/:batchId/cancel" },
+    listImports:          { method: "GET",  path: "/api/admin/imports?kind=&status=&from=&to=&page=" },
+    getImport:            { method: "GET",  path: "/api/admin/imports/:batchId?filter=&page=" },
+    listColumnTemplates:  { method: "GET",  path: "/api/admin/import-templates?kind=" },
+    saveColumnTemplate:   { method: "PUT",  path: "/api/admin/import-templates" },
+    deleteColumnTemplate: { method: "DELETE", path: "/api/admin/import-templates/:id" },
   });
 
   var METHODS = [
@@ -68,7 +76,19 @@
     "listClassMasterlists", // (token) -> [ClassMasterlist]
     "getClassMasterlist",   // (token, classId) -> { masterlist, students: [{ studentId, fullName, status }] }
     "listActivity",  // (token, { page, pageSize }) -> { items, total, page, pages }
+    // Masterlist imports (two steps; preview stores a batch, commit applies it once)
+    "importPreview", // (token, { kind, rows, fileName, fileSha256, mapping }) -> Batch + { warnings }
+    "importCommit",  // (token, batchId) -> Batch + { alreadyCommitted }   safe to retry
+    "importCancel",  // (token, batchId) -> Batch
+    "listImports",   // (token, { kind, status, from, to, page, pageSize }) -> { items: [Batch], total, page, pages }
+    "getImport",     // (token, batchId, { filter, page, pageSize }) -> { batch, rows, total, page, pages }
+    "listColumnTemplates",  // (token, kind) -> [{ id, kind, name, mapping, createdBy, updatedAt }]
+    "saveColumnTemplate",   // (token, { kind, name, mapping }) -> Template   same name replaces
+    "deleteColumnTemplate", // (token, id) -> { deleted: true }
   ];
+
+  // Large files take longer on the server; commit is safe to retry.
+  var TIMEOUTS = { importPreview: 120000, importCommit: 120000 };
 
   var adapters = {};
   function mode() { return ExamApp.adminConfig.mode || ExamApp.config.mode; }
@@ -104,7 +124,7 @@
       var args = arguments, timer;
       var call = Promise.resolve().then(function () { var a = current(); return a[name].apply(a, args); });
       var timeout = new Promise(function (_, reject) {
-        timer = setTimeout(function () { reject(new ApiError("TIMEOUT", "The server did not answer in time.", { outcome: "unknown", method: name })); }, 15000);
+        timer = setTimeout(function () { reject(new ApiError("TIMEOUT", "The server did not answer in time.", { outcome: "unknown", method: name })); }, TIMEOUTS[name] || 15000);
       });
       return Promise.race([call, timeout]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
     };

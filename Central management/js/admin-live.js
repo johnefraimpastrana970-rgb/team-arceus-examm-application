@@ -23,6 +23,9 @@
     "teachers.export": "Exported teacher masterlist",
     "teacher.view": "Viewed teacher record",
     "class-masterlist.view": "Viewed class masterlist",
+    "import.cancel": "Cancelled a masterlist import",
+    "import.template-save": "Saved a column mapping",
+    "import.template-delete": "Deleted a column mapping",
   };
 
   function error(code, message, details) {
@@ -47,7 +50,10 @@
     if (!code && context === "refresh" && (status === 400 || status === 401)) code = "ADMIN_SESSION_INVALID";
     if (!code && status === 401) code = context === "sign-in" ? "INVALID_CREDENTIALS" : "ADMIN_SESSION_INVALID";
     if (!code && status === 403) code = "NOT_ALLOWED";
-    if (!code && status === 404) code = "MIGRATION_REQUIRED";
+    if (!code && status === 404) {
+      code = "MIGRATION_REQUIRED";
+      if (body && body.code === "PGRST202") message = "This feature needs a database update that has not been installed yet. Ask the project owner to apply the latest Supabase migration.";
+    }
     if (!code && status === 409) code = "CONFLICT";
     if (!code && status === 429) code = "RATE_LIMITED";
     if (!code && status >= 500) code = "SERVER_BUSY";
@@ -325,6 +331,50 @@
         p_page: options.page || 1,
         p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
       }, token).then(mapActivity);
+    },
+    importPreview: function (token, input) {
+      return rpc("admin_import_preview", {
+        p_kind: input.kind,
+        p_rows: input.rows,
+        p_file_name: input.fileName || "",
+        p_file_sha256: input.fileSha256 || "",
+        p_mapping: input.mapping || {},
+      }, token);
+    },
+    importCommit: function (token, batchId) {
+      return rpc("admin_import_commit", { p_batch_id: batchId }, token);
+    },
+    importCancel: function (token, batchId) {
+      return rpc("admin_import_cancel", { p_batch_id: batchId }, token);
+    },
+    listImports: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_imports", {
+        p_kind: options.kind || null,
+        p_status: options.status || null,
+        p_from: options.from || null,
+        p_to: options.to || null,
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
+      }, token);
+    },
+    getImport: function (token, batchId, options) {
+      options = options || {};
+      return rpc("admin_get_import", {
+        p_batch_id: batchId,
+        p_filter: options.filter || null,
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || 50,
+      }, token);
+    },
+    listColumnTemplates: function (token, kind) {
+      return rpc("admin_list_column_templates", { p_kind: kind }, token);
+    },
+    saveColumnTemplate: function (token, input) {
+      return rpc("admin_save_column_template", { p_kind: input.kind, p_name: input.name, p_mapping: input.mapping }, token);
+    },
+    deleteColumnTemplate: function (token, id) {
+      return rpc("admin_delete_column_template", { p_id: id }, token);
     },
   };
 

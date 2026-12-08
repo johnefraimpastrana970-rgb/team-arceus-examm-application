@@ -140,6 +140,41 @@ From this migration on, new tables and functions in `public` are **not**
 granted to `anon`/`authenticated` automatically. Every later migration must
 `grant` exactly what the browser needs, as the existing migrations already do.
 
+## Masterlist imports (apply after Hardening)
+
+`supabase/migrations/20261210000000_masterlist_imports.sql` adds staged
+CSV/XLSX imports (check, then confirm), import history, saved column
+mappings, the new optional fields (middle name, department, academic year,
+semester) and allows `@icct.edu.ph` as well as `@gmail.com` emails. It only
+adds tables, columns and functions; no row is deleted and no existing column
+is dropped. It stops with an error, changing nothing, if the hardening
+migration is not installed yet. Safe to re-run.
+
+Apply order (SQL Editor, one file at a time):
+
+1. `20261209000000_hardening.sql`
+2. `20261210000000_masterlist_imports.sql`
+
+Check the result afterwards:
+
+```sql
+-- New tables: RLS on, no browser grants (expect 3 rows, rls = true)
+select relname, relrowsecurity as rls from pg_class
+ where relname in ('masterlist_import_batches', 'masterlist_import_rows', 'masterlist_column_templates');
+
+-- Email rule now accepts both domains (expect 2 rows)
+select conname from pg_constraint
+ where conname in ('student_masterlist_email_domain', 'teacher_masterlist_email_domain');
+
+-- Import API is callable by signed-in users only (Super Admin checked inside)
+select p.proname, has_function_privilege('anon', p.oid, 'execute') as anon,
+       has_function_privilege('authenticated', p.oid, 'execute') as authenticated
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public' and p.proname like 'admin_import_%';
+```
+
+See `docs/super-admin/masterlist-imports.md` for the workflow and limits.
+
 For administrator accounts, configure Supabase Auth email delivery and the
 allowed redirect URL for the Central Management sign-in page. Keep email
 confirmation enabled for first-time account creation and password-reset links.
@@ -149,7 +184,10 @@ administrator can then sign in with that provisioned password. Password reset
 links return to Central Management, where the administrator chooses a new
 password.
 
-CSV uploads are validated and saved atomically by the database. Retry keys
-prevent a timed-out apply from importing the same file twice; only a hash and
-the result are retained for idempotent retry handling. Exports contain
-personal data and should be stored securely.
+Masterlist files are validated by the database before anything is saved, and
+a checked import can be applied only once (retrying returns the stored
+result). Staged row values are erased as soon as an import is applied or
+cancelled; an unconfirmed check can no longer be applied after 24 hours and
+its values are erased by the next `maintenance_purge_expired()` run (daily
+with pg_cron). The history keeps counts, IDs and problems only. Exports
+and import reports contain personal data and should be stored securely.
