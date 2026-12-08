@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>My Classes · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="cr-view-head">
+        <div>
+          <h1 class="cr-view-title" tabindex="-1">My Classes</h1>
+          <p class="page-head__sub">Classes you are enrolled in. Open one to see its stream, classwork, people and course details.</p>
+        </div>
+        <button class="btn btn--primary btn--sm" type="button" data-join>
+          <svg class="cr-icon cr-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Join class
+        </button>
+      </div>
+
+      <div class="cr-toolbar cr-toolbar--row">
+        <div class="field cr-search">
+          <label class="visually-hidden" for="class-search">Search classes</label>
+          <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+            <svg class="cr-icon cr-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input class="input" id="class-search" type="search" placeholder="Search by course, subject code, section or instructor" autocomplete="off" aria-describedby="class-search-status">
+          </div></div>
+        </div>
+        <div class="cr-filter" role="group" aria-label="Filter classes">
+          <button class="cr-filter__btn" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="cr-filter__btn" type="button" data-filter="open" aria-pressed="false">Open exams</button>
+          <button class="cr-filter__btn" type="button" data-filter="none" aria-pressed="false">Nothing due</button>
+        </div>
+      </div>
+      <p class="text-muted cr-toolbar__status" id="class-search-status" role="status" aria-live="polite"></p>
+
+      <div data-region="classes"></div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/classes.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

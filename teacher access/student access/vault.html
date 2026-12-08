@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Biometric Vault · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/vault.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main" id="main" tabindex="-1">
+      <div class="vault-hero">
+        <div class="vault-emblem" data-vault-emblem></div>
+        <div>
+          <p class="vault-hero__eyebrow">ICCT Biometric Authentication Vault</p>
+          <h1 class="app-main__title">Vault Overview</h1>
+          <p class="vault-hero__sub">Manage the fingerprint, passkey and face credentials linked to your verified student account. Enrollment is optional.</p>
+        </div>
+      </div>
+
+      <nav class="vault-nav" data-vault-nav aria-label="Biometric Vault sections"></nav>
+
+      <div class="notice notice--mock cut-frame" style="margin-bottom:var(--space-5)">
+        <p><span class="badge badge--mock">Mock</span> <strong>Vault server not connected.</strong>
+          Device prompts and camera access are real, but no signature, attestation or face is ever verified here.
+          Nothing on these pages counts as biometric authentication.</p>
+      </div>
+
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="stack stack--lg">
+        <!-- Security status panel -->
+        <section class="card cut-frame" aria-labelledby="st-title">
+          <h2 class="card__title" id="st-title">Security status</h2>
+          <div id="st-loading" class="load-state"></div>
+          <div id="st-body" hidden>
+            <div class="stat-grid">
+              <div class="stat cut-frame" id="st-active-tile"><span class="stat__value" id="st-active">0</span><span class="stat__label">Active credentials</span></div>
+              <div class="stat cut-frame"><span class="stat__value" id="st-revoked">0</span><span class="stat__label">Revoked</span></div>
+              <div class="stat cut-frame" id="st-rejected-tile"><span class="stat__value" id="st-rejected">0</span><span class="stat__label">Rejected · 24 h</span></div>
+              <div class="stat cut-frame" id="st-suspicious-tile"><span class="stat__value" id="st-suspicious">0</span><span class="stat__label">Suspicious · 30 days</span></div>
+            </div>
+            <dl class="kv cut-frame" style="margin-bottom:var(--space-4)">
+              <dt>Last attempt</dt><dd id="st-last"></dd>
+              <dt>Last verified</dt><dd id="st-verified"></dd>
+              <dt>Server check</dt><dd id="st-server"></dd>
+              <dt>Face provider</dt><dd id="st-face"></dd>
+              <dt>Enrollment</dt><dd id="st-required"></dd>
+              <dt>Changes</dt><dd id="st-reauth"></dd>
+            </dl>
+            <h3 class="visually-hidden">Alerts</h3>
+            <ul class="alert-list" id="st-alerts"></ul>
+          </div>
+        </section>
+
+        <!-- Modules -->
+        <section aria-labelledby="mod-title">
+          <h2 class="section-title" id="mod-title" style="margin-bottom:var(--space-4)">Vault modules</h2>
+          <div class="vault-tiles">
+            <a class="choice-card cut-frame" href="vault-fingerprint.html">
+              <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 9.5A4 4 0 0 1 16 11v2a12 12 0 0 1-.7 4"/><path d="M5.5 7.5A8 8 0 0 1 20 11v1"/><path d="M5 11v1a12 12 0 0 0 1 5"/><path d="M8 12.5a9 9 0 0 1-.4 4"/></svg>
+              <span class="choice-card__title">Fingerprint setup</span>
+              <span class="choice-card__text">Register a passkey protected by your device's fingerprint, face unlock or screen lock.</span>
+              <span class="badge badge--info" id="tile-fp">Checking…</span>
+            </a>
+            <a class="choice-card cut-frame" href="vault-face.html">
+              <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="9.5" cy="10" r=".6" fill="currentColor"/><circle cx="14.5" cy="10" r=".6" fill="currentColor"/><path d="M9 15c1.7 1.3 4.3 1.3 6 0"/></svg>
+              <span class="choice-card__title">Face setup</span>
+              <span class="choice-card__text">Camera check and face enrollment through an identity-verification provider.</span>
+              <span class="badge badge--info" id="tile-face">Checking…</span>
+            </a>
+            <a class="choice-card cut-frame" href="vault-verify.html">
+              <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+              <span class="choice-card__title">Verify</span>
+              <span class="choice-card__text">Test an enrolled credential and see each step of biometric sign-in.</span>
+            </a>
+            <a class="choice-card cut-frame" href="vault-devices.html">
+              <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="13" height="10"/><path d="M1.5 17h16"/><rect x="17" y="8" width="5.5" height="12"/></svg>
+              <span class="choice-card__title">Devices &amp; credentials</span>
+              <span class="choice-card__text">See registered authenticators, add another device or remove one.</span>
+            </a>
+            <a class="choice-card cut-frame" href="vault-history.html">
+              <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4M12 7v5l3 2"/></svg>
+              <span class="choice-card__title">Authentication history</span>
+              <span class="choice-card__text">Every registration, attempt, removal and recovery event on your account.</span>
+            </a>
+            <a class="choice-card cut-frame" href="vault-recovery.html">
+              <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></svg>
+              <span class="choice-card__title">Recovery</span>
+              <span class="choice-card__text">Lost device, broken sensor or no camera? Recover through your verified Gmail.</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Privacy -->
+        <section class="card cut-frame" aria-labelledby="pv-title">
+          <h2 class="card__title" id="pv-title">Privacy &amp; your data</h2>
+          <div class="privacy-cols">
+            <div>
+              <h3>What the vault server keeps</h3>
+              <ul class="privacy-list">
+                <li>Credential ID and the <strong>public</strong> key your device creates</li>
+                <li>Your Student ID reference, device name and authenticator type</li>
+                <li>Registration, last-used and revocation dates, status and backup eligibility</li>
+                <li>A history of sign-in attempts and credential changes</li>
+              </ul>
+            </div>
+            <div>
+              <h3>What is never collected or stored</h3>
+              <ul class="privacy-list privacy-list--never">
+                <li>Fingerprint images or fingerprint templates</li>
+                <li>Private keys — they never leave your device</li>
+                <li>Face images or face templates in this app or your browser storage</li>
+                <li>Any biometric data inside the frontend code</li>
+              </ul>
+            </div>
+          </div>
+          <dl class="kv cut-frame" style="margin-top:var(--space-5)">
+            <dt>Law</dt><dd>Data Privacy Act of 2012 (RA 10173)</dd>
+            <dt>Basis</dt><dd>Your explicit, informed consent, recorded per method and notice version</dd>
+            <dt>Purpose</dt><dd>Signing in to ICCT Engineering online examinations only</dd>
+            <dt>Required?</dt><dd id="pv-required">No. Gmail verification remains available.</dd>
+            <dt>Retention</dt><dd>Set by the institutional retention policy (pending approval)</dd>
+            <dt>Withdraw</dt><dd>Remove your credentials at any time in <a href="vault-devices.html">Devices</a></dd>
+            <dt>Notice</dt><dd id="pv-version"></dd>
+          </dl>
+        </section>
+
+        <!-- Workflow -->
+        <section class="card cut-frame" aria-labelledby="wf-title">
+          <h2 class="card__title" id="wf-title">How biometric sign-in works</h2>
+          <ol class="flow">
+            <li class="flow__step"><span>You enter your Student ID</span><span class="flow__state">Browser</span></li>
+            <li class="flow__step"><span>The server validates your account against the masterlist</span><span class="flow__state">Server</span></li>
+            <li class="flow__step"><span>The server checks which credentials you have registered</span><span class="flow__state">Vault</span></li>
+            <li class="flow__step"><span>You're asked for biometric authentication</span><span class="flow__state">Browser</span></li>
+            <li class="flow__step"><span>Your device checks your fingerprint or face and signs a one-time challenge</span><span class="flow__state">Your device</span></li>
+            <li class="flow__step"><span>The vault server verifies the signature with your stored public key</span><span class="flow__state">Vault</span></li>
+            <li class="flow__step"><span>A session is issued only if every step passed</span><span class="flow__state">Server</span></li>
+            <li class="flow__step"><span>You can open the examination dashboard</span><span class="flow__state">Browser</span></li>
+          </ol>
+          <p class="text-muted" style="margin-top:var(--space-4);font-size:var(--fs-sm)">A Student ID alone never grants access. If your device has no biometrics, sign in with your Gmail code instead.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/vault/vault-ui.js"></script>
+  <script src="../../js/vault/vault-home.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

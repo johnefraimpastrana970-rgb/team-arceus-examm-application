@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Layouts — page-level structure
+   .auth-layout   centred sign-in page
+   .app-shell     signed-in shell (header + empty main region)
+   ========================================================================== */
+
+
+/* ---- Auth (login) layout ------------------------------------------------ */
+
+.auth-layout {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--gutter);
+}
+
+/* Wider than the panel so the title can sit on one line on large screens. */
+.auth-layout__inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 640px;
+}
+
+.auth-layout__inner > .panel {
+  max-width: var(--panel-max);
+}
+
+.auth-layout__footer {
+  text-align: center;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.auth-form__submit {
+  margin-top: var(--space-6);
+}
+
+/* Short landscape screens (phones turned sideways): tighten vertical rhythm */
+@media (max-height: 640px) and (orientation: landscape) {
+  .auth-layout { padding-block: var(--space-5); }
+  .auth-layout__inner { gap: var(--space-4); }
+  .auth-layout .crest { --crest-size: 64px; }
+}
+
+
+/* ---- App shell (dashboard) ---------------------------------------------- */
+
+/* Hide protected pages until the session check in dashboard.js passes. */
+html[data-auth-pending] body {
+  visibility: hidden;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(11, 11, 13, 0.88);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+/* orange/gold strip under the header line */
+.app-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: min(280px, 45%);
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-orange) 70%, var(--color-gold) 70%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+
+.app-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: var(--shell-max);
+  min-height: var(--header-h);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.app-header__brand .crest {
+  margin: 0;
+  flex: none;
+}
+
+.app-header__titles {
+  display: grid;
+  min-width: 0;
+}
+
+.app-header__eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.app-header__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+}
+
+.app-header__user {
+  text-align: right;
+  line-height: 1.2;
+}
+
+.app-header__user-id {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-wide);
+}
+
+.app-header__user-email {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.app-main {
+  width: 100%;
+  min-width: 0;               /* grid item: let wide children scroll instead of widening the page */
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding: var(--space-6) var(--gutter) var(--space-7);
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.app-main__title {
+  font-size: var(--fs-xl);
+  margin-bottom: var(--space-5);
+}
+
+/* Intentionally empty content region — future dashboard modules go here. */
+.app-main__canvas {
+  --frame-border: var(--color-border-subtle);
+  --frame-fill: var(--color-bg-raised);
+  min-height: clamp(320px, 60vh, 640px);
+}
+
+.app-main__canvas::after {   /* orange accents on the cut corners */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--color-orange), var(--color-orange)) right top / 64px 2px no-repeat,
+    linear-gradient(var(--color-orange), var(--color-orange)) left bottom / 64px 2px no-repeat;
+}
+
+@media (max-width: 600px) {
+  .app-header__user,
+  .app-header__eyebrow { display: none; }
+  .app-header__title { font-size: var(--fs-xs); }
+}

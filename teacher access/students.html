@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Student Directory · Teacher Portal · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="student%20access/img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../js/preferences.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <!-- Shared design system (Student Portal styles, reused unchanged) -->
+  <link rel="stylesheet" href="student%20access/css/tokens.css">
+  <link rel="stylesheet" href="student%20access/css/base.css">
+  <link rel="stylesheet" href="student%20access/css/components.css">
+  <link rel="stylesheet" href="student%20access/css/layouts.css">
+  <link rel="stylesheet" href="student%20access/css/flows.css">
+  <link rel="stylesheet" href="student%20access/css/app.css">
+  <link rel="stylesheet" href="student%20access/css/classroom.css">
+  <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--3"></span>
+    <span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+      <!-- Content is rendered by js/pages/students.js from server (adapter) data. -->
+      <div data-page-root></div>
+      <noscript><p>The Teacher Portal needs JavaScript.</p></noscript>
+    </main>
+  </div>
+
+  <!-- Shared core -->
+  <script src="../js/config.js"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <!-- Teacher Portal -->
+  <script src="js/teacher-config.js"></script>
+  <script src="js/permissions/policy.js"></script>
+  <script src="js/components/teacher-ui.js"></script>
+  <script src="js/services/teacher-api.js"></script>
+  <!-- MOCK ONLY: remove when a live adapter is registered -->
+  <script src="../js/classroom/classroom-demo-data.js"></script>
+  <script src="js/mock/teacher-mock-data.js"></script>
+  <script src="../js/mock/central-masterlist-data.js"></script>
+  <script src="../js/shared/central-masterlist-store.js"></script>
+  <script src="../js/shared/posted-exam-store.js"></script>
+  <script src="js/services/teacher-mock.js"></script>
+  <script src="js/services/teacher-mock-academic.js"></script>
+  <script src="js/services/teacher-mock-exams.js"></script>
+  <script src="js/services/teacher-mock-grading.js"></script>
+  <script src="js/services/teacher-mock-masterlist.js"></script>
+  <script src="js/services/teacher-mock-posts.js"></script>
+  <script src="js/services/teacher-mock-support.js"></script>
+  <script src="js/teacher-auth.js"></script>
+  <script src="js/components/teacher-shell.js"></script>
+  <script src="js/pages/students.js"></script>
+  <script src="js/mock/teacher-dev-panel.js"></script>
+</body>
+</html>

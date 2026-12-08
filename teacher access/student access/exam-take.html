@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Examination · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+  <link rel="stylesheet" href="css/exam.css">
+</head>
+<body class="exam-body">
+  <a class="skip-link" href="#exam-main">Skip to question</a>
+
+  <!-- Intro / eligibility / done screens -->
+  <main class="exam-gate" id="gate" tabindex="-1">
+    <div class="exam-gate__inner">
+      <a class="exam-gate__back" href="exams.html">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        Back to Examinations
+      </a>
+      <div class="alert cut-frame" id="gate-alert" role="alert" tabindex="-1" hidden></div>
+      <div data-region="gate"></div>
+    </div>
+  </main>
+
+  <!-- The examination itself -->
+  <div class="exam" id="exam" hidden>
+    <header class="exam-bar">
+      <div class="exam-bar__title">
+        <p class="exam-bar__subject" data-x="subject"></p>
+        <h1 class="exam-bar__name" data-x="title"></h1>
+      </div>
+      <div class="exam-bar__timer" data-timer>
+        <span class="exam-bar__timer-label">Time left</span>
+        <span class="exam-bar__clock" role="timer" aria-label="Time remaining" data-clock>--:--</span>
+      </div>
+      <div class="exam-bar__status" data-save-state="saved">
+        <span class="exam-bar__dot" aria-hidden="true"></span>
+        <span role="status" aria-live="polite" data-save>All answers saved</span>
+      </div>
+      <div class="exam-bar__actions">
+        <button class="btn btn--ghost btn--sm" type="button" data-tool="calculator" aria-pressed="false" hidden>Calculator</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-tool="formulas" aria-pressed="false" hidden>Formulas</button>
+        <button class="btn btn--ghost btn--sm exam-bar__nav-toggle" type="button" data-nav-toggle aria-controls="exam-nav" aria-expanded="false">Questions</button>
+        <button class="btn btn--primary btn--sm" type="button" data-submit>Submit</button>
+      </div>
+    </header>
+    <p class="visually-hidden" role="alert" data-announce></p>
+    <div class="exam-offline" role="status" data-offline hidden></div>
+
+    <div class="exam-layout">
+      <nav class="exam-nav" id="exam-nav" aria-label="Questions">
+        <p class="exam-nav__summary" data-summary></p>
+        <ol class="exam-nav__grid" data-grid></ol>
+        <ul class="exam-nav__legend" aria-hidden="true">
+          <li><span class="exam-nav__swatch is-answered"></span>Answered</li>
+          <li><span class="exam-nav__swatch is-flagged"></span>For review</li>
+          <li><span class="exam-nav__swatch"></span>Not answered</li>
+        </ul>
+        <a class="exam-nav__exit" href="exams.html" data-exit>Leave exam (timer keeps running)</a>
+      </nav>
+
+      <main class="exam-main" id="exam-main" tabindex="-1">
+        <article class="exam-q" data-question aria-live="off"></article>
+        <div class="exam-controls">
+          <button class="btn btn--ghost btn--sm" type="button" data-prev>Previous</button>
+          <button class="btn btn--ghost btn--sm exam-controls__flag" type="button" data-flag aria-pressed="false">Mark for review</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-next>Next</button>
+        </div>
+      </main>
+
+      <aside class="exam-tools" data-tools-panel hidden aria-labelledby="tools-title">
+        <div class="exam-tools__head">
+          <h2 class="exam-tools__title" id="tools-title"></h2>
+          <button class="icon-btn exam-tools__close" type="button" data-tools-close aria-label="Close tool">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div data-tool-body="calculator" hidden></div>
+        <div data-tool-body="formulas" hidden></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/services/telemetry.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/components/step-up.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/classroom/exam-tools.js"></script>
+  <script src="../../js/classroom/answer-store.js"></script>
+  <script src="../../js/classroom/single-tab.js"></script>
+  <script src="../../js/exam-take.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

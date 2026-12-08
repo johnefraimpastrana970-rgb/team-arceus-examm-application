@@ -1,0 +1,10 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+supabase/.temp/
+supabase/.branches/
+
+# Roster / masterlist exports contain personal data
+*.csv

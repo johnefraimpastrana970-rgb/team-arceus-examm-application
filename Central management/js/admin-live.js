@@ -1,0 +1,332 @@
+(function (ExamApp) {
+  "use strict";
+
+  var config = ExamApp.supabaseConfig;
+  var auth = ExamApp.adminAuth;
+  var csv = ExamApp.adminCsv;
+  var labels = {
+    "auth.sign-in": "Signed in",
+    "auth.sign-out": "Signed out",
+    "auth.password-set": "Created password",
+    "auth.password-change": "Changed password",
+    "auth.password-reset-request": "Requested password reset",
+    "masterlist.add": "Added student",
+    "masterlist.edit": "Edited student",
+    "masterlist.import": "Imported masterlist",
+    "masterlist.preview": "Checked a masterlist file",
+    "masterlist.export": "Exported masterlist",
+    "student.view": "Viewed student record",
+    "teachers.add": "Added teacher",
+    "teachers.edit": "Edited teacher",
+    "teachers.import": "Imported teacher masterlist",
+    "teachers.preview": "Checked a teacher masterlist file",
+    "teachers.export": "Exported teacher masterlist",
+    "teacher.view": "Viewed teacher record",
+    "class-masterlist.view": "Viewed class masterlist",
+  };
+
+  function error(code, message, details) {
+    return new ExamApp.ApiError(code, message, details);
+  }
+
+  function validatePassword(password) {
+    password = String(password || "");
+    if (password.length < ExamApp.adminConfig.passwordMinLength) {
+      return error("WEAK_PASSWORD", "Use at least " + ExamApp.adminConfig.passwordMinLength + " characters.");
+    }
+    if (password.length > 128) return error("WEAK_PASSWORD", "Use at most 128 characters.");
+    return null;
+  }
+
+  function apiError(status, body, context) {
+    var message = body && (body.message || body.msg || body.error_description || body.error) || "The database request failed.";
+    var match = /^\[([A-Z_]+)\]\s*/.exec(message);
+    var code = match ? match[1] : "";
+    if (match) message = message.slice(match[0].length);
+    if (!code && context === "sign-in" && status === 400) code = "INVALID_CREDENTIALS";
+    if (!code && context === "refresh" && (status === 400 || status === 401)) code = "ADMIN_SESSION_INVALID";
+    if (!code && status === 401) code = context === "sign-in" ? "INVALID_CREDENTIALS" : "ADMIN_SESSION_INVALID";
+    if (!code && status === 403) code = "NOT_ALLOWED";
+    if (!code && status === 404) code = "MIGRATION_REQUIRED";
+    if (!code && status === 409) code = "CONFLICT";
+    if (!code && status === 429) code = "RATE_LIMITED";
+    if (!code && status >= 500) code = "SERVER_BUSY";
+    if (!code) code = "REQUEST_FAILED";
+    return error(code, message, body && (body.details || body.hint) ? { details: body.details, hint: body.hint } : undefined);
+  }
+
+  function request(path, options, context) {
+    if (!config || !config.url || !config.anonKey) {
+      return Promise.reject(error("CONFIG_MISSING", "Supabase URL or public anon key is not configured."));
+    }
+    options = options || {};
+    var headers = { apikey: config.anonKey, Accept: "application/json" };
+    if (options.token) headers.Authorization = "Bearer " + options.token;
+    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+    return fetch(config.url.replace(/\/$/, "") + path, {
+      method: options.method || "GET",
+      headers: headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var body = null;
+        if (text) {
+          try { body = JSON.parse(text); }
+          catch (e) { throw error("INVALID_RESPONSE", "Supabase returned an unreadable response."); }
+        }
+        if (!response.ok) throw apiError(response.status, body, context);
+        return body;
+      });
+    }).catch(function (err) {
+      if (err instanceof ExamApp.ApiError) throw err;
+      throw error("NETWORK", "Unable to reach Supabase. Check your connection and try again.");
+    });
+  }
+
+  function sessionData(payload) {
+    var issued = Date.now();
+    var expires = payload.expires_at ? Number(payload.expires_at) * 1000 : issued + Number(payload.expires_in || 3600) * 1000;
+    var email = payload.user && payload.user.email ? payload.user.email.toLowerCase() : "";
+    return {
+      token: payload.access_token,
+      refreshToken: payload.refresh_token,
+      adminId: email,
+      maskedEmail: email ? email.slice(0, 2) + "•••••@" + email.split("@")[1] : "",
+      issuedAt: new Date(issued).toISOString(),
+      expiresAt: new Date(expires).toISOString(),
+    };
+  }
+
+  function currentToken(token) {
+    var session = auth.getSession();
+    if (!session || session.token !== token || !session.refreshToken ||
+        !session.expiresAt || Date.parse(session.expiresAt) - Date.now() > 60000) {
+      return Promise.resolve(token);
+    }
+    return request("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      body: { refresh_token: session.refreshToken },
+    }, "refresh").then(function (payload) {
+      var renewed = sessionData(payload);
+      auth.updateTokens(renewed);
+      return renewed.token;
+    }).catch(function (err) {
+      if (err.code === "INVALID_CREDENTIALS" || err.code === "ADMIN_SESSION_INVALID") {
+        throw error("ADMIN_SESSION_INVALID", "Your session has ended. Please sign in again.");
+      }
+      throw err;
+    });
+  }
+
+  function rpc(name, args, token) {
+    var getToken = token ? currentToken(token) : Promise.resolve(null);
+    return getToken.then(function (accessToken) {
+      return request("/rest/v1/rpc/" + encodeURIComponent(name), {
+        method: "POST",
+        token: accessToken,
+        body: args || {},
+      });
+    });
+  }
+
+  function signIn(email, password, recordSignIn) {
+    return request("/auth/v1/token?grant_type=password", {
+      method: "POST",
+      body: { email: String(email || "").trim().toLowerCase(), password: password },
+    }, "sign-in").then(function (payload) {
+      var session = sessionData(payload);
+      return rpc(recordSignIn ? "admin_record_sign_in" : "admin_profile", {}, session.token).then(function (profile) {
+        session.adminId = profile.adminId;
+        session.maskedEmail = profile.maskedEmail;
+        return { session: session };
+      });
+    });
+  }
+
+  function exportFile(name, rows, columns) {
+    var today = new Date().toISOString().slice(0, 10);
+    return {
+      fileName: name + "-" + today + ".csv",
+      csv: csv.toCsv(columns, rows),
+    };
+  }
+
+  function mapActivity(result) {
+    result.items = result.items.map(function (item) {
+      item.label = labels[item.action] || item.action;
+      return item;
+    });
+    return result;
+  }
+
+  var adapter = {
+    checkAccount: function (email) {
+      return rpc("admin_check_account", { p_email: String(email || "").trim().toLowerCase() });
+    },
+    setInitialPassword: function (email, password) {
+      var passwordError = validatePassword(password);
+      if (passwordError) return Promise.reject(passwordError);
+      var redirect = encodeURIComponent(new URL(ExamApp.adminConfig.routes.signIn, window.location.href).href);
+      return request("/auth/v1/signup?redirect_to=" + redirect, {
+        method: "POST",
+        body: { email: String(email || "").trim().toLowerCase(), password: password },
+      }).then(function (payload) {
+        if (!payload.access_token && payload.user && Array.isArray(payload.user.identities) && !payload.user.identities.length) {
+          return request("/auth/v1/recover?redirect_to=" + redirect, {
+            method: "POST",
+            body: { email: String(email || "").trim().toLowerCase() },
+          }).then(function () { return { confirmationRequired: true }; });
+        }
+        if (!payload.access_token) return { confirmationRequired: true };
+        var session = sessionData(payload);
+        return rpc("admin_record_sign_in", {}, session.token).then(function (profile) {
+          session.adminId = profile.adminId;
+          session.maskedEmail = profile.maskedEmail;
+          return rpc("admin_record_event", { p_action: "auth.password-set" }, session.token).then(function () {
+            return { session: session };
+          });
+        });
+      });
+    },
+    signIn: function (email, password) {
+      return signIn(email, password, true);
+    },
+    changePassword: function (token, currentPassword, newPassword) {
+      if (!currentPassword) return Promise.reject(error("VALIDATION", "Enter your current password."));
+      var passwordError = validatePassword(newPassword);
+      if (passwordError) return Promise.reject(passwordError);
+      var session = auth.getSession();
+      if (!session || session.token !== token) return Promise.reject(error("ADMIN_SESSION_INVALID", "Your session has ended. Please sign in again."));
+      return request("/auth/v1/token?grant_type=password", {
+        method: "POST",
+        body: { email: session.adminId, password: currentPassword },
+      }, "sign-in").then(function (payload) {
+        var renewed = sessionData(payload);
+        auth.updateTokens(renewed);
+        return request("/auth/v1/user", {
+          method: "PUT",
+          token: renewed.token,
+          body: { password: newPassword },
+        }).then(function () {
+          return rpc("admin_record_event", { p_action: "auth.password-change" }, renewed.token);
+        }).then(function () { return { changed: true }; });
+      });
+    },
+    completePasswordRecovery: function (accessToken, newPassword) {
+      var passwordError = validatePassword(newPassword);
+      if (passwordError) return Promise.reject(passwordError);
+      return request("/auth/v1/user", {
+        method: "PUT",
+        token: accessToken,
+        body: { password: newPassword },
+      }).then(function () {
+        return rpc("admin_record_event", { p_action: "auth.password-change" }, accessToken);
+      }).then(function () { return { changed: true }; });
+    },
+    listAdmins: function (token) {
+      return rpc("admin_list_admins", {}, token);
+    },
+    resetAdminPassword: function (token, adminId) {
+      return rpc("admin_password_reset_target", { p_admin_id: adminId }, token).then(function (email) {
+        var redirect = encodeURIComponent(new URL(ExamApp.adminConfig.routes.signIn, window.location.href).href);
+        return request("/auth/v1/recover?redirect_to=" + redirect, {
+          method: "POST",
+          body: { email: email },
+        }).then(function () { return { reset: true, email: email }; });
+      });
+    },
+    getProfile: function (token) {
+      return rpc("admin_profile", {}, token);
+    },
+    endSession: function (token) {
+      return currentToken(token).then(function (accessToken) {
+        return rpc("admin_record_event", { p_action: "auth.sign-out" }, accessToken).then(function () {
+          return request("/auth/v1/logout", { method: "POST", token: accessToken });
+        }).then(function () { return { ended: true }; });
+      });
+    },
+    getOverview: function (token) {
+      return rpc("admin_overview", {}, token).then(function (result) {
+        result.activity = result.activity.map(function (item) {
+          item.label = labels[item.action] || item.action;
+          return item;
+        });
+        return result;
+      });
+    },
+    listMasterlist: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_students", {
+        p_q: options.q || null,
+        p_status: options.status || null,
+        p_program: options.program || null,
+        p_account: options.account || null,
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
+      }, token);
+    },
+    getStudent: function (token, studentId) {
+      return rpc("admin_get_student", { p_student_id: studentId }, token);
+    },
+    saveStudent: function (token, input) {
+      return rpc("admin_save_student", { p: input }, token);
+    },
+    importMasterlist: function (token, input) {
+      return rpc("admin_import_students", {
+        p_rows: input.rows,
+        p_apply: !!input.apply,
+        p_file_name: input.fileName,
+        p_idempotency_key: input.idempotencyKey || null,
+      }, token);
+    },
+    exportMasterlist: function (token) {
+      return rpc("admin_export_students", {}, token).then(function (rows) {
+        return exportFile("central-masterlist", rows, ExamApp.adminConfig.csvColumns);
+      });
+    },
+    listTeachers: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_teachers", {
+        p_q: options.q || null,
+        p_status: options.status || null,
+        p_department: options.department || null,
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
+      }, token);
+    },
+    getTeacher: function (token, employeeId) {
+      return rpc("admin_get_teacher", { p_employee_id: employeeId }, token);
+    },
+    saveTeacher: function (token, input) {
+      return rpc("admin_save_teacher", { p: input }, token);
+    },
+    importTeachers: function (token, input) {
+      return rpc("admin_import_teachers", {
+        p_rows: input.rows,
+        p_apply: !!input.apply,
+        p_file_name: input.fileName,
+        p_idempotency_key: input.idempotencyKey || null,
+      }, token);
+    },
+    exportTeachers: function (token) {
+      return rpc("admin_export_teachers", {}, token).then(function (rows) {
+        return exportFile("teacher-masterlist", rows, ExamApp.adminConfig.teacherCsvColumns);
+      });
+    },
+    listClassMasterlists: function (token) {
+      return rpc("admin_list_class_masterlists", {}, token);
+    },
+    getClassMasterlist: function (token, classId) {
+      return rpc("admin_get_class_masterlist", { p_class_id: classId }, token);
+    },
+    listActivity: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_activity", {
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
+      }, token).then(mapActivity);
+    },
+  };
+
+  ExamApp.adminApi.registerAdapter("live", adapter);
+})(window.ExamApp);

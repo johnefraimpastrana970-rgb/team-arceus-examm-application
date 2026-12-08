@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Teacher Sign In · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="student%20access/img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see student access/css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <!-- Shared design system (Student Portal styles, reused unchanged) -->
+  <link rel="stylesheet" href="student%20access/css/tokens.css">
+  <link rel="stylesheet" href="student%20access/css/base.css">
+  <link rel="stylesheet" href="student%20access/css/components.css">
+  <link rel="stylesheet" href="student%20access/css/layouts.css">
+  <link rel="stylesheet" href="student%20access/css/flows.css">
+  <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to sign-in</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--3"></span>
+    <span class="shard shard--4"></span><span class="shard shard--5"></span><span class="shard shard--6"></span>
+    <span class="shard shard--7"></span><span class="shard shard--line shard--line-a"></span><span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout auth-layout--wide" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="crest"><img class="crest__img" src="student%20access/img/crest-placeholder.svg" alt="" width="120" height="120"></div>
+        <p class="brand__eyebrow">ICCT Engineering · Teacher Portal</p>
+        <h1 class="brand__title">Online <span class="brand__title-accent">Examination</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <section class="panel cut-frame" aria-labelledby="signin-title" id="signin-root">
+
+        <!-- STEP 1 — Employee ID -->
+        <div data-step="id">
+          <div class="panel__header">
+            <h2 class="panel__title" id="signin-title">Teacher Sign In</h2>
+            <p class="panel__subtitle">Enter your Employee ID. We'll send a one-time code to your institutional Gmail.</p>
+          </div>
+
+          <div class="alert cut-frame" id="signin-alert" role="alert" tabindex="-1" hidden></div>
+
+          <form id="signin-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="employee-id">Employee ID</label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="employee-id" name="employeeId" type="text"
+                         autocomplete="username" autocapitalize="characters" spellcheck="false"
+                         placeholder="T-2026-0001" required aria-describedby="employee-id-hint employee-id-error">
+                </div>
+              </div>
+              <p class="field__hint" id="employee-id-hint">Only teachers with an active institutional account can sign in.</p>
+              <p class="field__error" id="employee-id-error" hidden></p>
+            </div>
+
+            <button class="btn btn--primary btn--block auth-form__submit" id="signin-submit" type="submit">Send code</button>
+          </form>
+        </div>
+
+        <!-- STEP 2 — e-mail code -->
+        <div data-step="verify" hidden>
+          <div class="identity">
+            <div>
+              <span class="identity__label">Signing in as</span>
+              <span class="identity__id" id="identity-id"></span>
+            </div>
+            <button class="link-btn" type="button" id="start-over">Not you? Start over</button>
+          </div>
+          <h2 class="visually-hidden" data-step-focus>Verify your e-mail code</h2>
+          <div class="alert cut-frame" id="verify-alert" role="alert" tabindex="-1" hidden></div>
+          <div id="otp-area"></div>
+        </div>
+
+        <!-- STEP 3 — finishing -->
+        <div data-step="finishing" hidden>
+          <div class="state-card state-card--busy cut-frame">
+            <svg class="state-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            <div>
+              <h2 class="state-card__title" data-step-focus>Signing you in</h2>
+              <p class="state-card__text">Opening the Teacher Portal…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="t-sign-in-note">Students sign in through the Student Portal.</p>
+    </div>
+  </main>
+
+  <!-- Shared core -->
+  <script src="../js/config.js"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/components/otp-verifier.js"></script>
+  <!-- Teacher Portal -->
+  <script src="js/teacher-config.js"></script>
+  <script src="js/permissions/policy.js"></script>
+  <script src="js/components/teacher-ui.js"></script>
+  <script src="js/services/teacher-api.js"></script>
+  <!-- MOCK ONLY: remove when a live adapter is registered -->
+  <script src="../js/classroom/classroom-demo-data.js"></script>
+  <script src="js/mock/teacher-mock-data.js"></script>
+  <script src="../js/mock/central-masterlist-data.js"></script>
+  <script src="../js/shared/central-masterlist-store.js"></script>
+  <script src="../js/shared/posted-exam-store.js"></script>
+  <script src="js/services/teacher-mock.js"></script>
+  <script src="js/services/teacher-mock-academic.js"></script>
+  <script src="js/services/teacher-mock-exams.js"></script>
+  <script src="js/services/teacher-mock-grading.js"></script>
+  <script src="js/services/teacher-mock-masterlist.js"></script>
+  <script src="js/services/teacher-mock-posts.js"></script>
+  <script src="js/services/teacher-mock-support.js"></script>
+  <script src="js/teacher-auth.js"></script>
+  <script src="js/pages/sign-in.js"></script>
+  <script src="js/mock/teacher-dev-panel.js"></script>
+</body>
+</html>

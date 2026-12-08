@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Settings · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main" id="main" tabindex="-1">
+      <div class="page-head">
+        <div>
+          <h1 class="app-main__title">Settings</h1>
+          <p class="page-head__sub">Display preferences, account options and sign-out.</p>
+        </div>
+      </div>
+
+      <p class="visually-hidden" id="settings-status" role="status" aria-live="polite"></p>
+
+      <div class="page-grid">
+        <section class="card cut-frame" aria-labelledby="set-display-title">
+          <h2 class="card__title" id="set-display-title">Display</h2>
+          <div class="setting">
+            <label class="setting__text" for="pref-motion">
+              <span class="setting__label">Reduce motion</span>
+              <span class="setting__hint">Turns off animations such as the crest glow and scan line.</span>
+            </label>
+            <input class="switch" type="checkbox" role="switch" id="pref-motion">
+          </div>
+          <div class="setting">
+            <label class="setting__text" for="pref-text">
+              <span class="setting__label">Larger text</span>
+              <span class="setting__hint">Increases text size across the app.</span>
+            </label>
+            <input class="switch" type="checkbox" role="switch" id="pref-text">
+          </div>
+          <div class="card__actions">
+            <button class="btn btn--ghost btn--sm" type="button" id="pref-reset">Reset to defaults</button>
+          </div>
+          <p class="text-muted" style="margin-top:var(--space-3)">Saved on this device only.</p>
+        </section>
+
+        <section class="card cut-frame" aria-labelledby="set-account-title">
+          <h2 class="card__title" id="set-account-title">Account</h2>
+          <dl class="kv cut-frame">
+            <dt>Student ID</dt><dd id="set-id"></dd>
+            <dt>Institutional Gmail</dt><dd id="set-gmail"></dd>
+          </dl>
+          <div class="card__actions">
+            <a class="btn btn--ghost btn--sm" href="profile.html">View profile</a>
+            <a class="btn btn--ghost btn--sm" href="recovery.html">Recovery contacts</a>
+            <a class="btn btn--ghost btn--sm" href="appeal.html">Request Gmail change</a>
+          </div>
+        </section>
+
+        <section class="card cut-frame" aria-labelledby="set-security-title">
+          <h2 class="card__title" id="set-security-title">Security &amp; recovery</h2>
+          <dl class="kv cut-frame">
+            <dt>Sign-in</dt><dd>Student ID + Gmail code<span id="set-bio"></span></dd>
+            <dt>Recovery e-mail</dt><dd id="set-recovery">—</dd>
+            <dt>Phone</dt><dd id="set-phone">—</dd>
+            <dt>Passkeys</dt><dd id="set-passkeys">—</dd>
+          </dl>
+          <div class="card__actions">
+            <a class="btn btn--ghost btn--sm" href="vault.html">Biometric Vault</a>
+            <a class="btn btn--ghost btn--sm" href="vault-history.html">Sign-in history</a>
+            <a class="btn btn--ghost btn--sm" href="vault-recovery.html">Lost device?</a>
+          </div>
+        </section>
+
+        <section class="card cut-frame" aria-labelledby="set-session-title">
+          <h2 class="card__title" id="set-session-title">Session</h2>
+          <p class="text-muted">Signed in <span id="set-signed-in"></span>. Log out when you're done, especially on a shared computer.</p>
+          <div class="card__actions">
+            <button class="btn btn--danger" type="button" id="logout">Log out</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Verify · Biometric Vault · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/vault.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main" id="main" tabindex="-1">
+      <div class="vault-hero">
+        <div class="vault-emblem" data-vault-emblem></div>
+        <div>
+          <p class="vault-hero__eyebrow">ICCT Biometric Authentication Vault</p>
+          <h1 class="app-main__title">Authentication Verification</h1>
+          <p class="vault-hero__sub">Test an enrolled credential and watch each step of biometric sign-in. A test never signs you in again and never grants examination access.</p>
+        </div>
+      </div>
+
+      <nav class="vault-nav" data-vault-nav aria-label="Biometric Vault sections"></nav>
+
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="cal">
+        <section class="card cut-frame" aria-labelledby="vf-title">
+          <h2 class="card__title" id="vf-title">Sign-in workflow</h2>
+          <ol class="flow" id="vf-flow" aria-label="Verification progress">
+            <li class="flow__step" data-flow="id"><span>Student ID entered</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="account"><span>Account validated</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="lookup"><span>Registered credentials checked</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="request"><span>Biometric authentication requested</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="device"><span>Your device checks you and signs</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="server"><span>Vault server validates the proof</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="session"><span>Authenticated session issued</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="access"><span>Examination dashboard access</span><span class="flow__state">Waiting</span></li>
+          </ol>
+
+          <div id="vf-state" aria-live="polite" style="margin-top:var(--space-4)"></div>
+
+          <div id="vf-checks-wrap" class="stack" style="margin-top:var(--space-4)" hidden>
+            <h3 class="section-title">What was checked</h3>
+            <ul class="checklist" id="vf-checks"></ul>
+          </div>
+        </section>
+
+        <aside class="stack">
+          <section class="card cut-frame" aria-labelledby="vm-title">
+            <h2 class="card__title" id="vm-title">Choose a method</h2>
+            <div class="stack">
+              <button class="btn btn--primary" type="button" id="vf-passkey">Test fingerprint / passkey</button>
+              <button class="btn btn--ghost" type="button" id="vf-face">Test face verification</button>
+            </div>
+            <p class="text-muted" style="margin-top:var(--space-3);font-size:var(--fs-sm)" id="vf-enrolled"></p>
+          </section>
+
+          <section class="card cut-frame" aria-labelledby="alt-title">
+            <h2 class="card__title" id="alt-title">No biometrics on this device?</h2>
+            <p class="text-muted" style="font-size:var(--fs-sm)">Biometrics are optional. You can always sign in with the code sent to your registered Gmail (or verified recovery e-mail). If a device was lost or a sensor broke, use recovery.</p>
+            <div class="card__actions">
+              <a class="btn btn--ghost btn--sm" href="vault-recovery.html">Biometric recovery</a>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/biometrics/passkey.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/vault/vault-ui.js"></script>
+  <script src="../../js/vault/vault-verify.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

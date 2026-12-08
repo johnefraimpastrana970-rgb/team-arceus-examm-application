@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Sign In · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to sign-in</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout auth-layout--wide" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="crest">
+          <img class="crest__img" src="img/crest-placeholder.svg" alt="" width="120" height="120">
+        </div>
+        <p class="brand__eyebrow">ICCT Engineering</p>
+        <h1 class="brand__title">Online <span class="brand__title-accent">Examination</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <section class="panel cut-frame" aria-labelledby="login-title" id="login-root">
+
+        <!-- STEP 1 — Student ID only -->
+        <div data-step="id">
+          <div class="panel__header">
+            <h2 class="panel__title" id="login-title">Student Sign In</h2>
+            <p class="panel__subtitle">Enter your Student ID. You will then verify your identity — no password needed.</p>
+            <p class="panel__subtitle">First time here? No registration needed: if you are on the registrar's masterlist, we send a code to the Google Classroom Gmail on your record and your account is activated.</p>
+          </div>
+
+          <div class="alert cut-frame" id="login-alert" role="alert" tabindex="-1" hidden></div>
+
+          <form id="login-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="student-id">Student ID</label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="student-id" name="studentId" type="text"
+                         autocomplete="username" autocapitalize="characters" spellcheck="false"
+                         required aria-describedby="student-id-error">
+                </div>
+              </div>
+              <p class="field__error" id="student-id-error" hidden></p>
+            </div>
+
+            <button class="btn btn--primary btn--block auth-form__submit" id="login-submit" type="submit">
+              Continue
+            </button>
+          </form>
+        </div>
+
+        <!-- STEP 2 — identity verification sequence -->
+        <div data-step="verify" hidden>
+          <div class="identity">
+            <div>
+              <span class="identity__label">Signing in as</span>
+              <span class="identity__id" id="identity-id"></span>
+            </div>
+            <button class="link-btn" type="button" id="start-over">Not you? Start over</button>
+          </div>
+
+          <h2 class="visually-hidden" data-step-focus>Identity verification</h2>
+          <ol class="stepper" id="login-stepper" aria-label="Verification steps"></ol>
+
+          <div class="alert cut-frame" id="verify-alert" role="alert" tabindex="-1" hidden></div>
+          <div id="factor-area"></div>
+        </div>
+
+        <!-- STEP 3 — finishing -->
+        <div data-step="finishing" hidden>
+          <div class="state-card state-card--busy cut-frame">
+            <svg class="state-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            <div>
+              <h2 class="state-card__title" data-step-focus>Signing you in</h2>
+              <p class="state-card__text">Opening the examination dashboard…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="auth-links" aria-label="Account help">
+        <a href="recovery.html">Account recovery</a>
+        <a href="appeal.html">Email change appeal</a>
+      </nav>
+    </div>
+  </main>
+
+  <!-- ===== Factor templates ============================================ -->
+
+  <template id="tpl-email-otp">
+    <section class="stack fade-in" aria-labelledby="otp-title">
+      <h3 class="section-title" id="otp-title" tabindex="-1">Verify with an e-mail code</h3>
+      <fieldset class="otp__fieldset stack" data-channels hidden>
+        <legend class="field__label">Send the code to</legend>
+        <label class="check"><input type="radio" name="otp-channel" value="primary" checked> <span>Google Classroom Gmail <strong data-primary></strong></span></label>
+        <label class="check"><input type="radio" name="otp-channel" value="recovery"> <span>Verified recovery e-mail <strong data-recovery></strong></span></label>
+      </fieldset>
+      <p class="text-muted" data-single>We'll send a one-time code to your Google Classroom Gmail <strong data-primary></strong>.</p>
+      <button class="btn btn--primary" type="button" data-send>Send code</button>
+      <div data-otp></div>
+    </section>
+  </template>
+
+  <template id="tpl-biometric-choice">
+    <section class="stack fade-in" aria-labelledby="bio-title">
+      <h3 class="section-title" id="bio-title" tabindex="-1">Choose a biometric method</h3>
+      <div class="choice-grid">
+        <button class="choice-card cut-frame" type="button" data-method="passkey">
+          <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 9.5A4 4 0 0 1 16 11v2a12 12 0 0 1-.7 4"/><path d="M5.5 7.5A8 8 0 0 1 20 11v1"/><path d="M5 11v1a12 12 0 0 0 1 5"/><path d="M8 12.5a9 9 0 0 1-.4 4"/></svg>
+          <span class="choice-card__title">Fingerprint / Passkey</span>
+          <span class="choice-card__text">Uses your device's own fingerprint, face unlock or screen lock.</span>
+          <span class="badge" data-cap>Checking…</span>
+        </button>
+        <button class="choice-card cut-frame" type="button" data-method="face">
+          <svg class="choice-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="9.5" cy="10" r=".6" fill="currentColor"/><circle cx="14.5" cy="10" r=".6" fill="currentColor"/><path d="M9 15c1.7 1.3 4.3 1.3 6 0"/></svg>
+          <span class="choice-card__title">Face recognition</span>
+          <span class="choice-card__text">Uses your camera. Verification is performed by the server.</span>
+          <span class="badge" data-cap>Checking…</span>
+        </button>
+      </div>
+    </section>
+  </template>
+
+  <template id="tpl-passkey">
+    <section class="stack fade-in" aria-labelledby="pk-title">
+      <h3 class="section-title" id="pk-title" tabindex="-1">Fingerprint / passkey</h3>
+      <p class="text-muted">Your device will show its own secure prompt. Your fingerprint never leaves your device.</p>
+      <div data-state aria-live="polite"></div>
+      <div class="form-actions" style="margin-top:0">
+        <button class="btn btn--primary" type="button" data-start>Use fingerprint / passkey</button>
+        <button class="btn btn--ghost" type="button" data-back hidden>Choose another method</button>
+      </div>
+      <div data-bypass></div>
+    </section>
+  </template>
+
+  <template id="tpl-face">
+    <section class="stack fade-in" aria-labelledby="face-title">
+      <h3 class="section-title" id="face-title" tabindex="-1">Face recognition</h3>
+      <p class="text-muted">We'll ask for camera permission. A camera preview alone does not prove identity — matching and liveness checks are done by the server. No images are stored on this device.</p>
+      <div class="scan" data-scan>
+        <video class="scan__video" data-video playsinline muted aria-label="Camera preview"></video>
+        <div class="scan__placeholder" data-placeholder>Camera is off</div>
+        <div class="scan__guide" aria-hidden="true"></div>
+        <div class="scan__line" aria-hidden="true"></div>
+      </div>
+      <div class="progress" data-progress hidden>
+        <div class="progress__label"><span data-progress-label>Preparing</span><span data-progress-value>0%</span></div>
+        <div class="progress__track" role="progressbar" aria-label="Face verification progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress__bar"></div></div>
+      </div>
+      <div data-state aria-live="polite"></div>
+      <div class="form-actions" style="margin-top:0">
+        <button class="btn btn--primary" type="button" data-start>Start camera</button>
+        <button class="btn btn--ghost" type="button" data-stop hidden>Stop camera</button>
+        <button class="btn btn--ghost" type="button" data-back hidden>Choose another method</button>
+      </div>
+      <div data-bypass></div>
+    </section>
+  </template>
+
+  <template id="tpl-bypass">
+    <div class="notice notice--mock cut-frame stack" style="gap:10px">
+      <p><span class="badge badge--mock">Mock</span> <strong>Biometric verification requires a server that is not connected.</strong>
+        For development only, you may skip this step. The session will be marked <strong>UNVERIFIED</strong>.</p>
+      <button class="btn btn--ghost btn--sm" type="button" data-skip>Skip step (mock — unverified)</button>
+    </div>
+  </template>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/biometrics/passkey.js"></script>
+  <script src="../../js/biometrics/face.js"></script>
+  <script src="../../js/login.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

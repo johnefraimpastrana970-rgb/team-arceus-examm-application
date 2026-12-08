@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Calendar · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="cr-view-head">
+        <div>
+          <h1 class="cr-view-title" tabindex="-1">Calendar</h1>
+          <p class="page-head__sub">Examinations, deadlines, class sessions, announcements and academic events from your active classes.</p>
+        </div>
+      </div>
+
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="cal-toolbar">
+        <div class="cal-toolbar__nav">
+          <button class="btn btn--ghost btn--sm" type="button" id="cal-prev">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <span class="visually-hidden" data-prev-label>Previous</span>
+          </button>
+          <button class="btn btn--ghost btn--sm" type="button" id="cal-today">Today</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="cal-next">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <span class="visually-hidden" data-next-label>Next</span>
+          </button>
+          <h2 class="cal__month" id="cal-range" aria-live="polite"></h2>
+        </div>
+        <div class="cr-filter" role="group" aria-label="Calendar view">
+          <button class="cr-filter__btn" type="button" data-view="month" aria-pressed="true">Month</button>
+          <button class="cr-filter__btn" type="button" data-view="week" aria-pressed="false">Week</button>
+          <button class="cr-filter__btn" type="button" data-view="agenda" aria-pressed="false">Agenda</button>
+        </div>
+      </div>
+
+      <fieldset class="cal-types">
+        <legend class="visually-hidden">Show event types</legend>
+        <label class="cal-type cal-type--exam"><input type="checkbox" data-type="exam" checked> Examinations &amp; deadlines</label>
+        <label class="cal-type cal-type--class"><input type="checkbox" data-type="class" checked> Class sessions</label>
+        <label class="cal-type cal-type--announce"><input type="checkbox" data-type="announcement" checked> Announcements</label>
+        <label class="cal-type cal-type--academic"><input type="checkbox" data-type="academic" checked> Academic events</label>
+      </fieldset>
+
+      <div class="cal">
+        <section class="card cut-frame cal-main" aria-labelledby="cal-range">
+          <div data-cal-view></div>
+          <p class="visually-hidden" id="cal-help">Use arrow keys to move between days, Page Up and Page Down to change month, and Enter to select a day.</p>
+        </section>
+
+        <aside class="cal-side" aria-label="Selected day and event details">
+          <section class="card cut-frame" aria-labelledby="cal-day-title">
+            <h2 class="card__title" id="cal-day-title"></h2>
+            <div id="cal-day-events"></div>
+          </section>
+          <section class="card cut-frame cal-detail" aria-labelledby="cal-detail-title" tabindex="-1" data-detail>
+            <h2 class="card__title" id="cal-detail-title">Event details</h2>
+            <div data-detail-body><p class="text-muted">Select an event to see its details.</p></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/calendar.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

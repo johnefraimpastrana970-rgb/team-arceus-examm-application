@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Dashboard · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--3"></span>
+    <span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="notice notice--mock cut-frame" id="assurance-notice" role="status" style="margin-bottom:var(--space-5)" hidden>
+        <p><span class="badge badge--mock">Mock</span> <strong>Unverified session.</strong>
+          A biometric step was skipped in mock mode. Identity has not been verified — do not use for real examinations.</p>
+      </div>
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <!-- Welcome + profile summary -->
+      <section class="cr-welcome cut-frame" aria-labelledby="home-title">
+        <div class="cr-welcome__text">
+          <p class="cr-eyebrow">Student dashboard</p>
+          <h1 class="cr-welcome__title" id="home-title" tabindex="-1">Welcome<span data-first-name></span></h1>
+          <dl class="cr-profile-chips" data-profile>
+            <div><dt>Student ID</dt><dd data-p="studentId">—</dd></div>
+            <div><dt>Program</dt><dd data-p="program">—</dd></div>
+            <div><dt>Year level</dt><dd data-p="yearLevel">—</dd></div>
+            <div><dt>Section</dt><dd data-p="section">—</dd></div>
+            <div><dt>Academic year</dt><dd data-p="academicYear">—</dd></div>
+            <div><dt>Semester</dt><dd data-p="semester">—</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- In-progress attempt (shown only when one exists) -->
+      <div data-region="resume"></div>
+
+      <ul class="cr-stats cr-stats--4" aria-label="Summary">
+        <li><a class="cr-stat cut-frame" href="classes.html"><span class="cr-stat__value" data-stat="classes">–</span><span class="cr-stat__label">Enrolled classes</span></a></li>
+        <li><a class="cr-stat cut-frame" href="exams.html#upcoming"><span class="cr-stat__value" data-stat="upcoming">–</span><span class="cr-stat__label">Upcoming exams</span></a></li>
+        <li><a class="cr-stat cut-frame" href="exams.html#available"><span class="cr-stat__value" data-stat="available">–</span><span class="cr-stat__label">Available now</span></a></li>
+        <li><a class="cr-stat cut-frame" href="exams.html#submitted"><span class="cr-stat__value" data-stat="completed">–</span><span class="cr-stat__label">Completed</span></a></li>
+      </ul>
+
+      <div class="cr-home-grid">
+        <section class="cr-block" aria-labelledby="upcoming-exams-title">
+          <div class="cr-block__head">
+            <h2 class="cr-block__title" id="upcoming-exams-title">Upcoming exams</h2>
+            <a class="cr-block__more" href="exams.html#upcoming">All exams</a>
+          </div>
+          <div data-region="upcoming-exams"></div>
+        </section>
+        <section class="cr-block" aria-labelledby="notif-title">
+          <div class="cr-block__head">
+            <h2 class="cr-block__title" id="notif-title">Notifications</h2>
+            <a class="cr-block__more" href="notifications.html">All notifications</a>
+          </div>
+          <div data-region="notifications"></div>
+        </section>
+      </div>
+
+      <div class="cr-home-grid">
+        <section class="cr-block" aria-labelledby="recent-title">
+          <div class="cr-block__head">
+            <h2 class="cr-block__title" id="recent-title">Recent announcements</h2>
+            <a class="cr-block__more" href="classes.html">My Classes</a>
+          </div>
+          <div data-region="recent"></div>
+        </section>
+        <section class="cr-block" aria-labelledby="activity-title">
+          <div class="cr-block__head">
+            <h2 class="cr-block__title" id="activity-title">Recent activity</h2>
+          </div>
+          <div data-region="activity"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/dashboard.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

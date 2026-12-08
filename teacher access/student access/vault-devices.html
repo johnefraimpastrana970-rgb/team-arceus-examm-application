@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Devices · Biometric Vault · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/vault.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main" id="main" tabindex="-1">
+      <div class="vault-hero">
+        <div class="vault-emblem" data-vault-emblem></div>
+        <div>
+          <p class="vault-hero__eyebrow">ICCT Biometric Authentication Vault</p>
+          <h1 class="app-main__title">Devices &amp; Credentials</h1>
+          <p class="vault-hero__sub">Authenticators registered to your account. Removing one takes effect immediately and needs a fresh Gmail code confirmation.</p>
+        </div>
+      </div>
+
+      <nav class="vault-nav" data-vault-nav aria-label="Biometric Vault sections"></nav>
+
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="stack stack--lg">
+        <section aria-labelledby="dv-title">
+          <div class="page-head" style="margin-bottom:var(--space-4)">
+            <h2 class="section-title" id="dv-title">Registered devices</h2>
+            <div class="card__actions" style="margin:0">
+              <a class="btn btn--primary btn--sm" href="vault-fingerprint.html">Register another device</a>
+              <a class="btn btn--ghost btn--sm" href="vault-history.html">Authentication history</a>
+            </div>
+          </div>
+          <div id="dv-loading" class="load-state"></div>
+          <ul class="device-list" id="dv-list" aria-live="polite"></ul>
+          <div id="dv-empty" hidden></div>
+        </section>
+
+        <section class="card cut-frame" aria-labelledby="cm-title">
+          <h2 class="card__title" id="cm-title">Credential management</h2>
+          <p class="text-muted" style="font-size:var(--fs-sm);margin-bottom:var(--space-4)">Every credential on your account, including revoked ones, which are kept only as audit records. Public keys are held by the vault server and never shown here.</p>
+          <div class="table-wrap">
+            <table class="data-table" id="cm-table">
+              <caption class="visually-hidden">All credentials on your account</caption>
+              <thead>
+                <tr><th scope="col">Credential</th><th scope="col">Authenticator</th><th scope="col">Status</th><th scope="col">Backup</th><th scope="col">Registered</th><th scope="col">Last used</th><th scope="col">Revocation</th></tr>
+              </thead>
+              <tbody id="cm-body"></tbody>
+            </table>
+          </div>
+          <p class="text-muted" id="cm-empty" style="font-size:var(--fs-sm)" hidden>No credentials yet.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/vault/vault-ui.js"></script>
+  <script src="../../js/vault/vault-devices.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

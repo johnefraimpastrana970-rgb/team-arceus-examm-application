@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Enter Exam Code · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+  <link rel="stylesheet" href="css/posted-exam.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="cr-view-head">
+        <div>
+          <h1 class="cr-view-title" tabindex="-1">Enter Exam Code</h1>
+          <p class="page-head__sub">Your instructor gives you a code for each exam they post. Enter it to open the exam file and submit your answer.</p>
+        </div>
+      </div>
+
+      <section class="cr-block pe-code cut-frame" aria-labelledby="pe-code-title">
+        <h2 class="cr-block__title" id="pe-code-title">Enter code to answer exam</h2>
+        <form class="pe-code__form" id="code-form" novalidate>
+          <div class="field pe-code__field">
+            <label class="field__label" for="exam-code">Exam code</label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <input class="input cr-code-input pe-code__input" id="exam-code" name="code" type="text" inputmode="numeric" autocomplete="off"
+                spellcheck="false" maxlength="16" placeholder="e.g. 4829 1057" aria-describedby="exam-code-hint exam-code-error">
+            </div></div>
+            <p class="field__hint" id="exam-code-hint">Numbers only, at least 6 digits. After 5 wrong codes you must wait 15 minutes.</p>
+            <p class="field__error" id="exam-code-error" hidden></p>
+          </div>
+          <button class="btn btn--primary pe-code__btn" type="submit" id="code-submit">Open exam</button>
+        </form>
+      </section>
+
+      <section class="pe-exam-region" data-region="exam" aria-live="polite" hidden></section>
+
+      <section class="cr-block pe-list" aria-labelledby="pe-list-title">
+        <div class="cr-block__head"><h2 class="cr-block__title" id="pe-list-title">Exams posted to your classes</h2></div>
+        <div data-region="posted"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/classroom/posted-exam-api.js"></script>
+  <script src="../../js/classroom/posted-exam-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/answer-exam.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

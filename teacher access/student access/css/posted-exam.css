@@ -1,0 +1,62 @@
+/* ==========================================================================
+   Enter Exam Code (answer-exam.html) — posted exams from instructors.
+   Builds on tokens.css / classroom.css; nothing here overrides them.
+   ========================================================================== */
+
+.pe-code,
+.pe-exam {
+  --cut: var(--cut-md);
+  --frame-border: var(--color-border-subtle);
+  --frame-fill: var(--color-bg-raised);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.pe-code .cr-block__title { margin: 0 0 var(--space-3); }
+.pe-code__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
+}
+.pe-code__field { flex: 1 1 260px; max-width: 420px; margin: 0; }
+.pe-code__input { font-size: 1.35rem; }
+.pe-code__btn { margin-top: 1.9rem; }
+@media (max-width: 560px) { .pe-code__btn { margin-top: 0; width: 100%; } }
+
+.pe-exam-region { margin-bottom: var(--space-5); }
+.pe-back { margin: 0 0 var(--space-3); font-size: var(--fs-sm); }
+.pe-back a { color: var(--color-text-muted); }
+.pe-back a:hover, .pe-back a:focus-visible { color: var(--color-gold-bright); }
+
+.pe-exam__title { margin: var(--space-2) 0 var(--space-3); font-size: 1.4rem; }
+.pe-exam__title:focus { outline: none; }
+.pe-ok { margin: 0 0 var(--space-3); color: #8fd3c8; font-weight: var(--fw-semibold); }
+.pe-sub { margin: var(--space-5) 0 var(--space-2); font-size: var(--fs-sm); color: var(--color-gold-bright); }
+.pe-instructions { margin: 0; white-space: pre-wrap; }
+
+.pe-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.pe-file > span { color: var(--color-text-muted); font-size: var(--fs-sm); }
+
+.pe-form { margin-top: var(--space-2); }
+.pe-clock { margin: 0; font-family: var(--font-display); font-size: 1.05rem; color: var(--color-gold-bright); }
+.pe-clock__warn { margin: 0; color: #ffb257; font-weight: var(--fw-semibold); }
+.pe-clock__warn:empty { display: none; }
+.pe-textarea { min-height: 14rem; resize: vertical; }
+.pe-file-input { display: block; padding: var(--space-2) 0; color: var(--color-text-muted); font-size: var(--fs-sm); }
+.pe-file-input::file-selector-button {
+  margin-right: var(--space-3); padding: 8px 14px; border: 0; cursor: pointer;
+  background: #1c1c21; color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+.pe-note { margin: 0; font-size: var(--fs-sm); }
+.pe-form .form-actions { justify-content: flex-start; }
+.pe-form .form-actions .btn { width: auto; flex: 0 0 auto; min-width: 12rem; }
+
+.pe-score { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: 2rem; color: var(--color-gold-bright); }
+.pe-answer {
+  margin: var(--space-1) 0 0; max-height: 40vh; overflow: auto; padding: var(--space-3);
+  background: #111114; box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: var(--fs-sm);
+}
+
+.pe-list { margin-top: var(--space-2); }

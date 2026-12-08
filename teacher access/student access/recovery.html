@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Account Recovery · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to account recovery</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout auth-layout--wide" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="crest">
+          <img class="crest__img" src="img/crest-placeholder.svg" alt="" width="120" height="120">
+        </div>
+        <p class="brand__eyebrow">ICCT Engineering</p>
+        <h1 class="brand__title">Account <span class="brand__title-accent">Recovery</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <!-- A + B: recovery contacts -->
+      <section class="panel cut-frame" id="rc-root" aria-labelledby="rc-title">
+        <div class="panel__header">
+          <h2 class="panel__title" id="rc-title">Recovery contacts</h2>
+          <p class="panel__subtitle">Add a recovery e-mail and phone number so you have another way to receive sign-in codes.</p>
+        </div>
+
+        <div class="alert cut-frame" id="rc-alert" role="alert" tabindex="-1" hidden></div>
+
+        <div data-step="id">
+          <form id="rc-id-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="rc-student-id">Student ID</label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="rc-student-id" type="text" autocomplete="username"
+                         autocapitalize="characters" spellcheck="false" required aria-describedby="rc-student-id-hint rc-student-id-error">
+                </div>
+              </div>
+              <p class="field__hint" id="rc-student-id-hint">To protect your account, we first send a code to your registered Google Classroom Gmail.</p>
+              <p class="field__error" id="rc-student-id-error" hidden></p>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn--primary" type="submit" id="rc-id-submit">Send code to my Gmail</button>
+            </div>
+          </form>
+        </div>
+
+        <div data-step="otp" hidden>
+          <h3 class="section-title" data-step-focus style="margin-bottom:var(--space-4)">Confirm it's you</h3>
+          <div id="rc-otp"></div>
+        </div>
+
+        <div data-step="contacts" hidden>
+          <div class="stack stack--lg">
+            <h3 class="section-title" data-step-focus>Manage contacts</h3>
+
+            <!-- Recovery e-mail -->
+            <div class="stack">
+              <div class="otp__head">
+                <p class="field__label">Recovery e-mail</p>
+                <span class="badge" id="rc-email-badge"></span>
+              </div>
+              <p class="text-muted" id="rc-email-current"></p>
+              <form id="rc-email-form" novalidate>
+                <div class="field">
+                  <label class="field__label" for="rc-email">New or updated recovery e-mail</label>
+                  <div class="field__glow">
+                    <div class="input-frame cut-frame cut-frame--sm">
+                      <input class="input" id="rc-email" type="email" inputmode="email" autocomplete="off"
+                             autocapitalize="off" spellcheck="false" aria-describedby="rc-email-error">
+                    </div>
+                  </div>
+                  <p class="field__error" id="rc-email-error" hidden></p>
+                </div>
+                <div class="form-actions" style="margin-top:var(--space-4)">
+                  <button class="btn btn--primary" type="submit" id="rc-email-submit">Send verification code</button>
+                </div>
+              </form>
+              <div id="rc-email-otp"></div>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Phone -->
+            <div class="stack">
+              <div class="otp__head">
+                <p class="field__label">Phone number <span class="field__optional">(optional)</span></p>
+                <span class="badge" id="rc-phone-badge"></span>
+              </div>
+              <form id="rc-phone-form" novalidate>
+                <div class="field">
+                  <label class="field__label" for="rc-phone">Mobile number</label>
+                  <div class="field__glow">
+                    <div class="input-frame cut-frame cut-frame--sm">
+                      <input class="input" id="rc-phone" type="tel" inputmode="tel" autocomplete="tel"
+                             placeholder="0917 123 4567" aria-describedby="rc-phone-hint rc-phone-error">
+                    </div>
+                  </div>
+                  <p class="field__hint" id="rc-phone-hint">Saved as contact information. SMS verification is not available yet.</p>
+                  <p class="field__error" id="rc-phone-error" hidden></p>
+                </div>
+                <div class="form-actions" style="margin-top:var(--space-4)">
+                  <button class="btn btn--primary" type="submit" id="rc-phone-submit">Save phone number</button>
+                  <button class="btn btn--ghost" type="button" aria-disabled="true" disabled aria-describedby="rc-phone-hint">Verify via SMS (coming soon)</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- C: lost access / appeal -->
+      <section class="panel cut-frame" aria-labelledby="lost-title">
+        <div class="panel__header">
+          <h2 class="panel__title" id="lost-title">Lost access to your Gmail?</h2>
+          <p class="panel__subtitle">Your registered Google Classroom Gmail can only be changed by an administrator.</p>
+        </div>
+        <ul class="stack text-muted" style="margin:0;padding-left:1.1em">
+          <li>If you have a <strong>verified recovery e-mail</strong>, choose it on the sign-in screen to receive your code there.</li>
+          <li>To change your registered Gmail, submit an <strong>e-mail change appeal</strong>. The change happens only after administrative approval.</li>
+        </ul>
+        <div class="form-actions">
+          <a class="btn btn--ghost" href="main.html">Sign in</a>
+          <a class="btn btn--primary" href="appeal.html">Submit appeal</a>
+        </div>
+        <p class="text-muted" style="margin-top:var(--space-4)"><a href="appeal.html#track">Track an existing appeal</a></p>
+      </section>
+
+      <nav class="auth-links" aria-label="Account help">
+        <a href="main.html" data-return-link>Back to sign in</a>
+        <a href="register.html">Register</a>
+      </nav>
+    </div>
+  </main>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/recovery.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

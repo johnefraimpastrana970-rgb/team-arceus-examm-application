@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Help · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main" id="main" tabindex="-1">
+      <div class="page-head">
+        <div>
+          <h1 class="app-main__title">Help</h1>
+          <p class="page-head__sub">Answers about signing in, verification, recovery and appeals.</p>
+        </div>
+      </div>
+
+      <nav class="quick-links" aria-label="Quick links">
+        <a class="choice-card cut-frame" href="recovery.html">
+          <span class="choice-card__title">Recovery contacts</span>
+          <span class="choice-card__text">Add or verify a recovery e-mail and phone.</span>
+        </a>
+        <a class="choice-card cut-frame" href="appeal.html">
+          <span class="choice-card__title">Change my Gmail</span>
+          <span class="choice-card__text">Submit an e-mail change appeal.</span>
+        </a>
+        <a class="choice-card cut-frame" href="appeal.html#track">
+          <span class="choice-card__title">Track an appeal</span>
+          <span class="choice-card__text">Check the status with your reference number.</span>
+        </a>
+        <a class="choice-card cut-frame" href="vault.html">
+          <span class="choice-card__title">Biometric Vault</span>
+          <span class="choice-card__text">Fingerprint, passkey and face credentials.</span>
+        </a>
+        <a class="choice-card cut-frame" href="settings.html">
+          <span class="choice-card__title">Settings</span>
+          <span class="choice-card__text">Display preferences and log out.</span>
+        </a>
+      </nav>
+
+      <div class="field" style="max-width:520px;margin-bottom:var(--space-5)">
+        <label class="field__label" for="faq-search">Search help</label>
+        <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+          <input class="input" id="faq-search" type="search" autocomplete="off" placeholder="e.g. code expired, fingerprint" aria-describedby="faq-count">
+        </div></div>
+        <p class="field__hint" id="faq-count" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="faq" id="faq">
+        <h2 class="faq__group-title" data-group>Signing in</h2>
+        <details>
+          <summary>Why is there no password?</summary>
+          <div class="faq__body">
+            <p>You sign in with your Student ID and then prove it's you with a one-time e-mail code and a biometric check. There is no password to forget or leak.</p>
+          </div>
+        </details>
+        <details>
+          <summary>I didn't receive my e-mail code</summary>
+          <div class="faq__body">
+            <p>Check the spam folder of your Google Classroom Gmail. After the cooldown you can press <strong>Resend code</strong> (up to 3 times). Each new code replaces the previous one.</p>
+            <p>If you have a verified recovery e-mail, you can choose to receive the code there instead.</p>
+          </div>
+        </details>
+        <details>
+          <summary>My code expired or says "locked"</summary>
+          <div class="faq__body">
+            <p>Codes expire after 5 minutes. Request a new one with <strong>Resend code</strong>.</p>
+            <p>After 5 incorrect attempts the code is locked for your security. Choose <strong>Start over</strong> to begin again.</p>
+          </div>
+        </details>
+
+        <h2 class="faq__group-title" data-group>Biometric verification</h2>
+        <details>
+          <summary>Fingerprint / passkey isn't available</summary>
+          <div class="faq__body">
+            <p>Your device needs a fingerprint reader, face unlock or screen lock, and the site must be opened over a secure connection (HTTPS). You can also use a passkey on your phone or a security key if your browser offers it.</p>
+            <p>If it still isn't available, choose <strong>Face recognition</strong> instead.</p>
+          </div>
+        </details>
+        <details>
+          <summary>The camera doesn't start</summary>
+          <div class="faq__body">
+            <p>Allow camera access for this site in your browser's settings, close other apps that are using the camera, then press <strong>Try again</strong>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Is my face or fingerprint stored?</summary>
+          <div class="faq__body">
+            <p>Your fingerprint never leaves your device. The camera preview is not saved on your device; face matching is performed by the school's verification service.</p>
+            <p>The <a href="vault.html">Biometric Vault</a> keeps only a credential ID, the public key your device creates, and dates — never fingerprint images, templates, private keys or face images.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Is biometric enrollment required?</summary>
+          <div class="faq__body">
+            <p>No. Enrollment is optional and needs your consent. You can always sign in with the code sent to your Gmail, and you can remove your credentials at any time in the vault's <a href="vault-devices.html">Devices</a> page.</p>
+          </div>
+        </details>
+        <details>
+          <summary>I lost my phone, or my fingerprint sensor broke</summary>
+          <div class="faq__body">
+            <p>Sign in with your Gmail code and remove the old device in <a href="vault-devices.html">Devices</a>. If you can't, use <a href="vault-recovery.html">Biometric recovery</a>: you verify your registered Gmail and an administrator reviews the request. Nothing is switched off automatically.</p>
+          </div>
+        </details>
+
+        <h2 class="faq__group-title" data-group>Account &amp; recovery</h2>
+        <details>
+          <summary>How do I add a recovery e-mail?</summary>
+          <div class="faq__body">
+            <p>Open <a href="recovery.html">Account recovery</a>, verify your Google Classroom Gmail, then enter the recovery address. It's only accepted after you enter the code sent to it.</p>
+          </div>
+        </details>
+        <details>
+          <summary>I lost access to my Google Classroom Gmail</summary>
+          <div class="faq__body">
+            <p>If you have a verified recovery e-mail, use it for sign-in codes. To change your registered Gmail, submit an <a href="appeal.html">e-mail change appeal</a>. An administrator must approve it — nothing changes automatically.</p>
+          </div>
+        </details>
+        <details>
+          <summary>What do the appeal statuses mean?</summary>
+          <div class="faq__body">
+            <p><strong>Pending</strong>: received, waiting for an administrator. <strong>Under review</strong>: being checked; you may be contacted. <strong>Approved</strong>: your registered Gmail was updated. <strong>Rejected</strong>: not approved; contact the registrar.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Where can I get more help?</summary>
+          <div class="faq__body">
+            <p>Contact the registrar or your examination administrator for issues with the masterlist, enrollment status or exam schedules.</p>
+          </div>
+        </details>
+      </div>
+
+      <div id="faq-empty" class="state-card cut-frame" hidden>
+        <svg class="state-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <div>
+          <p class="state-card__title">No matching answers</p>
+          <p class="state-card__text">Try different words, or contact the registrar or your examination administrator.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/help.js"></script>
+</body>
+</html>

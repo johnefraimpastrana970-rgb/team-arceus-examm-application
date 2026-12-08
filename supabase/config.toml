@@ -1,0 +1,4 @@
+project_id = "pqmtkrteoelkwoodourq"
+
+[functions.identifier-auth]
+verify_jwt = false

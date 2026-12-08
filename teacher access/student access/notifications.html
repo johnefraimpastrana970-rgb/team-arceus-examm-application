@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Notifications · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="cr-view-head">
+        <div>
+          <h1 class="cr-view-title" tabindex="-1">Notifications</h1>
+          <p class="page-head__sub">Enrolment, announcements, new examinations, deadlines, schedule changes, released results and instructor feedback.</p>
+        </div>
+        <button class="btn btn--ghost btn--sm" type="button" data-mark-all disabled>Mark all as read</button>
+      </div>
+
+      <div class="cr-toolbar cr-toolbar--row">
+        <div class="cr-filter" role="group" aria-label="Show">
+          <button class="cr-filter__btn" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="cr-filter__btn" type="button" data-filter="unread" aria-pressed="false">Unread <span data-unread-count></span></button>
+        </div>
+        <div class="field cr-select">
+          <label class="visually-hidden" for="note-type">Filter by type</label>
+          <div class="input-frame cut-frame cut-frame--sm">
+            <select class="input cr-select__input" id="note-type">
+              <option value="">All types</option>
+              <option value="exam-date">Possible exam dates</option>
+              <option value="special-exam">Special examinations</option>
+              <option value="f2f-lab">Face-to-face · computer lab</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="visually-hidden" id="note-status" role="status" aria-live="polite"></p>
+
+      <div data-region="notifications"></div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/notifications.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

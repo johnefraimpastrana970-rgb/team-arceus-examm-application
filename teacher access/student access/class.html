@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Class · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <!-- Loading / not found / not enrolled -->
+      <div data-region="class-state"></div>
+
+      <div data-class hidden>
+        <header class="cr-hero" data-region="hero"></header>
+
+        <div class="tabs cr-tabs" role="tablist" aria-label="Class sections">
+          <button class="tabs__tab" type="button" role="tab" id="tab-stream" aria-controls="panel-stream" data-tab="stream">Stream</button>
+          <button class="tabs__tab" type="button" role="tab" id="tab-classwork" aria-controls="panel-classwork" data-tab="classwork">Classwork</button>
+          <button class="tabs__tab" type="button" role="tab" id="tab-people" aria-controls="panel-people" data-tab="people">People</button>
+          <button class="tabs__tab" type="button" role="tab" id="tab-about" aria-controls="panel-about" data-tab="about">About</button>
+        </div>
+
+        <!-- STREAM -->
+        <section class="cr-panel" role="tabpanel" id="panel-stream" aria-labelledby="tab-stream" tabindex="-1" hidden>
+          <div class="cr-stream">
+            <aside class="cr-stream__aside" aria-label="Class shortcuts">
+              <div class="cr-side-box cut-frame">
+                <p class="cr-side-box__label">Class code</p>
+                <p class="cr-code" data-class-code>—</p>
+                <button class="link-btn" type="button" data-copy-code>Copy code</button>
+                <p class="cr-copy-status text-muted" role="status" aria-live="polite"></p>
+              </div>
+              <div class="cr-side-box cut-frame">
+                <p class="cr-side-box__label">Upcoming</p>
+                <div data-region="stream-upcoming"></div>
+                <button class="link-btn" type="button" data-goto-tab="classwork">View all classwork</button>
+              </div>
+            </aside>
+            <div class="cr-stream__main">
+              <h2 class="visually-hidden">Stream</h2>
+              <div data-region="stream"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CLASSWORK -->
+        <section class="cr-panel" role="tabpanel" id="panel-classwork" aria-labelledby="tab-classwork" tabindex="-1" hidden>
+          <div class="cr-view-head">
+            <div>
+              <h2 class="cr-view-title">Classwork</h2>
+              <p class="page-head__sub">Examinations for this class. Open one to read its instructions and deadline.</p>
+            </div>
+          </div>
+          <div class="cr-filter" role="group" aria-label="Filter examinations">
+            <button class="cr-filter__btn" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="cr-filter__btn" type="button" data-filter="open" aria-pressed="false">Open</button>
+            <button class="cr-filter__btn" type="button" data-filter="upcoming" aria-pressed="false">Upcoming</button>
+            <button class="cr-filter__btn" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+          </div>
+          <div data-region="classwork"></div>
+        </section>
+
+        <!-- PEOPLE -->
+        <section class="cr-panel" role="tabpanel" id="panel-people" aria-labelledby="tab-people" tabindex="-1" hidden>
+          <h2 class="visually-hidden">People</h2>
+          <div data-region="people"></div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="cr-panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about" tabindex="-1" hidden>
+          <h2 class="visually-hidden">About this class</h2>
+          <div data-region="about"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/class.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

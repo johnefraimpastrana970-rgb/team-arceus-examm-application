@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Email Change Appeal · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to appeal form</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout auth-layout--wide" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="crest">
+          <img class="crest__img" src="img/crest-placeholder.svg" alt="" width="120" height="120">
+        </div>
+        <p class="brand__eyebrow">ICCT Engineering</p>
+        <h1 class="brand__title">Email Change <span class="brand__title-accent">Appeal</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <section class="panel cut-frame" aria-label="Email change appeal">
+        <div class="tabs" role="tablist" aria-label="Appeal">
+          <button class="tabs__tab" role="tab" type="button" id="tab-submit" aria-controls="panel-submit" aria-selected="true">Submit appeal</button>
+          <button class="tabs__tab" role="tab" type="button" id="tab-track" aria-controls="panel-track" aria-selected="false" tabindex="-1">Track status</button>
+        </div>
+
+        <div class="alert cut-frame" id="ap-alert" role="alert" tabindex="-1" hidden></div>
+
+        <!-- Submit -->
+        <div role="tabpanel" id="panel-submit" aria-labelledby="tab-submit">
+          <div data-ap-view="form">
+            <p class="text-muted" style="margin-bottom:var(--space-5)">
+              Request a change to the Google Classroom Gmail registered to your Student ID.
+              <strong>Nothing changes automatically</strong> — an administrator reviews every appeal.
+            </p>
+            <form id="appeal-form" novalidate>
+              <div class="field">
+                <label class="field__label" for="ap-student-id">Student ID</label>
+                <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="ap-student-id" type="text" autocomplete="username" autocapitalize="characters"
+                         spellcheck="false" required aria-describedby="ap-student-id-error">
+                </div></div>
+                <p class="field__error" id="ap-student-id-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="ap-current">Current registered Gmail</label>
+                <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="ap-current" type="email" inputmode="email" autocomplete="off" autocapitalize="off"
+                         spellcheck="false" required aria-describedby="ap-current-error">
+                </div></div>
+                <p class="field__error" id="ap-current-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="ap-requested">Requested new Gmail</label>
+                <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="ap-requested" type="email" inputmode="email" autocomplete="off" autocapitalize="off"
+                         spellcheck="false" required aria-describedby="ap-requested-hint ap-requested-error">
+                </div></div>
+                <p class="field__hint" id="ap-requested-hint">The Gmail you now use in Google Classroom.</p>
+                <p class="field__error" id="ap-requested-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="ap-reason">Reason for changing e-mail</label>
+                <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                  <select class="input input--select" id="ap-reason" required aria-describedby="ap-reason-error">
+                    <option value="">Select a reason</option>
+                  </select>
+                </div></div>
+                <p class="field__error" id="ap-reason-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="ap-explanation">Supporting explanation</label>
+                <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                  <textarea class="input input--textarea" id="ap-explanation" rows="5" required
+                            aria-describedby="ap-explanation-count ap-explanation-error"></textarea>
+                </div></div>
+                <p class="field__counter" id="ap-explanation-count" aria-live="polite"></p>
+                <p class="field__error" id="ap-explanation-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" id="ap-ack" aria-describedby="ap-ack-error">
+                  <span>I understand the change requires administrator approval and that I may be contacted to confirm my identity.</span>
+                </label>
+                <p class="field__error" id="ap-ack-error" hidden></p>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn--primary" type="submit" id="ap-submit">Submit appeal</button>
+              </div>
+            </form>
+          </div>
+
+          <div data-ap-view="submitted" hidden>
+            <div class="stack">
+              <h2 class="panel__title" tabindex="-1" id="ap-done-title">Appeal submitted</h2>
+              <p class="text-muted">Keep your reference number to track the status of your appeal.</p>
+              <dl class="kv cut-frame">
+                <dt>Reference</dt><dd id="ap-done-ref" style="font-family:var(--font-display);letter-spacing:.08em"></dd>
+                <dt>Status</dt><dd><span class="badge badge--info">Pending</span></dd>
+                <dt>Requested Gmail</dt><dd id="ap-done-email"></dd>
+              </dl>
+              <div class="form-actions">
+                <button class="btn btn--ghost" type="button" id="ap-new">Submit another</button>
+                <button class="btn btn--primary" type="button" id="ap-track-this">Track this appeal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track -->
+        <div role="tabpanel" id="panel-track" aria-labelledby="tab-track" hidden>
+          <form id="track-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="tr-student-id">Student ID</label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <input class="input" id="tr-student-id" type="text" autocomplete="username" autocapitalize="characters"
+                       spellcheck="false" required aria-describedby="tr-student-id-error">
+              </div></div>
+              <p class="field__error" id="tr-student-id-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="tr-ref">Reference number</label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <input class="input" id="tr-ref" type="text" autocapitalize="characters" spellcheck="false"
+                       placeholder="APL-XXXXXX" required aria-describedby="tr-ref-error">
+              </div></div>
+              <p class="field__error" id="tr-ref-error" hidden></p>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn--primary" type="submit" id="tr-submit">Check status</button>
+            </div>
+          </form>
+
+          <div id="tr-result" class="stack stack--lg" style="margin-top:var(--space-6)" hidden>
+            <div class="otp__head">
+              <h2 class="section-title" tabindex="-1" id="tr-title">Appeal <span id="tr-ref-out"></span></h2>
+              <span class="badge" id="tr-badge"></span>
+            </div>
+            <dl class="kv cut-frame">
+              <dt>Submitted</dt><dd id="tr-submitted"></dd>
+              <dt>Current Gmail</dt><dd id="tr-current"></dd>
+              <dt>Requested Gmail</dt><dd id="tr-requested"></dd>
+              <dt>Reason</dt><dd id="tr-reason"></dd>
+            </dl>
+            <ol class="timeline" id="tr-timeline" aria-label="Appeal progress"></ol>
+            <p class="text-muted" id="tr-outcome"></p>
+            <button class="btn btn--ghost" type="button" id="tr-refresh">Refresh status</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="auth-links" aria-label="Account help">
+        <a href="main.html" data-return-link>Back to sign in</a>
+        <a href="recovery.html">Account recovery</a>
+      </nav>
+    </div>
+  </main>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/appeal.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

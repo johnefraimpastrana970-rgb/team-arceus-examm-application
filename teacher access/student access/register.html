@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Register · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to registration</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout auth-layout--wide" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="crest">
+          <img class="crest__img" src="img/crest-placeholder.svg" alt="" width="120" height="120">
+        </div>
+        <p class="brand__eyebrow">ICCT Engineering</p>
+        <h1 class="brand__title">Student <span class="brand__title-accent">Registration</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <section class="panel cut-frame" id="reg-root" aria-label="Registration">
+        <ol class="stepper" id="reg-stepper" aria-label="Registration progress">
+          <li class="stepper__item"><span class="stepper__label">Student ID</span></li>
+          <li class="stepper__item"><span class="stepper__label">Details</span></li>
+          <li class="stepper__item"><span class="stepper__label">Verify Gmail</span></li>
+          <li class="stepper__item"><span class="stepper__label">Done</span></li>
+        </ol>
+
+        <div class="alert cut-frame" id="reg-alert" role="alert" tabindex="-1" hidden></div>
+
+        <!-- 1. Masterlist verification -->
+        <div data-step="lookup">
+          <div class="panel__header">
+            <h2 class="panel__title">Masterlist check</h2>
+            <p class="panel__subtitle">Only students on the official ICCT Engineering masterlist can register.</p>
+          </div>
+          <form id="lookup-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="reg-student-id">Student ID</label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="reg-student-id" type="text" autocomplete="username"
+                         autocapitalize="characters" spellcheck="false" required aria-describedby="reg-student-id-error">
+                </div>
+              </div>
+              <p class="field__error" id="reg-student-id-error" hidden></p>
+            </div>
+
+            <div id="lookup-result" class="stack" style="margin-top:var(--space-5)" hidden>
+              <dl class="kv cut-frame" aria-label="Masterlist record">
+                <dt>Status</dt><dd><span class="badge badge--success">Found on masterlist</span></dd>
+                <dt>Name</dt><dd id="lk-name"></dd>
+                <dt>Program</dt><dd id="lk-program"></dd>
+                <dt>Year level</dt><dd id="lk-year"></dd>
+              </dl>
+              <label class="check">
+                <input type="checkbox" id="lk-confirm" aria-describedby="lk-confirm-error">
+                <span>I confirm this masterlist record is mine.</span>
+              </label>
+              <p class="field__error" id="lk-confirm-error" hidden></p>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn--primary" id="lookup-submit" type="submit">Check masterlist</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 2. Contact details -->
+        <div data-step="details" hidden>
+          <div class="panel__header">
+            <h2 class="panel__title">Contact details</h2>
+            <p class="panel__subtitle">No password is needed. You'll sign in with your Student ID and identity verification.</p>
+          </div>
+          <form id="details-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="reg-gclass">Google Classroom Gmail</label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="reg-gclass" type="email" inputmode="email" autocomplete="email"
+                         autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" required
+                         aria-describedby="reg-gclass-hint reg-gclass-error">
+                </div>
+              </div>
+              <p class="field__hint" id="reg-gclass-hint">Must match the Gmail you use in GClass and on the masterlist. We'll send a code to it.</p>
+              <p class="field__error" id="reg-gclass-error" hidden></p>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="reg-recovery">Recovery e-mail <span class="field__optional">(optional)</span></label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="reg-recovery" type="email" inputmode="email" autocomplete="off"
+                         autocapitalize="off" spellcheck="false" aria-describedby="reg-recovery-hint reg-recovery-error">
+                </div>
+              </div>
+              <p class="field__hint" id="reg-recovery-hint">A second address for account recovery. You'll verify it later from Account Recovery.</p>
+              <p class="field__error" id="reg-recovery-error" hidden></p>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="reg-phone">Phone number <span class="field__optional">(optional)</span></label>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="reg-phone" type="tel" inputmode="tel" autocomplete="tel"
+                         placeholder="0917 123 4567" aria-describedby="reg-phone-hint reg-phone-error">
+                </div>
+              </div>
+              <p class="field__hint" id="reg-phone-hint">SMS verification will be available in a future update.</p>
+              <p class="field__error" id="reg-phone-error" hidden></p>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn--ghost" type="button" id="details-back">Back</button>
+              <button class="btn btn--primary" type="submit" id="details-submit">Send verification code</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 3. Gmail OTP -->
+        <div data-step="otp" hidden>
+          <div class="panel__header">
+            <h2 class="panel__title">Verify your Gmail</h2>
+            <p class="panel__subtitle">Registration completes only after the code is verified.</p>
+          </div>
+          <div id="reg-otp"></div>
+          <p class="text-muted" style="margin-top:var(--space-4)">Wrong address? <button class="link-btn" type="button" id="otp-change">Change Gmail</button></p>
+        </div>
+
+        <!-- 4. Done -->
+        <div data-step="done" hidden>
+          <div class="panel__header">
+            <h2 class="panel__title">Registration complete</h2>
+            <p class="panel__subtitle">Your account is linked to your Google Classroom Gmail.</p>
+          </div>
+          <dl class="kv cut-frame">
+            <dt>Student ID</dt><dd id="done-id"></dd>
+            <dt>GClass Gmail</dt><dd id="done-email"></dd>
+            <dt>Recovery e-mail</dt><dd id="done-recovery"></dd>
+            <dt>Phone</dt><dd id="done-phone"></dd>
+          </dl>
+          <div class="form-actions">
+            <a class="btn btn--ghost" href="recovery.html" id="done-recovery-link" hidden>Verify recovery e-mail</a>
+            <a class="btn btn--primary" href="main.html">Go to sign in</a>
+          </div>
+        </div>
+      </section>
+
+      <nav class="auth-links" aria-label="Account help">
+        <a href="main.html">Already registered? Sign in</a>
+        <a href="recovery.html">Account recovery</a>
+      </nav>
+    </div>
+  </main>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/register.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Biometric Recovery · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/vault.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to recovery form</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout auth-layout--wide" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="vault-emblem" data-vault-emblem style="margin:0 auto var(--space-3)"></div>
+        <p class="brand__eyebrow">ICCT Biometric Authentication Vault</p>
+        <h1 class="brand__title">Biometric <span class="brand__title-accent">Recovery</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <section class="panel cut-frame" aria-label="Biometric recovery">
+        <div class="tabs" role="tablist" aria-label="Recovery">
+          <button class="tabs__tab" role="tab" type="button" id="tab-request" aria-controls="panel-request" aria-selected="true">Request recovery</button>
+          <button class="tabs__tab" role="tab" type="button" id="tab-track" aria-controls="panel-track" aria-selected="false" tabindex="-1">Track status</button>
+        </div>
+
+        <div class="alert cut-frame" id="rv-alert" role="alert" tabindex="-1" hidden></div>
+
+        <!-- Request -->
+        <div role="tabpanel" id="panel-request" aria-labelledby="tab-request">
+          <ol class="stepper" id="rv-stepper" aria-label="Recovery progress">
+            <li class="stepper__item"><span class="stepper__label">What happened</span></li>
+            <li class="stepper__item"><span class="stepper__label">Verify Gmail</span></li>
+            <li class="stepper__item"><span class="stepper__label">Details</span></li>
+            <li class="stepper__item"><span class="stepper__label">Submitted</span></li>
+          </ol>
+
+          <div id="rv-root">
+            <!-- 1. scenario -->
+            <form data-step="scenario" id="rv-scenario-form" class="stack" novalidate>
+              <h2 class="section-title" data-step-focus>What happened?</h2>
+              <fieldset class="option-grid" id="rv-scenarios" aria-describedby="rv-scenario-error">
+                <legend class="visually-hidden">Choose the situation that fits best</legend>
+              </fieldset>
+              <p class="field__error" id="rv-scenario-error" hidden></p>
+              <div class="state-card cut-frame" id="rv-guidance" hidden>
+                <svg class="state-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+                <div><p class="state-card__title">Before you request recovery</p><p class="state-card__text" id="rv-guidance-text"></p></div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--primary" type="submit">Continue</button>
+              </div>
+            </form>
+
+            <!-- 2. verify Gmail -->
+            <div data-step="verify" class="stack" hidden>
+              <h2 class="section-title" data-step-focus>Verify your registered Gmail</h2>
+              <p class="text-muted">Recovery uses your verified Gmail instead of biometrics. We'll send a code to the Gmail registered to your Student ID.</p>
+              <form id="rv-id-form" novalidate>
+                <div class="field">
+                  <label class="field__label" for="rv-student-id">Student ID</label>
+                  <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                    <input class="input" id="rv-student-id" type="text" autocomplete="username" autocapitalize="characters"
+                           spellcheck="false" required aria-describedby="rv-student-id-error">
+                  </div></div>
+                  <p class="field__error" id="rv-student-id-error" hidden></p>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn--ghost" type="button" data-back="scenario">Back</button>
+                  <button class="btn btn--primary" type="submit" id="rv-send">Send code</button>
+                </div>
+              </form>
+              <div id="rv-otp"></div>
+            </div>
+
+            <!-- 3. details -->
+            <form data-step="details" id="rv-details-form" class="stack" novalidate hidden>
+              <h2 class="section-title" data-step-focus>Tell us more</h2>
+              <dl class="kv cut-frame">
+                <dt>Student ID</dt><dd id="rv-d-id"></dd>
+                <dt>Situation</dt><dd id="rv-d-scenario"></dd>
+                <dt>Gmail</dt><dd><span class="badge badge--success">Verified just now</span></dd>
+              </dl>
+              <div class="field">
+                <label class="field__label" for="rv-explanation">What happened, and when?</label>
+                <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                  <textarea class="input input--textarea" id="rv-explanation" rows="5" maxlength="1000" required
+                            aria-describedby="rv-explanation-hint rv-explanation-count rv-explanation-error"></textarea>
+                </div></div>
+                <p class="field__hint" id="rv-explanation-hint">For example which device, roughly when, and whether you can still sign in anywhere. Don't include passwords or codes.</p>
+                <p class="field__counter" id="rv-explanation-count" aria-live="polite"></p>
+                <p class="field__error" id="rv-explanation-error" hidden></p>
+              </div>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" id="rv-ack" aria-describedby="rv-ack-error">
+                  <span>I understand an administrator reviews this request, that approval revokes my registered biometric credentials so I can enroll again, and that no verification step is switched off.</span>
+                </label>
+                <p class="field__error" id="rv-ack-error" hidden></p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--primary" type="submit" id="rv-submit">Submit recovery request</button>
+              </div>
+            </form>
+
+            <!-- 4. done -->
+            <div data-step="done" class="stack" hidden>
+              <h2 class="section-title" data-step-focus>Request submitted</h2>
+              <p class="text-muted">Keep your reference number to track the request.</p>
+              <dl class="kv cut-frame">
+                <dt>Reference</dt><dd id="rv-done-ref" style="font-family:var(--font-display);letter-spacing:.08em"></dd>
+                <dt>Status</dt><dd><span class="badge badge--info">Pending</span></dd>
+                <dt>Meanwhile</dt><dd>Your existing credentials and protections stay as they are. Sign in with your Gmail code.</dd>
+              </dl>
+              <div class="form-actions">
+                <button class="btn btn--primary" type="button" id="rv-track-this">Track this request</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack" style="margin-top:var(--space-6)">
+            <h2 class="section-title">What happens next</h2>
+            <ol class="flow">
+              <li class="flow__step"><span>You prove you control your registered Gmail</span><span class="flow__state">Required</span></li>
+              <li class="flow__step"><span>An administrator reviews the request — nothing changes automatically</span><span class="flow__state">Admin</span></li>
+              <li class="flow__step"><span>If approved, your old biometric credentials are revoked</span><span class="flow__state">Vault</span></li>
+              <li class="flow__step"><span>You sign in with your Gmail code and enroll a new device</span><span class="flow__state">You</span></li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Track -->
+        <div role="tabpanel" id="panel-track" aria-labelledby="tab-track" hidden>
+          <form id="tr-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="tr-student-id">Student ID</label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <input class="input" id="tr-student-id" type="text" autocomplete="username" autocapitalize="characters"
+                       spellcheck="false" required aria-describedby="tr-student-id-error">
+              </div></div>
+              <p class="field__error" id="tr-student-id-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="tr-ref">Reference number</label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <input class="input" id="tr-ref" type="text" autocapitalize="characters" spellcheck="false"
+                       placeholder="VRC-XXXXXX" required aria-describedby="tr-ref-error">
+              </div></div>
+              <p class="field__error" id="tr-ref-error" hidden></p>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn--primary" type="submit" id="tr-submit">Check status</button>
+            </div>
+          </form>
+
+          <div id="tr-result" class="stack stack--lg" style="margin-top:var(--space-6)" hidden>
+            <div class="otp__head">
+              <h2 class="section-title" tabindex="-1" id="tr-title">Request <span id="tr-ref-out"></span></h2>
+              <span class="badge" id="tr-badge"></span>
+            </div>
+            <dl class="kv cut-frame">
+              <dt>Submitted</dt><dd id="tr-submitted"></dd>
+              <dt>Situation</dt><dd id="tr-scenario"></dd>
+            </dl>
+            <ol class="timeline" id="tr-timeline" aria-label="Request progress"></ol>
+            <button class="btn btn--ghost" type="button" id="tr-refresh">Refresh status</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="auth-links" aria-label="Account help">
+        <a href="main.html" id="rv-back" data-return-link>Back to sign in</a>
+        <a href="recovery.html">Account recovery (contacts)</a>
+        <a href="appeal.html">Email change appeal</a>
+      </nav>
+    </div>
+  </main>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/vault/vault-ui.js"></script>
+  <script src="../../js/vault/vault-recovery.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>

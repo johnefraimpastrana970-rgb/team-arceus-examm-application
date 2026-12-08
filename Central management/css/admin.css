@@ -1,0 +1,52 @@
+/* ==========================================================================
+   CENTRAL MANAGEMENT — styles on top of the shared design system and the
+   Teacher Portal's teacher.css. Only the few admin-specific pieces.
+   ========================================================================== */
+
+/* Stat tiles on the dashboard */
+.a-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+}
+.a-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text);
+  text-decoration: none;
+}
+a.a-stat:hover { background: var(--color-bg-hover); border-color: var(--color-gold); }
+a.a-stat:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.a-stat__value { font-family: var(--font-display); font-size: 2rem; font-weight: 600; line-height: 1.1; }
+.a-stat__label { font-weight: 600; }
+.a-stat__note { color: var(--color-text-muted); font-size: 0.9rem; }
+
+/* Masterlist toolbar */
+.a-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-4);
+}
+.a-toolbar > .input-frame { flex: 0 1 220px; }
+.a-toolbar > .a-toolbar__search { flex: 1 1 320px; }
+.a-toolbar > .a-toolbar__wide { flex: 0 1 380px; }
+
+.a-mono { font-variant-numeric: tabular-nums; }
+/* IDs, sections and Gmail addresses stay on one line (the table scrolls instead). */
+.t-table .a-nowrap, .a-mono { white-space: nowrap; }
+
+/* Import results */
+.a-import-result { margin-top: var(--space-4); }
+.a-import-summary { margin-bottom: var(--space-3); }
+.a-warn-list { padding-left: var(--space-6); }
+.a-warn-list li + li { margin-top: var(--space-2); }
+.a-chip-gap { margin-left: var(--space-2); }
+.a-show-pw { margin-top: var(--space-2); }
+.a-signin-help { margin-top: var(--space-4); }
+.a-create-title { margin-top: var(--space-4); }

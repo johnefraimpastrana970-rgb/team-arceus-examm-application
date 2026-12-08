@@ -1,0 +1,110 @@
+/* ==========================================================================
+   Design tokens — ICCT Engineering Online Examination
+   Every colour, font, size and timing used by the UI lives here.
+   Change values here; never hard-code them in component styles.
+   ========================================================================== */
+
+:root {
+  /* ---- Palette ---------------------------------------------------------- */
+  --color-bg:            #0b0b0d;   /* page background (charcoal-black)   */
+  --color-bg-raised:     #141417;   /* panels                              */
+  --color-bg-sunken:     #0f0f12;   /* inputs                              */
+  --color-bg-hover:      #1a1a1f;
+
+  --color-orange:        #ff6a13;   /* primary accent                     */
+  --color-orange-deep:   #c94a05;
+  --color-gold:          #d9a521;   /* mustard gold (borders, details)    */
+  --color-gold-bright:   #f2c443;
+  --color-gold-dim:      #7a5d14;
+
+  --color-text:          #f1ede4;   /* primary text  (15.9:1 on bg)       */
+  --color-text-muted:    #a8a294;   /* secondary text (7.6:1 on bg)       */
+  --color-text-on-accent:#120b03;
+
+  --color-danger:        #ff5a4e;   /* error text (5.9:1 on panel)        */
+  --color-success:       #6fd18a;
+
+  --color-border:        var(--color-gold);
+  --color-border-subtle: rgba(217, 165, 33, 0.35);
+  --color-focus:         var(--color-orange);
+
+  /* ---- Typography -------------------------------------------------------
+     PROVISIONAL: the reference typeface could not be identified (no font
+     file or reference source supplied). Orbitron / Rajdhani are stand-ins.
+     To swap: drop the licensed files in assets/fonts/, add @font-face rules
+     in css/base.css, and change the first family name below.            */
+  --font-display: "Orbitron", "Eurostile", "Bank Gothic", "Segoe UI", sans-serif;
+  --font-body:    "Rajdhani", "Segoe UI", "Roboto", system-ui, sans-serif;
+
+  --fs-xs:   0.8125rem;   /* 13px */
+  --fs-sm:   0.9375rem;   /* 15px */
+  --fs-md:   1.0625rem;   /* 17px – body / inputs */
+  --fs-lg:   1.25rem;
+  --fs-xl:   clamp(1.35rem, 1.1rem + 1.2vw, 1.85rem);
+  --fs-2xl:  clamp(1.6rem, 1.2rem + 2vw, 2.5rem);
+
+  --fw-regular: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --tracking-wide:  0.08em;
+  --tracking-wider: 0.18em;
+
+  /* ---- Spacing (4px scale) ---------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.75rem;
+  --space-8: 4rem;
+
+  --gutter: clamp(1rem, 4vw, 2.5rem);   /* page side padding (16px on phones) */
+
+  /* ---- Angular geometry -------------------------------------------------- */
+  --cut-sm: 8px;      /* inputs, buttons   */
+  --cut-md: 16px;     /* small frames      */
+  --cut-lg: 28px;     /* main panels       */
+  --border-w: 1px;
+
+  /* ---- Effects ----------------------------------------------------------- */
+  --glow-gold:   0 0 18px rgba(242, 196, 67, 0.55);
+  --glow-orange: 0 0 16px rgba(255, 106, 19, 0.6);
+
+  /* ---- Motion ------------------------------------------------------------ */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur-med:  260ms;
+
+  /* ---- Layout ------------------------------------------------------------ */
+  --panel-max: 440px;
+  --shell-max: 1200px;
+  --header-h:  64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+  }
+}
+
+/* ---- User preferences (set by js/preferences.js / Settings page) ------- */
+
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-motion="reduce"] {
+  --dur-fast: 0ms;
+  --dur-med: 0ms;
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

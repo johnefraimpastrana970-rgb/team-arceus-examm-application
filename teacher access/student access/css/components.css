@@ -1,0 +1,564 @@
+/* ==========================================================================
+   Components — reusable, page-agnostic building blocks
+   --------------------------------------------------------------------------
+   .backdrop      fixed geometric decoration layer
+   .crest         glowing institutional emblem
+   .brand         crest + institution / system title lockup
+   .cut-frame     clipped-corner container with thin border (core primitive)
+   .panel         large framed surface built on .cut-frame
+   .field         label + input + hint + error
+   .input-frame   framed input box (supports trailing icon button)
+   .icon-btn      square icon button (e.g. password toggle)
+   .btn           angular action button
+   .alert         form-level status / error message
+   ========================================================================== */
+
+
+/* ---- Clipped-corner primitive ------------------------------------------
+   Top-left and bottom-right corners are cut at 45°.
+   The border is the element background; ::before paints the fill 1px
+   inside it with the same shape, so the border follows the diagonals.
+   --frame-fill must be OPAQUE, otherwise the border colour shows through. */
+
+.cut-frame {
+  --cut: var(--cut-lg);
+  --frame-border: var(--color-border);
+  --frame-fill: var(--color-bg-raised);
+  --frame-inset: var(--border-w);
+  --cut-shape: polygon(
+    var(--cut) 0, 100% 0,
+    100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%,
+    0 100%, 0 var(--cut)
+  );
+
+  position: relative;
+  isolation: isolate;
+  background: var(--frame-border);
+  clip-path: var(--cut-shape);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.cut-frame::before {
+  content: "";
+  position: absolute;
+  inset: var(--frame-inset);
+  z-index: -1;
+  background: var(--frame-fill);
+  clip-path: var(--cut-shape);
+}
+
+.cut-frame--sm { --cut: var(--cut-sm); }
+.cut-frame--md { --cut: var(--cut-md); }
+
+
+/* ---- Backdrop ----------------------------------------------------------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgba(217, 165, 33, 0.07), transparent 70%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 14px),
+    var(--color-bg);
+}
+
+.shard {
+  position: absolute;
+  display: block;
+}
+
+/* Top-left: large orange wedge + gold sliver + outline line */
+.shard--1 {
+  top: 0;
+  left: 0;
+  width: clamp(180px, 34vw, 520px);
+  height: clamp(110px, 20vh, 220px);
+  background: linear-gradient(120deg, var(--color-orange) 0%, var(--color-orange-deep) 100%);
+  clip-path: polygon(0 0, 100% 0, 62% 100%, 0 100%);
+  opacity: 0.92;
+}
+
+.shard--2 {
+  top: clamp(118px, calc(20vh + 10px), 232px);
+  left: 0;
+  width: clamp(120px, 24vw, 360px);
+  height: 14px;
+  background: var(--color-gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.shard--3 {
+  top: 0;
+  left: clamp(190px, calc(34vw + 14px), 540px);
+  width: clamp(40px, 6vw, 90px);
+  height: clamp(110px, 20vh, 220px);
+  background: var(--color-gold);
+  clip-path: polygon(60% 0, 100% 0, 40% 100%, 0 100%);
+  opacity: 0.85;
+}
+
+/* Bottom-right: orange wedge + gold band */
+.shard--4 {
+  right: 0;
+  bottom: 0;
+  width: clamp(200px, 38vw, 600px);
+  height: clamp(100px, 18vh, 200px);
+  background: linear-gradient(300deg, var(--color-orange) 0%, var(--color-orange-deep) 100%);
+  clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
+  opacity: 0.92;
+}
+
+.shard--5 {
+  right: 0;
+  bottom: clamp(108px, calc(18vh + 10px), 212px);
+  width: clamp(140px, 26vw, 400px);
+  height: 14px;
+  background: var(--color-gold);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Side accents: thin gold hairlines and small mustard chevrons */
+.shard--6 {
+  top: 34%;
+  right: 0;
+  width: clamp(60px, 8vw, 120px);
+  height: 120px;
+  background: var(--color-gold-dim);
+  clip-path: polygon(100% 0, 100% 100%, 0 70%, 0 30%);
+  opacity: 0.6;
+}
+
+.shard--7 {
+  bottom: 22%;
+  left: 0;
+  width: clamp(40px, 5vw, 80px);
+  height: 90px;
+  background: var(--color-orange-deep);
+  clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%);
+  opacity: 0.55;
+}
+
+.shard--line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-gold) 30%, var(--color-gold) 70%, transparent);
+  opacity: 0.5;
+  transform-origin: left center;
+}
+
+.shard--line-a {
+  top: 28vh;
+  left: -5vw;
+  width: 46vw;
+  transform: rotate(-24deg);
+}
+
+.shard--line-b {
+  bottom: 30vh;
+  right: -5vw;
+  width: 46vw;
+  transform-origin: right center;
+  transform: rotate(-24deg);
+}
+
+/* Dimmer variant for working screens so content stays readable. */
+.backdrop--quiet .shard {
+  opacity: 0.22;
+}
+
+@media (max-width: 600px) {
+  .shard--6,
+  .shard--7,
+  .shard--line { display: none; }
+  .shard--1,
+  .shard--4 { opacity: 0.75; }
+}
+
+
+/* ---- Crest ---------------------------------------------------------------
+   The image is a PLACEHOLDER (assets/img/crest-placeholder.svg).
+   Replace with the official crest file; sizing and glow stay the same.   */
+
+.crest {
+  --crest-size: clamp(84px, 14vw, 116px);
+  position: relative;
+  width: var(--crest-size);
+  height: var(--crest-size);
+  margin-inline: auto;
+}
+
+.crest::before {           /* soft halo */
+  content: "";
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 196, 67, 0.35) 0%, rgba(255, 106, 19, 0.12) 45%, transparent 70%);
+  animation: crest-pulse 4.5s ease-in-out infinite;
+}
+
+.crest__img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 0 6px rgba(242, 196, 67, 0.75))
+    drop-shadow(0 0 18px rgba(255, 106, 19, 0.45));
+}
+
+.crest--sm {
+  --crest-size: 40px;
+}
+
+.crest--sm::before {
+  inset: -25%;
+  animation: none;
+  opacity: 0.6;
+}
+
+@keyframes crest-pulse {
+  0%, 100% { opacity: 0.75; transform: scale(0.96); }
+  50%      { opacity: 1;    transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crest::before { animation: none; }
+}
+
+
+/* ---- Brand lockup ------------------------------------------------------- */
+
+.brand {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.brand__eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.brand__title {
+  font-size: var(--fs-2xl);
+  color: var(--color-text);
+  text-shadow: 0 0 22px rgba(255, 106, 19, 0.35);
+}
+
+.brand__title-accent {
+  color: var(--color-orange);
+}
+
+.brand__rule {           /* angular divider under the title */
+  display: block;
+  width: 140px;
+  height: 4px;
+  background:
+    linear-gradient(var(--color-orange), var(--color-orange)) left / 60% 100% no-repeat,
+    linear-gradient(var(--color-gold), var(--color-gold)) right / 34% 100% no-repeat;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+
+
+/* ---- Panel -------------------------------------------------------------- */
+
+.panel {
+  --cut: var(--cut-lg);
+  width: 100%;
+  padding: clamp(var(--space-5), 5vw, var(--space-7));
+}
+
+/* Orange corner accents along the cut corners */
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--color-orange), var(--color-orange)) right top / 84px 3px no-repeat,
+    linear-gradient(var(--color-orange), var(--color-orange)) right top / 3px 28px no-repeat,
+    linear-gradient(var(--color-orange), var(--color-orange)) left bottom / 84px 3px no-repeat,
+    linear-gradient(var(--color-orange), var(--color-orange)) left bottom / 3px 28px no-repeat;
+}
+
+.panel__header {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.panel__title {
+  font-size: var(--fs-lg);
+  color: var(--color-gold-bright);
+}
+
+.panel__subtitle {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+
+/* ---- Form field --------------------------------------------------------- */
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field + .field {
+  margin-top: var(--space-4);
+}
+
+.field__label {
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.field__glow {           /* unclipped wrapper so the focus glow isn't cut off */
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+
+.field__glow:focus-within {
+  filter: drop-shadow(0 0 6px rgba(255, 106, 19, 0.55));
+}
+
+.field__hint {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.field__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--color-danger);
+}
+
+.field__error::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+
+/* ---- Input frame -------------------------------------------------------- */
+
+.input-frame {
+  --frame-border: var(--color-border-subtle);
+  --frame-fill: var(--color-bg-sunken);
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+}
+
+.input-frame:hover {
+  --frame-border: var(--color-gold);
+}
+
+.input-frame:focus-within {
+  --frame-border: var(--color-focus);
+  --frame-inset: 2px;
+}
+
+.input-frame:has(.input[aria-invalid="true"]) {
+  --frame-border: var(--color-danger);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+}
+
+.input::placeholder {
+  color: #6f6a60;
+  font-weight: var(--fw-regular);
+}
+
+/* Focus is shown by the frame (border turns orange + thickens + glows). */
+.input:focus-visible {
+  outline: none;
+}
+
+/* Keep browser autofill from painting a light box over the dark theme. */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text);
+  -webkit-box-shadow: 0 0 0 100px var(--color-bg-sunken) inset;
+  caret-color: var(--color-text);
+}
+
+
+/* ---- Icon button -------------------------------------------------------- */
+
+.icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.icon-btn:hover {
+  color: var(--color-gold-bright);
+}
+
+.icon-btn:focus-visible {
+  color: var(--color-orange);
+  outline: 2px solid var(--color-orange);
+  outline-offset: -6px;     /* stays inside the clipped frame */
+}
+
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+
+/* ---- Button ------------------------------------------------------------- */
+
+.btn {
+  --cut: var(--cut-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 50px;
+  padding: 0 var(--space-5);
+  border: 0;
+  clip-path: polygon(
+    var(--cut) 0, 100% 0,
+    100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%,
+    0 100%, 0 var(--cut)
+  );
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-wider);
+  text-align: center;
+  text-decoration: none;     /* <a class="btn"> */
+  text-transform: uppercase;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.btn--primary {
+  background: linear-gradient(100deg, var(--color-orange) 0%, #ff8a2b 55%, var(--color-gold) 100%);
+  color: var(--color-text-on-accent);
+}
+
+.btn--primary:hover {
+  background: linear-gradient(100deg, #ff7a2a 0%, #ff9b45 55%, var(--color-gold-bright) 100%);
+}
+
+.btn--ghost {
+  --cut: var(--cut-sm);
+  background: transparent;
+  color: var(--color-gold-bright);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+
+.btn--ghost:hover {
+  background: var(--color-bg-hover);
+  box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+
+/* Outline would be clipped, so draw the focus ring inside the shape. */
+.btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-text), inset 0 0 0 4px var(--color-bg);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--sm {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-xs);
+}
+
+.btn[disabled],
+.btn[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.btn__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* ---- Alert -------------------------------------------------------------- */
+
+.alert {
+  --cut: var(--cut-sm);
+  --frame-border: var(--color-danger);
+  --frame-fill: #23130f;   /* must be opaque — the border colour sits behind it */
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text);
+}
+
+.alert:focus {
+  outline: none;
+}
+
+.alert__title {
+  display: block;
+  color: var(--color-danger);
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  margin-bottom: var(--space-1);
+}
+
+.alert ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.alert a {
+  color: var(--color-text);
+}

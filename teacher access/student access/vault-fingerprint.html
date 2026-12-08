@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Fingerprint Setup · Biometric Vault · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <script src="../../js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/vault.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main" id="main" tabindex="-1">
+      <div class="vault-hero">
+        <div class="vault-emblem" data-vault-emblem></div>
+        <div>
+          <p class="vault-hero__eyebrow">ICCT Biometric Authentication Vault</p>
+          <h1 class="app-main__title">Fingerprint Setup</h1>
+          <p class="vault-hero__sub">Register a passkey (WebAuthn / FIDO2). Your device checks your fingerprint, face unlock or PIN; the vault only ever receives a public key and signed proofs.</p>
+        </div>
+      </div>
+
+      <nav class="vault-nav" data-vault-nav aria-label="Biometric Vault sections"></nav>
+
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+
+      <div class="stack stack--lg">
+        <div class="page-grid">
+          <section class="card cut-frame" aria-labelledby="cp-title">
+            <h2 class="card__title" id="cp-title">Device compatibility</h2>
+            <ul class="checklist" id="fp-compat" aria-busy="true">
+              <li class="checklist__item"><span>Checking this device…</span></li>
+            </ul>
+          </section>
+
+          <section class="card cut-frame" aria-labelledby="es-title">
+            <h2 class="card__title" id="es-title">Enrollment status</h2>
+            <dl class="kv cut-frame">
+              <dt>Active passkeys</dt><dd id="fp-count">…</dd>
+              <dt>Consent</dt><dd id="fp-consent">…</dd>
+              <dt>Server check</dt><dd><span class="badge badge--warning">Not connected (mock)</span></dd>
+            </dl>
+            <div class="card__actions">
+              <a class="btn btn--ghost btn--sm" href="vault-devices.html">Manage devices</a>
+              <a class="btn btn--ghost btn--sm" href="vault-verify.html">Test a credential</a>
+            </div>
+          </section>
+        </div>
+
+        <section class="card cut-frame" aria-labelledby="reg-title">
+          <h2 class="card__title" id="reg-title">Register a fingerprint / passkey</h2>
+
+          <ol class="flow" id="reg-flow" aria-label="Registration progress">
+            <li class="flow__step" data-flow="consent"><span>Privacy consent</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="reauth"><span>Confirm it's you (Gmail code)</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="device"><span>Device prompt — fingerprint, face unlock or PIN</span><span class="flow__state">Waiting</span></li>
+            <li class="flow__step" data-flow="server"><span>Vault server verifies the new credential</span><span class="flow__state">Waiting</span></li>
+          </ol>
+
+          <form id="reg-form" class="stack" style="margin-top:var(--space-5)" novalidate>
+            <div class="consent-box cut-frame">
+              <p><strong>Before you continue.</strong> Your device creates a key pair. The private key stays locked in your device behind your fingerprint, face unlock or PIN. ICCT receives only the <strong>public</strong> key and a credential ID — never your fingerprint.</p>
+              <details>
+                <summary>Read the full privacy notice</summary>
+                <div class="stack" style="gap:var(--space-2)">
+                  <p><strong>Purpose:</strong> signing in to ICCT Engineering online examinations. Not used for attendance, profiling or anything else.</p>
+                  <p><strong>Kept by the vault server:</strong> credential ID, public key, your Student ID reference, device name, authenticator type, dates, status, backup eligibility and an attempt history.</p>
+                  <p><strong>Never collected:</strong> fingerprint images or templates, private keys, face images.</p>
+                  <p><strong>Optional:</strong> you can always sign in with your Gmail code instead. Refusing has no effect on your examinations.</p>
+                  <p><strong>Your rights (RA 10173):</strong> to be informed, to access, to object, to erasure — remove a credential at any time in Devices, which withdraws consent for it.</p>
+                  <p><strong>Retention:</strong> per the institutional retention policy (pending approval). Revoked credentials are kept only as audit records.</p>
+                  <p class="text-muted">Notice version: <span id="reg-version"></span></p>
+                </div>
+              </details>
+              <div class="field" style="margin:0">
+                <label class="check">
+                  <input type="checkbox" id="reg-consent" aria-describedby="reg-consent-error">
+                  <span>I have read the notice and consent to registering a passkey for signing in to ICCT Engineering online examinations.</span>
+                </label>
+                <p class="field__error" id="reg-consent-error" hidden></p>
+              </div>
+            </div>
+
+            <fieldset class="option-grid" id="reg-type">
+              <legend class="field__label" style="grid-column:1/-1;margin-bottom:var(--space-2)">Which authenticator?</legend>
+              <label class="option-card cut-frame">
+                <input type="radio" name="authType" value="platform" checked>
+                <span class="option-card__title">This device</span>
+                <span class="option-card__text">Built-in fingerprint reader, face unlock or screen lock.</span>
+              </label>
+              <label class="option-card cut-frame">
+                <input type="radio" name="authType" value="cross-platform">
+                <span class="option-card__title">Phone or security key</span>
+                <span class="option-card__text">Use your phone (QR code) or a USB / NFC key.</span>
+              </label>
+              <label class="option-card cut-frame">
+                <input type="radio" name="authType" value="any">
+                <span class="option-card__title">Let my browser choose</span>
+                <span class="option-card__text">Your browser shows every option it supports.</span>
+              </label>
+            </fieldset>
+
+            <div class="field" style="margin:0">
+              <label class="field__label" for="reg-name">Device name <span class="field__optional">helps you recognise it later</span></label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <input class="input" id="reg-name" type="text" maxlength="60" autocomplete="off" aria-describedby="reg-name-hint">
+              </div></div>
+              <p class="field__hint" id="reg-name-hint">For example "My laptop" or "Personal phone". Don't include personal details.</p>
+            </div>
+
+            <div class="form-actions" style="margin-top:0">
+              <button class="btn btn--primary" type="submit" id="reg-submit">Register fingerprint / passkey</button>
+            </div>
+          </form>
+
+          <div id="reg-state" aria-live="polite" style="margin-top:var(--space-4)"></div>
+
+          <div id="reg-result" class="stack" style="margin-top:var(--space-4)" hidden>
+            <dl class="kv cut-frame">
+              <dt>Device</dt><dd id="rr-name"></dd>
+              <dt>Authenticator</dt><dd id="rr-type"></dd>
+              <dt>Credential ID</dt><dd id="rr-id"></dd>
+              <dt>Backup</dt><dd id="rr-backup"></dd>
+              <dt>Status</dt><dd id="rr-status"></dd>
+            </dl>
+            <h3 class="section-title">Checks</h3>
+            <ul class="checklist" id="rr-checks"></ul>
+            <div class="form-actions" style="margin-top:0">
+              <a class="btn btn--ghost" href="vault-devices.html">View devices</a>
+              <a class="btn btn--primary" href="vault-verify.html">Test this credential</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../js/config.js"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/mock/masterlist.js"></script>
+  <script src="../../js/mock/central-masterlist-data.js"></script>
+  <script src="../../js/shared/central-masterlist-store.js"></script>
+  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/shared/posted-exam-store.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/classroom/classroom-demo-data.js"></script>
+  <script src="../../js/classroom/classroom-mock.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/otp-verifier.js"></script>
+  <script src="../../js/biometrics/passkey.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/vault/vault-ui.js"></script>
+  <script src="../../js/vault/vault-fingerprint.js"></script>
+  <script src="../../js/mock/dev-panel.js"></script>
+</body>
+</html>
