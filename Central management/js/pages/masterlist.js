@@ -229,5 +229,8 @@
 
     load();
     if (T.param("id")) openStudent(T.param("id"));
+    /* Header quick actions link here with ?action=add|import. */
+    var action = T.param("action");
+    if (action) { T.setParam("action", ""); if (action === "add") editDialog(null); else if (action === "import") importDialog(); }
   });
 })(window.ExamApp);

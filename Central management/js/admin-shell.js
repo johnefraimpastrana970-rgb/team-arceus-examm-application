@@ -28,16 +28,68 @@
     collapse:         '<path d="M15 6l-6 6 6 6"/>',
     burger:           '<path d="M4 7h16M4 12h16M4 17h16"/>',
     key:              '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+    admins:           '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16c.8-1.8 2-2.7 3.5-2.7s2.7.9 3.5 2.7"/>',
+    academic:         '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c1.8 1.6 3.8 2.4 6 2.4s4.2-.8 6-2.4v-5"/>',
+    classes:          '<rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/>',
+    exams:            '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13l2 2 4-4"/>',
+    monitoring:       '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+    incidents:        '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+    backups:          '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+    security:         '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    requests:         '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    settings:         '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    reports:          '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+    search:           '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    bell:             '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    bolt:             '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   };
 
+  /* Sidebar. Items with "soon" are planned modules: shown, but not links.
+     Admin Profile and Notifications live in the header only (no duplicates). */
   var NAV = [
-    { group: "Overview", items: [{ key: "dashboard", label: "Dashboard" }] },
-    { group: "Records", items: [
+    { group: "Overview", items: [{ key: "dashboard", label: "Command Center" }] },
+    { group: "User Administration", items: [
       { key: "masterlist", label: "Student Masterlist" },
       { key: "teachers", label: "Teacher Masterlist" },
+      { key: "admins", label: "Administrators", soon: "Phase 2" },
+    ] },
+    { group: "Academics", items: [
+      { key: "academic", label: "Academic Management", soon: "Phase 2" },
+      { key: "classes", label: "Class Management", soon: "Phase 2" },
       { key: "classMasterlists", label: "Class Masterlists" },
     ] },
-    { group: "Security", items: [{ key: "activity", label: "Admin Activity" }] },
+    { group: "Examinations", items: [
+      { key: "exams", label: "Examination Control", soon: "Phase 3" },
+      { key: "monitoring", label: "Live Monitoring", soon: "Phase 3" },
+    ] },
+    { group: "Operations", items: [
+      { key: "incidents", label: "Error & Incident Center", soon: "Phase 4" },
+      { key: "backups", label: "Backup & Recovery", soon: "Phase 7" },
+    ] },
+    { group: "Security", items: [
+      { key: "security", label: "Security Center", soon: "Phase 5" },
+      { key: "activity", label: "Audit & Activity Log" },
+    ] },
+    { group: "Administration", items: [
+      { key: "requests", label: "Appeals & Requests", soon: "Phase 6" },
+      { key: "settings", label: "System Configuration", soon: "Phase 6" },
+      { key: "reports", label: "Reports & Analytics", soon: "Phase 6" },
+    ] },
+  ];
+
+  /* Built modules (have a route), for breadcrumbs and global search. */
+  function builtPages() {
+    var out = [];
+    NAV.forEach(function (g) { g.items.forEach(function (it) { if (!it.soon && routes[it.key]) out.push({ key: it.key, label: it.label, group: g.group, href: routes[it.key] }); }); });
+    return out;
+  }
+
+  var QUICK_ACTIONS = [
+    { label: "Add a student", href: function () { return routes.masterlist + "?action=add"; } },
+    { label: "Import student masterlist", href: function () { return routes.masterlist + "?action=import"; } },
+    { label: "Add a teacher", href: function () { return routes.teachers + "?action=add"; } },
+    { label: "Import teacher masterlist", href: function () { return routes.teachers + "?action=import"; } },
+    { label: "View audit & activity log", href: function () { return routes.activity; } },
   ];
 
   function icon(name, cls) {
@@ -56,11 +108,25 @@
             '<span class="app-header__eyebrow">ICCT Engineering · Central Management</span>' +
             '<span class="app-header__title">Super Admin</span>' +
           '</div><span class="visually-hidden">— Admin dashboard</span></a>' +
-        '<div class="app-header__actions">' +
+        '<div class="app-header__actions a-header-actions">' +
+          '<button class="a-hbtn a-hbtn--search" type="button" data-search aria-keyshortcuts="/ Control+K" title="Search (/ or Ctrl+K)">' +
+            icon("search", "a-hbtn__icon") + '<span class="a-hbtn__label">Search</span><kbd class="a-hbtn__kbd" aria-hidden="true">/</kbd></button>' +
+          '<span class="a-header-status" data-status></span>' +
+          '<div class="menu a-hmenu" data-dropdown="quick">' +
+            '<button class="a-hbtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="quick-menu" title="Quick actions">' +
+              icon("bolt", "a-hbtn__icon") + '<span class="a-hbtn__label">Quick actions</span></button>' +
+            '<div class="menu__panel" id="quick-menu" hidden><ul class="menu__list" role="menu" aria-label="Quick actions">' +
+              QUICK_ACTIONS.map(function (q) { return '<li role="none"><a class="menu__item" role="menuitem" href="' + esc(q.href()) + '"><span>' + esc(q.label) + "</span></a></li>"; }).join("") +
+            "</ul></div></div>" +
+          '<div class="menu a-hmenu" data-dropdown="notifications">' +
+            '<button class="a-hbtn a-bell" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notifications">' +
+              icon("bell", "a-hbtn__icon") + '<span class="visually-hidden">Notifications</span>' +
+              '<span class="a-bell__count" data-notif-count hidden></span></button>' +
+            '<div class="menu__panel a-notif" id="notif-panel" hidden data-notif-panel></div></div>' +
           '<div class="app-header__user"><span class="visually-hidden">Signed in as</span>' +
             '<span class="app-header__user-id">' + esc(session.adminId) + "</span>" +
             '<span class="app-header__user-email">' + esc(session.maskedEmail || "") + "</span></div>" +
-          '<div class="menu" data-menu>' +
+          '<div class="menu" data-menu="account">' +
             '<button class="menu__button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">' +
               icon("profile") + '<span class="menu__button-label">Account</span>' +
               '<svg class="menu__chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>' +
@@ -74,7 +140,7 @@
   }
 
   function wireMenu(root) {
-    var menu = root.querySelector("[data-menu]"), button = menu.querySelector(".menu__button"), panel = menu.querySelector(".menu__panel");
+    var menu = root.querySelector('[data-menu="account"]'), button = menu.querySelector(".menu__button"), panel = menu.querySelector(".menu__panel");
     function close(ret) { if (panel.hidden) return; panel.hidden = true; button.setAttribute("aria-expanded", "false"); menu.classList.remove("is-open"); if (ret) button.focus(); }
     function open() { panel.hidden = false; button.setAttribute("aria-expanded", "true"); menu.classList.add("is-open"); panel.querySelector(".menu__item").focus(); }
     button.addEventListener("click", function () { if (panel.hidden) open(); else close(false); });
@@ -144,8 +210,14 @@
     NAV.forEach(function (g) {
       html += '<p class="t-nav-group">' + g.group + '</p><ul class="side-nav__list">';
       g.items.forEach(function (it) {
-        html += '<li><a class="side-nav__link" href="' + routes[it.key] + '" title="' + it.label + '"' + (it.key === page ? ' aria-current="page"' : "") + ">" +
-          icon(it.key, "side-nav__icon") + '<span class="side-nav__text">' + it.label + "</span></a></li>";
+        if (it.soon || !routes[it.key]) {
+          html += '<li><span class="side-nav__link t-nav-soon" aria-disabled="true" title="' + esc(it.label) + " — planned (" + esc(it.soon || "later") + ')">' +
+            icon(it.key, "side-nav__icon") + '<span class="side-nav__text">' + esc(it.label) + '</span><span class="t-soon">Soon</span>' +
+            '<span class="visually-hidden"> (planned, ' + esc(it.soon || "later") + ")</span></span></li>";
+          return;
+        }
+        html += '<li><a class="side-nav__link" href="' + routes[it.key] + '" title="' + esc(it.label) + '"' + (it.key === page ? ' aria-current="page"' : "") + ">" +
+          icon(it.key, "side-nav__icon") + '<span class="side-nav__text">' + esc(it.label) + "</span></a></li>";
       });
       html += "</ul>";
     });
@@ -177,11 +249,120 @@
   }
 
   function renderReturnNav(page) {
-    if (page === "dashboard") return;
     var main = document.querySelector(".app-main");
     if (!main) return;
-    var nav = h("nav", { class: "return-nav", "aria-label": "Return" }, h("a", { class: "btn btn--ghost btn--sm return-nav__link", href: routes.dashboard }, "‹ Return to Dashboard"));
-    main.insertBefore(nav, main.firstChild);
+    var here = null;
+    builtPages().forEach(function (p) { if (p.key === page) here = p; });
+    var trail = [{ label: "Central Management", href: routes.dashboard }];
+    if (here && page !== "dashboard") trail.push({ label: here.group });
+    trail.push({ label: here ? here.label : document.title.split(" · ")[0] });
+    var top = h("div", { class: "a-page-top" }, [ExamApp.adminUI ? ExamApp.adminUI.breadcrumbs(trail) : null]);
+    if (page !== "dashboard") {
+      top.appendChild(h("nav", { class: "return-nav", "aria-label": "Return" }, h("a", { class: "btn btn--ghost btn--sm return-nav__link", href: routes.dashboard }, "‹ Return to Command Center")));
+    }
+    main.insertBefore(top, main.firstChild);
+  }
+
+  /* ---- header dropdowns (quick actions, notifications) -------------------- */
+  function wireDropdown(menu, onOpen) {
+    var button = menu.querySelector("button"), panel = menu.querySelector(".menu__panel");
+    function close(ret) { if (panel.hidden) return; panel.hidden = true; button.setAttribute("aria-expanded", "false"); menu.classList.remove("is-open"); if (ret) button.focus(); }
+    function open() {
+      panel.hidden = false; button.setAttribute("aria-expanded", "true"); menu.classList.add("is-open");
+      if (onOpen) onOpen(panel);
+      var first = panel.querySelector(".menu__item, button, a"); if (first) first.focus();
+    }
+    button.addEventListener("click", function () { if (panel.hidden) open(); else close(false); });
+    panel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); close(true); } });
+    document.addEventListener("click", function (e) { if (!menu.contains(e.target)) close(false); });
+    return { close: close };
+  }
+
+  /* ---- notifications (DEMO until a notification backend exists) ----------- */
+  function wireNotifications(root, token) {
+    var menu = root.querySelector('[data-dropdown="notifications"]');
+    var ops = ExamApp.adminOpsApi, U = ExamApp.adminUI;
+    if (!menu) return;
+    if (!ops || !U) { menu.hidden = true; return; }
+    var countEl = menu.querySelector("[data-notif-count]");
+    function setCount(n) { countEl.hidden = !n; countEl.textContent = n > 9 ? "9+" : String(n); menu.querySelector("button").setAttribute("aria-label", "Notifications" + (n ? ", " + n + " unread" : "")); }
+    function refreshCount() { ops.listNotifications(token).then(function (r) { setCount(r.unread); }, function () { setCount(0); }); }
+
+    function render(panel) {
+      panel.innerHTML = "";
+      var head = h("div", { class: "a-notif__head" }, [h("strong", null, "Notifications"), U.demoBadge()]);
+      var list = h("ul", { class: "a-notif__list" });
+      var markAll = T.btn("Mark all read", { onClick: function () {
+        ops.markAllNotificationsRead(token).then(function () { render(panel); refreshCount(); });
+      } });
+      panel.appendChild(head);
+      panel.appendChild(h("p", { class: "a-notif__note" }, "Simulated alerts. Real alerts arrive once monitoring is connected."));
+      panel.appendChild(list);
+      list.appendChild(h("li", { class: "a-notif__empty text-muted" }, "Loading…"));
+      ops.listNotifications(token).then(function (r) {
+        list.innerHTML = "";
+        setCount(r.unread);
+        if (!r.items.length) { list.appendChild(h("li", { class: "a-notif__empty text-muted" }, "No notifications.")); return; }
+        r.items.forEach(function (n) {
+          var item = h("button", { type: "button", class: "a-notif__item" + (n.read ? "" : " is-unread") }, [
+            h("span", { class: "a-notif__row" }, [U.severityChip(n.severity), h("span", { class: "a-notif__source" }, n.source),
+              h("time", { class: "a-notif__time", datetime: n.at, title: ui.formatDate(n.at) }, T.relative(n.at))]),
+            h("span", { class: "a-notif__title" }, [n.title, n.read ? null : h("span", { class: "visually-hidden" }, " (unread)")]),
+            h("span", { class: "a-notif__text" }, n.text),
+          ]);
+          item.addEventListener("click", function () {
+            if (n.read) return;
+            ops.markNotificationRead(token, n.id).then(function () { item.classList.remove("is-unread"); refreshCount(); });
+          });
+          list.appendChild(h("li", null, item));
+        });
+        if (r.unread) panel.appendChild(h("div", { class: "a-notif__foot" }, markAll));
+      }, function (err) { list.innerHTML = ""; list.appendChild(h("li", { class: "a-notif__empty" }, ui.errorMessage(err))); });
+    }
+    wireDropdown(menu, render);
+    refreshCount();
+  }
+
+  /* ---- backend status: a REAL check of this browser's connection --------- */
+  var STATUS_SLOW_MS = 1500, STATUS_EVERY_MS = 60000;
+  function setStatus(state, ms) {
+    var box = document.querySelector("[data-status]"), U = ExamApp.adminUI;
+    if (!box || !U) return;
+    var label = state === "ok" || state === "slow" ? "Backend · " + ms + " ms" : state === "down" ? "Backend unreachable" : "Backend · checking";
+    box.innerHTML = "";
+    box.appendChild(U.statusPill(state, label,
+      "Measured from this browser: time for the Super Admin profile check (Supabase Auth + database). This is not full system monitoring."));
+  }
+  function checkBackend(token) {
+    var t0 = performance.now();
+    return api.getProfile(token).then(function (p) {
+      var ms = Math.round(performance.now() - t0);
+      setStatus(ms > STATUS_SLOW_MS ? "slow" : "ok", ms);
+      return p;
+    }, function (err) {
+      if (!isAuthError(err)) setStatus("down");
+      throw err;
+    });
+  }
+  function watchBackend(token) {
+    setInterval(function () {
+      if (document.visibilityState !== "visible") return;
+      checkBackend(token).catch(function (err) { if (isAuthError(err)) ExamApp.adminAuth.signOut(); });
+    }, STATUS_EVERY_MS);
+  }
+
+  /* ---- global search ------------------------------------------------------ */
+  function wireSearch(root, token) {
+    var btn = root.querySelector("[data-search]");
+    if (!btn) return;
+    if (!ExamApp.adminSearch) { btn.hidden = true; return; }
+    function open() { if (!document.querySelector("dialog[open]")) ExamApp.adminSearch.open(builtPages(), caller(token), token); }
+    btn.addEventListener("click", open);
+    document.addEventListener("keydown", function (e) {
+      var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); open(); }
+      else if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); open(); }
+    });
   }
 
   function isAuthError(err) { return !!err && err.code === "ADMIN_SESSION_INVALID"; }
@@ -210,12 +391,20 @@
     if (!session) return NEVER;
     var header = document.querySelector("[data-app-header]");
     var shell = header && header.closest(".app-shell");
-    if (header) { renderHeader(header, page, session); wireMenu(header); }
+    if (header) {
+      renderHeader(header, page, session); wireMenu(header);
+      var quick = header.querySelector('[data-dropdown="quick"]');
+      if (quick) wireDropdown(quick);
+      wireNotifications(header, session.token);
+      wireSearch(header, session.token);
+      setStatus("unknown");
+    }
     if (shell) renderSidebar(shell, page);
     renderReturnNav(page);
-    return api.getProfile(session.token).then(function (profile) {
+    return checkBackend(session.token).then(function (profile) {
       var n = document.querySelector("[data-who-name]");
       if (n) n.textContent = profile.fullName;
+      watchBackend(session.token);
       document.documentElement.removeAttribute("data-auth-pending");
       return { session: session, profile: profile, token: session.token, call: caller(session.token) };
     }, function (err) {

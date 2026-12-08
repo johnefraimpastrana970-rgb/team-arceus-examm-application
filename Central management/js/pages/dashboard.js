@@ -11,7 +11,7 @@
   }
 
   S.page("dashboard", function (ctx) {
-    ctx.root.appendChild(T.pageHead("Central Management", "Welcome, " + ctx.profile.fullName + ". The central masterlists are the registrar's copy of every student and teacher — anyone on them with an active status signs in without registering."));
+    ctx.root.appendChild(T.pageHead("Command Center","Welcome, " + ctx.profile.fullName + ". The central masterlists are the registrar's copy of every student and teacher — anyone on them with an active status signs in without registering."));
     var box = h("div");
     ctx.root.appendChild(box);
     S.loadRegion(box, "Loading overview", function () {

@@ -5,7 +5,7 @@
   var T = ExamApp.teacherUI, h = T.h, S = ExamApp.adminShell;
 
   S.page("activity", function (ctx) {
-    ctx.root.appendChild(T.pageHead("Admin Activity",
+    ctx.root.appendChild(T.pageHead("Audit & Activity Log",
       "Every sign-in, record view, change, import and export in Central Management. Entries cannot be edited or deleted."));
     var box = h("div");
     ctx.root.appendChild(box);
