@@ -302,6 +302,9 @@
 }
 
 .exam-q__type { color: var(--color-text); font-weight: var(--fw-semibold); }
+.exam-q__part { color: var(--color-gold-bright); font-weight: var(--fw-semibold); }
+.exam-q__prompt .cr-figure { margin: var(--space-3) 0 0; }
+.exam-q__prompt .cr-figure__img { display: block; max-width: min(100%, 640px); max-height: 60vh; height: auto; background: #fff; }
 
 .exam-q__prompt { font-size: 1.1875rem; line-height: 1.6; }
 

@@ -474,3 +474,17 @@ math-field.t-mf::part(virtual-keyboard-toggle) { display: none; }
 .t-design__item input:checked + .t-design__opt { box-shadow: inset 0 0 0 2px var(--color-gold-bright, #f2c14e); }
 .t-design__item input:focus-visible + .t-design__opt { outline: 2px solid var(--color-focus, #fff); outline-offset: 2px; }
 .t-import-problems ul, .t-class-panel ul ul { margin: var(--space-2) 0 0; padding-left: 1.1em; }
+
+/* ---- Exams & announcements: friendlier posting -------------------------------------- */
+.t-ready { flex-basis: 100%; font-size: var(--fs-sm); }
+.t-ready:focus { outline: 2px solid var(--color-focus, #fff); outline-offset: 2px; }
+.t-ready__ok { color: var(--color-success, #6fd18a); font-weight: var(--fw-semibold); }
+.t-ready__title { color: var(--color-warning, #f0b429); font-weight: var(--fw-semibold); }
+.t-ready__list { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 2px; color: var(--color-text-soft, #d6d1c4); }
+.t-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.t-steps li { padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); color: var(--color-text-soft, #d6d1c4);
+  background: var(--ui-control, rgba(255, 255, 255, 0.03)); box-shadow: inset 0 0 0 1px var(--color-border-subtle, rgba(255, 255, 255, 0.08)); }
+.t-steps strong { color: var(--color-gold-bright, #f2c14e); }
+.t-class-pick__all { padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.08)); }
+.t-ann__count { text-align: right; }
+.t-ann__body { white-space: pre-line; overflow-wrap: anywhere; }

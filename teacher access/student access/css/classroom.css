@@ -711,6 +711,8 @@ html[data-motion="reduce"] .cr-skel__line { animation: none; }
 .cr-post__body {
   font-size: var(--fs-sm);
   color: var(--color-text-soft);
+  white-space: pre-line;          /* the teacher's line breaks */
+  overflow-wrap: anywhere;
 }
 
 .cr-post__author {

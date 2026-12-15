@@ -294,17 +294,34 @@
   /* One-step "post": what the database allows next for this examination.
      No examination type needs department approval. */
   function postStep(e) {
-    if (e.status === "approved") return { label: "Publish", verb: "publish" };
+    if (e.status === "approved") return { label: "Post to class", verb: "publish" };
     if ((e.status === "draft" || e.status === "returned") && !e.classArchived) return { label: "Post to class", verb: "post" };
     return null;
+  }
+
+  /* Plain-words check before posting (the database checks again). */
+  function postProblem(e) {
+    var o = Date.parse(e.availableAt), c = Date.parse(e.deadline);
+    if (!e.availableAt || !e.deadline || isNaN(o) || isNaN(c)) return "Set when it opens and when it closes first (Edit), then post it.";
+    if (c <= Date.now()) return "Its closing time has already passed. Edit it and choose new times, then post it.";
+    if (e.questionCount === 0) return "It has no questions yet. Add questions first (Edit).";
+    return "";
   }
 
   function postExam(ctx, e) {
     var api = live();
     var step = postStep(e);
     if (!api || !step) return Promise.reject(localError("This examination cannot be posted in its current state."));
+    var problem = postProblem(e);
+    if (problem) return Promise.reject(localError(problem));
     var where = e.subjectCode + " · " + e.section;
-    var message = "Students in " + where + " will see it and can start it when it opens (" + (e.availableAt ? T.dayTime(e.availableAt) : "not set") + ").";
+    var opensLater = Date.parse(e.availableAt) > Date.now();
+    var message = "Students in " + where + " will see it in their Classwork right away. " +
+      (opensLater ? "They can start it from " + T.dayTime(e.availableAt) : "It is open now; students can start it") +
+      " until " + T.dayTime(e.deadline) + ", with " + e.durationMinutes + " minutes each." +
+      (e.questionCount != null ? " " + e.questionCount + (e.questionCount === 1 ? " question" : " questions") + " · " + e.totalPoints + " points." : "") +
+      (e.codeRequired ? " Students also need the examination code you share (Exam codes)." : "") +
+      " The examination opens in secure full-screen mode for them.";
     return T.confirm({ title: step.label + ": " + e.title + "?", confirmLabel: step.label, message: message }).then(function (yes) {
       if (!yes) return null;
       if (step.verb === "publish") return api.publishExam(e.id, e.version);
@@ -559,6 +576,7 @@
     classStudents: classStudents,
     postExam: postExam,
     postStep: postStep,
+    postProblem: postProblem,
     parseStudents: parseStudents,
     toCsv: toCsv,
   });

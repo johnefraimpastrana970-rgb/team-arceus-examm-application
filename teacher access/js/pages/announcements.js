@@ -18,10 +18,23 @@
     var box = h("div");
     ctx.root.appendChild(box);
 
+    var live = !!(ctx.session && ctx.session.identitySession);
     function reload() {
       return T.loadRegion(box, "Loading announcements", function () {
-        return Promise.all([api.listAnnouncements(ctx.token), api.listClasses(ctx.token)]).then(function (r) { all = r[0]; classes = r[1]; draw(); });
+        return Promise.all([api.listAnnouncements(ctx.token), api.listClasses(ctx.token)]).then(function (r) {
+          all = r[0];
+          // Live: only real, active classes can receive announcements.
+          classes = live ? r[1].filter(function (c) { return c.classId && c.classStatus === "active" && c.assignmentStatus === "active"; }) : r[1];
+          draw();
+        });
       });
+    }
+    var exams = null;
+    function examList() {
+      if (!exams) exams = api.listExams(ctx.token).then(function (l) {
+        return (l || []).filter(function (e) { return (e.status === "published" || e.status === "approved") && e.deadline && Date.parse(e.deadline) > Date.now(); });
+      }, function () { exams = null; return []; });
+      return exams;
     }
 
     function when(a) {
@@ -87,15 +100,53 @@
 
     function compose(a) {
       if (!a && !classes.length) return T.showError(ctx.alert, { message: "You have no active class to post to." }, { title: "No classes" });
-      var title = T.field({ label: "Title", value: a ? a.title : "", maxlength: 150 });
-      var body = T.field({ label: "Message", type: "textarea", rows: 5, value: a ? a.body : "", maxlength: 5000 });
-      var classBox = null, classInputs = [];
+      var title = T.field({ label: "Title", value: a ? a.title : "", maxlength: 150, required: true });
+      var body = T.field({ label: "Message", type: "textarea", rows: 5, value: a ? a.body : "", maxlength: 5000, required: true });
+      var count = h("p", { class: "field__hint t-ann__count", "aria-live": "off" });
+      function upd() { count.textContent = body.input.value.length + " / 5000 characters"; }
+      body.input.addEventListener("input", upd); upd();
+      body.wrap.appendChild(count);
+      var classBox = null, classInputs = [], classErr = null, starter = null;
       if (!a) {
         classBox = h("fieldset", { class: "t-class-pick" }, [h("legend", { class: "field__label" }, "Post to")]);
+        var allBox = h("input", { type: "checkbox" });
+        if (classes.length > 1) classBox.appendChild(h("label", { class: "check t-class-pick__all" }, [allBox, h("span", null, h("strong", null, "All my classes (" + classes.length + ")"))]));
         classes.forEach(function (c) {
           var i = h("input", { type: "checkbox", value: c.id });
+          if (classes.length === 1 || c.id === T.param("class")) i.checked = true;
+          i.addEventListener("change", function () { allBox.checked = classInputs.every(function (x) { return x.checked; }); });
           classInputs.push(i);
-          classBox.appendChild(h("label", { class: "check" }, [i, h("span", null, c.subjectCode + " · " + c.section)]));
+          classBox.appendChild(h("label", { class: "check" }, [i, h("span", null, c.subjectCode + " · " + c.section + (c.subjectTitle ? " — " + c.subjectTitle : ""))]));
+        });
+        allBox.addEventListener("change", function () { classInputs.forEach(function (x) { x.checked = allBox.checked; }); });
+        classErr = h("p", { class: "field__error", role: "alert", hidden: true });
+        classBox.appendChild(classErr);
+
+        // Start from an examination: fills a reminder students can act on.
+        starter = T.field({ label: "Start from (optional)", type: "select", options: [["", "Blank announcement"]],
+          hint: "Pick a posted examination to fill in a reminder with its schedule and class." });
+        examList().then(function (list) {
+          list.forEach(function (e) { starter.input.appendChild(h("option", { value: e.id }, "Reminder: " + e.title + " — " + e.subjectCode + " · " + e.section)); });
+          if (!list.length) starter.wrap.hidden = true;
+          starter.input.addEventListener("change", function () {
+            var e = list.filter(function (x) { return x.id === starter.input.value; })[0];
+            if (!e) return;
+            if (title.input.value.trim() || body.input.value.trim()) {
+              if (!window.confirm("Replace the title and message with the reminder?")) { starter.input.value = ""; return; }
+            }
+            title.input.value = ("Reminder: " + e.title).slice(0, 150);
+            body.input.value = [
+              e.type + " for " + e.subjectCode + " · " + e.section + ".",
+              "Opens: " + T.dayTime(e.availableAt),
+              "Closes: " + T.dayTime(e.deadline),
+              "Time limit: " + e.durationMinutes + " minutes · " + e.questionCount + " questions · " + e.totalPoints + " points.",
+              e.codeRequired ? "You need the examination code I will share before it starts." : "",
+              "Open it from Classwork in the class page. It runs in full screen: stay in the exam window until you submit, and use one display only.",
+            ].filter(Boolean).join("\n");
+            upd();
+            classInputs.forEach(function (x) { x.checked = x.value === e.classId; });
+            allBox.checked = classInputs.length === 1;
+          });
         });
       }
       var published = a && a.status === "published";
@@ -114,12 +165,23 @@
       if (published) { mode.wrap.hidden = true; at.wrap.hidden = true; }
       var key = api.idempotencyKey("ann");
       T.dialog({ title: a ? "Edit announcement" : "New announcement", eyebrow: a ? a.classLabel : "Announcement Center", wide: true,
-        body: h("div", { class: "stack" }, [classBox, title.wrap, body.wrap, mode.wrap, at.wrap, pin.wrap,
+        body: h("div", { class: "stack" }, [starter ? starter.wrap : null, classBox, title.wrap, body.wrap, mode.wrap, at.wrap, pin.wrap,
           h("div", { class: "field" }, [h("label", { class: "field__label", for: "ann-files" }, "Attachments"), files, fileNote]),
           published ? h("p", { class: "text-muted" }, "This announcement is already published; edits are visible to students immediately.") : null]),
         actions: [{ label: "Cancel" }, { label: a ? "Save" : "Post", primary: true, onClick: function () {
           [title.input, body.input, at.input].forEach(function (i) { ui.setFieldError(i, ""); });
           var picked = classInputs.filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
+          // Clear, early answers instead of a server round trip.
+          var bad = false;
+          if (classErr) { classErr.hidden = !!picked.length; classErr.textContent = picked.length ? "" : "Choose at least one class."; if (!picked.length) bad = true; }
+          if (!title.input.value.trim()) { ui.setFieldError(title.input, "Enter a title."); bad = true; }
+          if (!body.input.value.trim()) { ui.setFieldError(body.input, "Write the message."); bad = true; }
+          if (!published && mode.input.value === "schedule") {
+            var when2 = Date.parse(T.fromLocalInput(at.input.value));
+            if (!at.input.value || isNaN(when2)) { ui.setFieldError(at.input, "Choose when to publish."); bad = true; }
+            else if (when2 <= Date.now()) { ui.setFieldError(at.input, "Choose a time in the future."); bad = true; }
+          }
+          if (bad) return Promise.reject(new ExamApp.ApiError("VALIDATION", "Check the highlighted fields."));
           var chosen = files.files.length > 0;
           if (chosen && files.files.length > 5) {
             ui.setFieldError(files, "Choose at most 5 files.");
@@ -132,7 +194,8 @@
             baseVersion: a ? a.version : undefined, idempotencyKey: key };
           ui.setFieldError(files, "");
           return api.saveAnnouncement(ctx.token, input).then(function (res) {
-            T.announce(res.length > 1 ? "Posted to " + res.length + " classes." : "Saved.");
+            var verb = published || a ? "Saved." : input.publish === "draft" ? "Saved as a draft." : input.publish === "schedule" ? "Scheduled for " + T.dayTime(input.publishAt) + "." : "Posted — students can see it now.";
+            T.announce(res && res.length > 1 ? (input.publish === "draft" ? "Drafts saved for " : input.publish === "schedule" ? "Scheduled for " : "Posted to ") + res.length + " classes." : verb);
             reload();
           }, function (err) {
             key = api.idempotencyKey("ann");

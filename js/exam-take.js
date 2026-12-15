@@ -1107,6 +1107,7 @@
     h.tabIndex = -1;
     head.appendChild(h);
     var meta = el("p", "exam-q__meta");
+    if (q.section) meta.appendChild(el("span", "exam-q__part", q.section));
     meta.appendChild(el("span", "exam-q__type", C.QUESTION_TYPES[q.type] || q.type));
     meta.appendChild(el("span", null, q.points + (q.points === 1 ? " point" : " points")));
     head.appendChild(meta);
@@ -1268,7 +1269,8 @@
       var t = textField("q-" + q.id + "-a", "Your equation", answers[q.id], { maxLength: 500, describedBy: pid + " q-" + q.id + "-help" });
       var help = el("p", "field__hint");
       help.id = "q-" + q.id + "-help";
-      help.textContent = "Type with ^ for powers (x^2), _ for subscripts, sqrt( ) for roots. Use the symbol buttons for special characters.";
+      help.textContent = "Type with ^ for powers (x^2), _ for subscripts, sqrt( ) for roots. Use the symbol buttons for special characters." +
+        (q.answerUnit ? " Give your answer in " + q.answerUnit + "." : "");
       var pal = el("div", "exam-eq__palette");
       pal.setAttribute("role", "group");
       pal.setAttribute("aria-label", "Insert symbol");

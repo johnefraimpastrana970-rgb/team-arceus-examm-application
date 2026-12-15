@@ -72,7 +72,7 @@
       box.appendChild(T.section("About this class", about));
 
       var stream = h("div");
-      box.appendChild(T.section("Stream", stream, { actions: c.editable ? [h("a", { class: "btn btn--ghost btn--sm", href: R.announcements + "?new=1" }, "Post announcement")] : null }));
+      box.appendChild(T.section("Stream", stream, { actions: c.editable ? [h("a", { class: "btn btn--ghost btn--sm", href: R.announcements + "?new=1&class=" + encodeURIComponent(c.classId) }, "Post announcement")] : null }));
       T.loadRegion(stream, "Loading announcements", function () {
         return ExamApp.teacherApi.listAnnouncements(ctx.token).then(function (all) {
           var mine = (all || []).filter(function (a) { return a.classId === c.classId && a.status !== "archived"; }).slice(0, 8);
@@ -92,7 +92,8 @@
 
       var work = h("div");
       box.appendChild(T.section("Classwork", work, { actions: c.editable ? [
-        h("a", { class: "btn btn--ghost btn--sm", href: R.examEditor + "?class=" + encodeURIComponent(c.classId) }, "New examination"),
+        h("a", { class: "btn btn--ghost btn--sm", href: R.examEditor + "?class=" + encodeURIComponent(c.classId) + "&type=Quiz" }, "New quiz"),
+        h("a", { class: "btn btn--ghost btn--sm", href: R.examEditor + "?class=" + encodeURIComponent(c.classId) + "&type=" + encodeURIComponent("Prelim Examination") }, "New examination"),
         ExamApp.teacherTransfer ? T.btn("Import examination", { onClick: function () {
           ExamApp.teacherTransfer.importExam(ctx, { classId: c.classId, onDone: function (exam) { window.location.href = R.examEditor + "?id=" + encodeURIComponent(exam.id); } });
         } }) : null] : null }));

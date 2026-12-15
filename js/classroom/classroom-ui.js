@@ -790,7 +790,18 @@
         wrap.appendChild(pre);
       } else if (b.t === "image") {
         var fig = el("figure", "cr-figure");
-        fig.appendChild(svgImage(b.svg, b.alt));
+        if (typeof b.src === "string") {
+          // Teacher's picture (live): only an inline PNG / JPEG is ever shown.
+          if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(b.src)) return;
+          var img = document.createElement("img");
+          img.className = "cr-figure__img";
+          img.alt = b.alt || "Figure for this question";
+          img.src = b.src;
+          img.draggable = false;
+          fig.appendChild(img);
+        } else {
+          fig.appendChild(svgImage(b.svg, b.alt));
+        }
         if (b.alt) fig.appendChild(el("figcaption", "cr-figure__cap", b.alt));
         wrap.appendChild(fig);
       }

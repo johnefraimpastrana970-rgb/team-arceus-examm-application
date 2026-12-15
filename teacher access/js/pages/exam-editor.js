@@ -75,8 +75,9 @@
             form.innerHTML = "";
             return T.empty(form, "Class not available", "Choose one of your active classes in the Examination Center.");
           }
-          exam = { classId: classId, title: "", type: "Quiz", examType: "mixed", instructions: "", availableAt: "", deadline: "",
-            durationMinutes: 60, attemptsAllowed: 1, settings: { shuffleQuestions: true, shuffleChoices: true, tools: [] },
+          var startType = X.types.indexOf(T.param("type")) !== -1 ? T.param("type") : "Quiz";
+          exam = { classId: classId, title: "", type: startType, examType: "mixed", instructions: "", availableAt: "", deadline: "",
+            durationMinutes: X.quizTypes.indexOf(startType) !== -1 ? 30 : 60, attemptsAllowed: 1, settings: { shuffleQuestions: true, shuffleChoices: true, tools: [] },
             sections: [{ id: rid("sec-"), title: "Part I", questions: [] }],
             info: blankInfo(), math: { groups: [], approved: false }, codeRequired: false };
           version = null; serverIssues = [];
@@ -162,6 +163,8 @@
         instructions: T.field({ label: "Instructions for students", type: "textarea", rows: 3, value: exam.instructions, maxlength: 4000 }),
       };
       var approvalNote = h("p", { class: "t-cell-note" });
+      var windowHint = h("p", { class: "t-cell-note", "aria-live": "polite" },
+        "Students can start any time between the opening and closing times; each student then has the duration below.");
       var code = T.field({ label: "Students must enter an examination code to start", type: "checkbox", value: !!exam.codeRequired });
       code.input.addEventListener("change", function () { exam.codeRequired = code.input.checked; syncApproval(); changed(); });
       function syncApproval() {
@@ -183,6 +186,16 @@
           if (k === "availableAt" || k === "deadline") v = T.fromLocalInput(v);
           if (k === "durationMinutes" || k === "attemptsAllowed") v = +v;
           exam[k] = v;
+          // Opening time chosen and no workable closing time yet: suggest one
+          // (opening + duration), which the teacher can still change.
+          if ((k === "availableAt" || k === "durationMinutes") && exam.availableAt) {
+            var o = Date.parse(exam.availableAt), c = Date.parse(exam.deadline), need = (+exam.durationMinutes || 0) * 60000;
+            if (!isNaN(o) && need > 0 && (!exam.deadline || isNaN(c) || c - o < need)) {
+              exam.deadline = new Date(o + need).toISOString();
+              f.deadline.input.value = T.toLocalInput(exam.deadline);
+              windowHint.textContent = "Closing time set to " + T.dayTime(exam.deadline) + " (opening + duration). Change it to give students a longer window.";
+            }
+          }
           if (k === "type") syncApproval();
           // Math symbols follow the class: switching between a math and a non-math subject redraws the editor.
           if (k === "classId" && isMathClass(classes.filter(function (c) { return c.id === v; })[0]) !== mathClass) { changed(); render(); return; }
@@ -203,7 +216,7 @@
 
       form.appendChild(T.section("Details", h("div", { class: "t-grid-2" }, [
         h("div", { class: "stack" }, [f.title.wrap, f.type.wrap, approvalNote, code.wrap, f.examType.wrap, f.classId.wrap]),
-        h("div", { class: "stack" }, [h("div", { class: "t-row" }, [f.availableAt.wrap, f.deadline.wrap]), h("div", { class: "t-row" }, [f.durationMinutes.wrap, f.attemptsAllowed.wrap]), f.instructions.wrap]),
+        h("div", { class: "stack" }, [h("div", { class: "t-row" }, [f.availableAt.wrap, f.deadline.wrap]), windowHint, h("div", { class: "t-row" }, [f.durationMinutes.wrap, f.attemptsAllowed.wrap]), f.instructions.wrap]),
       ])));
       form.appendChild(T.section("About this assessment", aboutFields(cls)));
       form.appendChild(T.section("Settings", h("div", { class: "t-grid-2" }, [sq.wrap, sc.wrap, calc.wrap, form2.wrap])));
@@ -227,7 +240,12 @@
       renderQuestions();
 
       summaryBox = h("div", { class: "t-summary" });
-      form.appendChild(h("div", { class: "t-editor__bar cut-frame" }, [summaryBox, statusLine, h("div", { class: "t-row-actions" }, [
+      readyBox = h("div", { class: "t-ready", "aria-live": "polite" });
+      var canPost = !!(ctx.session && ctx.session.identitySession && ExamApp.teacherTransfer);
+      form.appendChild(h("div", { class: "t-editor__bar cut-frame" }, [summaryBox, statusLine, readyBox, h("div", { class: "t-row-actions" }, canPost ? [
+        T.btn("Save draft", { submit: true, small: false }),
+        T.btn("Save and post to class", { primary: true, small: false, onClick: saveAndPost, title: "Save, check everything, then post it to the class" }),
+      ] : [
         T.btn("Save draft", { primary: true, submit: true, small: false }),
         T.btn("Save & mark ready", { small: false, onClick: submit, title: "Save, then mark it ready to post (no approval needed)" }),
       ])]));
@@ -236,7 +254,94 @@
       showIssues(serverIssues, false);
     }
 
-    var qBox, summaryBox, symbolsBox, symbolsTimer, mathClass = false;
+    var qBox, summaryBox, readyBox, symbolsBox, symbolsTimer, mathClass = false;
+
+    /* ---- readiness: what is still missing before students can take it ------------
+       The same rules the database checks when posting, in plain words. */
+    function questionProblem(q) {
+      if (!String(q.prompt || "").trim()) return "write the question.";
+      if (!(+q.points > 0)) return "give it points.";
+      if (q.type === "mcq") {
+        if ((q.options || []).some(function (o) { return !String(o.label || "").trim(); })) return "fill in every choice (or remove the empty ones).";
+        if (!(q.options || []).some(function (o) { return o.id === q.answer; })) return "mark the correct choice.";
+      }
+      if (q.type === "tf" && typeof q.answer !== "boolean") return "choose True or False as the correct answer.";
+      if (q.type === "identification" && !(q.answer || []).length) return "add at least one accepted answer.";
+      if (q.type === "enumeration") {
+        var need = (q.answer && q.answer.count) || 1;
+        if (((q.answer && q.answer.items) || []).length < need) return "list at least " + need + " accepted item" + (need === 1 ? "" : "s") + ".";
+      }
+      if (q.type === "math") {
+        if (q.solution === "off" && q.final === "off") return "turn on the solution, the final answer, or both.";
+        if (q.final !== "off" && !((q.answer && q.answer.answers) || []).some(function (s) { return String(s || "").trim(); })) return "enter the expected final answer.";
+        if (q.grading === "partial") {
+          var s = Math.round((q.rubric || []).reduce(function (t, r) { return t + (+r.points || 0); }, 0) * 100) / 100;
+          if (s !== +q.points) return "the partial-credit steps must add up to its points.";
+        }
+      }
+      return "";
+    }
+
+    function readiness() {
+      var todo = [];
+      if (!exam.title || exam.title.trim().length < 3) todo.push("Give it a title (at least 3 characters).");
+      var o = Date.parse(exam.availableAt), c = Date.parse(exam.deadline), d = +exam.durationMinutes;
+      if (!(d >= 5 && d <= X.maxDurationMinutes)) todo.push("Set a duration of 5 to " + X.maxDurationMinutes + " minutes.");
+      if (!exam.availableAt || !exam.deadline || isNaN(o) || isNaN(c)) todo.push("Set when it opens and when it closes.");
+      else if (c <= o) todo.push("The closing time must be after the opening time.");
+      else if (c - o < d * 60000) todo.push("Students need at least " + d + " minutes between opening and closing.");
+      else if (c <= Date.now()) todo.push("The closing time has already passed. Choose new times.");
+      var n = 0;
+      exam.sections.forEach(function (s) {
+        if (!s.questions.length) todo.push("“" + (s.title || "A part") + "” has no questions. Add one or remove the part.");
+        s.questions.forEach(function (q) { n++; var why = questionProblem(q); if (why) todo.push("Question " + n + ": " + why); });
+      });
+      if (!n) todo.push("Add at least one question.");
+      return todo;
+    }
+
+    function drawReady() {
+      if (!readyBox) return;
+      var todo = readiness();
+      readyBox.innerHTML = "";
+      if (!todo.length) {
+        readyBox.appendChild(h("p", { class: "t-ready__ok" }, "✓ Ready to post. Students will get it when it opens."));
+        return;
+      }
+      readyBox.appendChild(h("p", { class: "t-ready__title" }, todo.length + (todo.length === 1 ? " thing" : " things") + " to finish before posting:"));
+      readyBox.appendChild(h("ul", { class: "t-ready__list" }, todo.slice(0, 6).map(function (t) { return h("li", null, t); })
+        .concat(todo.length > 6 ? [h("li", null, "…and " + (todo.length - 6) + " more.")] : [])));
+    }
+
+    /* Save, then post (submit + publish) in one step when nothing is missing. */
+    function saveAndPost() {
+      var todo = readiness();
+      if (todo.length) {
+        drawReady();
+        if (readyBox) { readyBox.setAttribute("tabindex", "-1"); readyBox.focus(); }
+        T.announce("Finish " + todo.length + (todo.length === 1 ? " item" : " items") + " before posting.", "info");
+        return;
+      }
+      save().then(function (ok) {
+        if (!ok || !exam.id) return;
+        if (serverIssues && serverIssues.length) { showIssues(serverIssues, true); return; }
+        var cls = classes.filter(function (c) { return c.id === exam.classId; })[0] || {};
+        var n = 0, pts = 0;
+        exam.sections.forEach(function (s) { s.questions.forEach(function (q) { n++; pts += +q.points || 0; }); });
+        ExamApp.teacherTransfer.postExam(ctx, { id: exam.id, status: exam.status, version: version, title: exam.title, type: exam.type,
+          subjectCode: cls.subjectCode, section: cls.section, availableAt: exam.availableAt, deadline: exam.deadline,
+          durationMinutes: exam.durationMinutes, questionCount: n, totalPoints: pts, codeRequired: !!exam.codeRequired })
+          .then(function (res) {
+            if (!res) return;
+            dirty = false; clearLocal();
+            window.location.href = R.exams + "?status=published&posted=" + encodeURIComponent(exam.id);
+          }, function (err) {
+            if (err && err.code === "INVALID_EXAM" && err.details) { showIssues(err.details.issues, true); return; }
+            if (err && err.code === "VERSION_CONFLICT") return conflictDialog(err);
+            T.showError(ctx.alert, err, { title: "Not posted" });
+          });
+      });
+    }
 
     function isMathClass(cls) {
       return !!(cls && ExamApp.mathSubject && ExamApp.mathSubject.is(cls.subjectCode, cls.subjectTitle));
@@ -349,6 +454,7 @@
       var n = 0, pts = 0;
       exam.sections.forEach(function (s) { s.questions.forEach(function (q) { n++; pts += +q.points || 0; }); });
       summaryBox.textContent = n + " question" + (n === 1 ? "" : "s") + " · " + pts + " point" + (pts === 1 ? "" : "s");
+      drawReady();
     }
 
     function showIssues(issues, focus) {
