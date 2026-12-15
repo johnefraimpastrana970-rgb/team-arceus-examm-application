@@ -133,7 +133,12 @@
       loadList();
     }, function (err) {
       ui.setBusy(openBtn, false);
-      if (err && err.code === "SESSION_INVALID") { ExamApp.auth.signOut(); return; }
+      if (ExamApp.auth.isAuthError(err)) { ExamApp.auth.signOut(err); return; }
+      // Wrong or rate-limited codes are a guessing signal. Only the error code is
+      // kept — never the code that was typed. The server keeps the real count.
+      if (err && (err.code === "INVALID_CODE" || err.code === "RATE_LIMITED") && ExamApp.securityLog) {
+        ExamApp.securityLog.record("permission.denied", { env: "student", reason: "exam-code", code: err.code });
+      }
       showCodeError(ui.errorMessage(err));
     });
   });
@@ -260,6 +265,13 @@
       var glow = el("div", "field__glow"); glow.appendChild(frame);
       tf.appendChild(tl); tf.appendChild(glow); tf.appendChild(th);
       f.appendChild(tf);
+      // Written answers are typed, not pasted (same rule as the secure examination).
+      ["paste", "drop", "copy", "cut"].forEach(function (t) {
+        ta.addEventListener(t, function (e) { e.preventDefault(); th.textContent = "Copy and paste are turned off. Type your answer."; });
+      });
+      ta.addEventListener("beforeinput", function (e) {
+        if (/^insertFrom(Paste|Drop|PasteAsQuotation)$/.test(e.inputType || "")) e.preventDefault();
+      });
       ta.addEventListener("input", function () { setDraft(x.id, ta.value); dirty = !!ta.value.trim(); th.textContent = "Draft saved on this device · " + ta.value.length + " characters."; });
       dirty = !!ta.value.trim();
     }

@@ -140,6 +140,14 @@
     return { items: list.slice((page - 1) * size, page * size).map(H.activityView), total: list.length, page: page, pageSize: size, pages: pages };
   });
 
+  /* Stored files and subject units exist only on the live database. */
+  A.getAnnouncementFile = function () {
+    return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Announcement files need the live database."));
+  };
+  A.setSubjectUnits = function () {
+    return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Subject units need the live database."));
+  };
+
   ExamApp.teacherApi.registerAdapter("mock", A);
 
   /* ---- dev-panel tools (mock only, simulate other parties) -------------------- */

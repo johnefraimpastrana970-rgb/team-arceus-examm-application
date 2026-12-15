@@ -26,6 +26,14 @@ a.a-stat:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 
 .a-stat__label { font-weight: 600; }
 .a-stat__note { color: var(--color-text-muted); font-size: 0.9rem; }
 
+/* Dashboard filters and live-data disclosure */
+.a-dashboard-filters { align-items: end; }
+.a-dashboard-filter { display: flex; flex: 1 1 180px; flex-direction: column; gap: var(--space-1); }
+.a-dashboard-filter .input { min-width: 0; }
+.a-dashboard-status, .a-dashboard-note { color: var(--color-text-muted); font-size: 0.9rem; }
+.a-dashboard-filter-error { color: var(--color-danger, #f88); }
+.a-program-progress { width: min(100%, 22rem); accent-color: var(--color-gold); }
+
 /* Masterlist toolbar */
 .a-toolbar {
   display: flex;

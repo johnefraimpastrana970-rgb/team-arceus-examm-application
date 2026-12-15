@@ -127,7 +127,7 @@
         program: T.field({ label: "Program", value: s.program, required: true, maxlength: 80, placeholder: "BS Civil Engineering" }),
         department: T.field({ label: "Department", value: s.department || "", maxlength: 100, placeholder: "Department of Civil Engineering", hint: "Optional." }),
         yearLevel: T.field({ label: "Year level", type: "select", value: String(s.yearLevel), options: [1, 2, 3, 4, 5, 6].map(function (n) { return [String(n), String(n)]; }) }),
-        section: T.field({ label: "Section", value: s.section, required: true, placeholder: "BSCE - 3A", maxlength: 20 }),
+        section: T.field({ label: "Section", value: s.section, required: true, placeholder: "e.g. BSCE - 3A", maxlength: 40, hint: "Any text, saved exactly as typed (up to 40 characters)." }),
         academicYear: T.field({ label: "Academic year", value: s.academicYear || "", maxlength: 12, placeholder: "2026-2027", hint: "Optional." }),
         semester: T.field({ label: "Semester", type: "select", value: s.semester || "", options: [["", "(not set)"], ["first", "1st semester"], ["second", "2nd semester"], ["summer", "Summer"]] }),
         status: T.field({ label: "Enrollment status", type: "select", value: s.status, options: Object.keys(STATUSES).map(function (k) { return [k, STATUSES[k]]; }),

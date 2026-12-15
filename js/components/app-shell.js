@@ -55,12 +55,12 @@
     { key: "results",       label: "My Results",      href: routes.results },
     { key: "notifications", label: "Notifications",   href: routes.notifications },
     { key: "archived",      label: "Archived Classes", href: routes.archived },
-    { key: "profile",       label: "My Profile",      href: routes.profile },
     { key: "settings",      label: "Settings",        href: routes.settings },
   ];
 
   /* Header account menu — only what the sidebar does not already hold. */
   var MENU = [
+    { key: "profile", label: "Profile settings", href: routes.profile },
     { key: "help", label: "Help", href: routes.help },
   ];
   if (ExamApp.config.vault.enabled) {
@@ -92,7 +92,7 @@
           icon("burger", "app-header__nav-icon") + '<span class="visually-hidden">Open navigation</span>' +
         "</button>" +
         '<a class="app-header__brand" href="' + routes.dashboard + '"' + (page === "dashboard" ? ' aria-current="page"' : "") + ">" +
-          '<div class="crest crest--sm"><img class="crest__img" src="' + ExamApp.config.imageBase + 'crest-placeholder.svg" alt="" width="40" height="40"></div>' +
+          '<div class="crest crest--sm"><img class="crest__img" src="' + ExamApp.config.imageBase + 'engineering-logo.png" alt="" width="40" height="40"></div>' +
           '<div class="app-header__titles">' +
             '<span class="app-header__eyebrow">ICCT Engineering</span>' +
             '<span class="app-header__title">Online Examination</span>' +
@@ -335,14 +335,21 @@
     }
 
     return ExamApp.api.getProfile(session.token).then(function (profile) {
+      // Server profile must be an active student (route guard, deny by default).
+      if (ExamApp.guard && !ExamApp.guard.admit("student", profile)) return new Promise(function () {});
       document.documentElement.removeAttribute("data-auth-pending");
       return { session: session, profile: profile };
     }, function (err) {
-      if (err && err.code === "SESSION_INVALID") {
-        ExamApp.auth.signOut();
+      if (ExamApp.auth.isAuthError(err)) {
+        ExamApp.auth.signOut(err);
         return new Promise(function () {});
       }
-      // Show the page anyway with an error; the session itself is valid locally.
+      /* Not an authorization answer (network, server error): the page opens
+         in a degraded mode and shows the error. Every data request it makes
+         is still checked by the server with this token, and an auth error
+         there signs out — so nothing is shown that the server did not
+         authorize. The exam page relies on this to recover offline. */
+      if (ExamApp.securityLog) ExamApp.securityLog.record("network.unverified", { env: "student", code: err && err.code });
       document.documentElement.removeAttribute("data-auth-pending");
       throw err;
     });

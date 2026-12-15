@@ -17,6 +17,10 @@
   /* ---- list -------------------------------------------------------------- */
 
   function list(ctx) {
+    if (ctx.session.identitySession) {
+      liveList(ctx);
+      return;
+    }
     var canCreate = ExamApp.teacherPolicy.can(ctx.profile, "class.create");
     var view = T.param("view") === "archived" ? "archived" : "active";
     ctx.root.appendChild(T.pageHead("Classes", "Your class sections. Only classes in your assigned subjects are shown.",
@@ -43,6 +47,184 @@
                 h("div", null, [h("dt", null, "Schedule"), h("dd", null, c.schedule || "Not set")]),
               ]),
             ]);
+          })));
+        });
+      });
+    }
+    reload();
+  }
+
+  function liveList(ctx) {
+    var view = T.param("view") === "archived" ? "archived" : "active";
+    ctx.root.appendChild(T.pageHead("Academic classes", "Your official class assignments. Manage enrollment codes, and list, import or export each class's students."));
+    ctx.root.appendChild(T.chips([["active", "Active"], ["archived", "Closed"]], view, function (v) {
+      view = v;
+      T.setParam("view", v === "archived" ? v : "");
+      reload();
+    }, "Class status"));
+    var box = h("div");
+    ctx.root.appendChild(box);
+
+    function codeActions(c, target) {
+      if (!c.classId || c.assignmentStatus !== "active" || c.classStatus !== "active") return;
+      var output = h("p", { class: "t-note", hidden: true });
+      function showCode(code) {
+        output.textContent = "Class code: " + code;
+        output.hidden = false;
+      }
+      function run(button, operation) {
+        button.disabled = true;
+        operation().then(function (code) {
+          if (typeof code === "string") showCode(code);
+          T.announce(typeof code === "string" ? "Class code is ready. Share it only with eligible students." : "Class code revoked.");
+          if (typeof code !== "string") reload();
+        }).catch(function (err) {
+          T.showError(ctx.alert, err);
+        }).then(function () { button.disabled = false; });
+      }
+      var buttons = [];
+      if (c.codeActive) {
+        buttons.push(T.btn("Reveal code", { onClick: function (event) {
+          run(event.currentTarget, function () { return ExamApp.portalAcademicApi.teacher.revealClassCode(c.classId); });
+        } }));
+      }
+      buttons.push(T.btn(c.codeActive ? "Replace code" : "Generate code", { onClick: function (event) {
+        var button = event.currentTarget;
+        T.confirm({
+          title: c.codeActive ? "Replace this class code?" : "Generate a class code?",
+          message: c.codeActive
+            ? "The old code will stop working immediately. Students already enrolled will keep their enrollment."
+            : "The new code lets eligible students request enrollment in this class.",
+          confirmLabel: c.codeActive ? "Replace code" : "Generate code",
+          danger: !!c.codeActive,
+        }).then(function (yes) {
+          if (yes) run(button, function () {
+            return ExamApp.portalAcademicApi.teacher.rotateClassCode(c.classId);
+          });
+        });
+      } }));
+      if (c.codeActive) {
+        buttons.push(T.btn("Revoke code", { danger: true, onClick: function (event) {
+          var button = event.currentTarget;
+          T.confirm({
+            title: "Revoke this class code?",
+            message: "Students will no longer be able to use this code to request enrollment.",
+            confirmLabel: "Revoke code",
+            danger: true,
+          }).then(function (yes) {
+            if (yes) run(button, function () {
+              return ExamApp.portalAcademicApi.teacher.revokeClassCode(c.classId).then(function () { return null; });
+            });
+          });
+        } }));
+      }
+      target.appendChild(h("div", { class: "t-row-actions" }, buttons));
+      target.appendChild(output);
+    }
+
+    var live = (ExamApp.portalAcademicApi && ExamApp.portalAcademicApi.teacher) || {};
+    var SEM = { first: "1st semester", second: "2nd semester", summer: "Summer" };
+
+    function editClass(c) {
+      live.getClass(c.classId).then(function (d) {
+        if (!d.detailsEditable) {
+          return T.dialog({ title: d.subjectCode + " · " + d.section, eyebrow: "Class details",
+            body: h("p", null, d.source === "teacher-load"
+              ? "This class is not active, so its details cannot be changed."
+              : "This class was assigned by the Super Admin, so its details are managed there. You can still change its meeting times in Schedules."),
+            actions: [{ label: "Close" }, { label: "Open Schedules", primary: true, onClick: function () { window.location.href = R.schedules; } }] });
+        }
+        var lock = !d.identityEditable;
+        var f = {
+          subjectName: T.field({ label: "Subject name", value: d.subjectName, maxlength: 120 }),
+          subjectCode: T.field({ label: "Subject code", value: d.subjectCode, maxlength: 20 }),
+          program: T.field({ label: "Program", value: d.program, maxlength: 80 }),
+          yearLevel: T.field({ label: "Year level", type: "select", options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]], value: String(d.yearLevel) }),
+          section: T.field({ label: "Section", value: d.section, maxlength: 40 }),
+          academicYear: T.field({ label: "Academic year", value: d.academicYear, maxlength: 20, placeholder: "2026-2027" }),
+          semester: T.field({ label: "Semester", type: "select", options: [["first", "1st semester"], ["second", "2nd semester"], ["summer", "Summer"]], value: d.semester }),
+        };
+        ["subjectCode", "program", "yearLevel", "section", "academicYear", "semester"].forEach(function (k) { f[k].input.disabled = lock; });
+        T.dialog({ title: "Edit class", eyebrow: d.subjectCode + " · " + d.section, wide: true,
+          lead: lock ? "Students are enrolled or examinations exist, so only the subject name can change. Subject code, program, year, section and term are locked."
+                     : "Changing the section or term changes which students can join this class.",
+          body: h("div", { class: "stack" }, [f.subjectName.wrap, h("div", { class: "t-form-grid" }, [f.subjectCode.wrap, f.program.wrap, f.yearLevel.wrap, f.section.wrap, f.academicYear.wrap, f.semester.wrap])]),
+          actions: [{ label: "Cancel" }, { label: "Save changes", primary: true, onClick: function () {
+            var input = { classId: d.classId, updatedAt: d.updatedAt, subjectName: f.subjectName.input.value.trim() };
+            if (!lock) ["subjectCode", "program", "yearLevel", "section", "academicYear", "semester"].forEach(function (k) { input[k] = f[k].input.value.trim(); });
+            return live.updateClass(input).then(function () { T.announce("Class updated."); reload(); }, function (err) {
+              if (err && err.code === "VERSION_CONFLICT") reload();
+              throw err;
+            });
+          } }] });
+      }, function (err) { T.showError(ctx.alert, err); });
+    }
+
+    function removeClass(c) {
+      live.getClass(c.classId).then(function (d) {
+        if (!d.removable) {
+          T.showError(ctx.alert, { message: d.source !== "teacher-load" ? "This class was assigned by the Super Admin. Only the Super Admin can remove it."
+            : "This class has enrolled students or examinations, so it cannot be removed." }, { title: "Cannot remove" });
+          return;
+        }
+        T.confirm({ title: "Remove " + d.subjectCode + " · " + d.section + "?", confirmLabel: "Remove class",
+          message: "The class is closed, its code stops working and its meetings are cancelled. Nothing is deleted: upload it again in the Upload Center to restore it." })
+          .then(function (yes) {
+            if (!yes) return;
+            live.removeClass(d.classId, d.updatedAt).then(function () { T.announce("Class removed."); reload(); },
+              function (err) { T.showError(ctx.alert, err); reload(); });
+          });
+      }, function (err) { T.showError(ctx.alert, err); });
+    }
+
+    function reload() {
+      T.loadRegion(box, "Loading academic classes", function () {
+        return Promise.all([
+          api.listClasses(ctx.token, { archived: view === "archived" }),
+          live.listSchedules ? live.listSchedules().catch(function () { return null; }) : Promise.resolve(null),
+        ]).then(function (r) {
+          var classes = r[0], schedules = r[1];
+          box.innerHTML = "";
+          if (!classes.length) {
+            return T.empty(box, view === "archived" ? "No closed classes" : "No active classes",
+              view === "archived" ? "Classes you remove or that the Super Admin closes are kept here."
+                : "Upload your load out in the Upload Center to create your classes, or wait for the Super Admin to assign them.");
+          }
+          box.appendChild(h("ul", { class: "t-cards" }, classes.map(function (c) {
+            var status = c.classStatus || c.assignmentStatus;
+            var details = h("div", { class: "t-card cut-frame" }, [
+              h("div", { class: "t-card__top" }, [
+                h("p", { class: "cr-eyebrow" }, c.subjectCode),
+                T.statusChip(status),
+              ]),
+              h("h2", { class: "t-card__title" }, c.subjectTitle + " · " + c.section),
+              h("p", { class: "text-muted t-card__desc" }, c.program + " · Year " + c.yearLevel),
+              h("dl", { class: "t-card__facts" }, [
+                h("div", null, [h("dt", null, "Academic year"), h("dd", null, c.academicYear)]),
+                h("div", null, [h("dt", null, "Semester"), h("dd", null, SEM[c.semester] || c.semester)]),
+                h("div", null, [h("dt", null, "Enrollment code"), h("dd", null, c.codeActive ? "Active" : "Not active")]),
+              ]),
+            ]);
+            var mine = (schedules || []).filter(function (s) { return s.classId === c.classId && s.status === "active"; });
+            if (schedules && c.classStatus === "active") {
+              details.appendChild(h("p", { class: "t-cell-note" }, mine.length
+                ? "Meets: " + mine.map(function (s) { return s.text + (s.location ? " · " + s.location : ""); }).join("; ")
+                : "No meeting times yet."));
+            }
+            var isActive = c.classId && c.classStatus === "active" && c.assignmentStatus === "active";
+            if (c.classId) {
+              details.appendChild(h("div", { class: "t-row-actions" }, [
+                ExamApp.teacherClassPanel ? h("a", { class: "btn btn--primary btn--sm", href: R.classes + "?id=" + encodeURIComponent(c.classId),
+                  "aria-label": "Open class " + c.subjectCode + " " + c.section }, "Open class") : null,
+                ExamApp.teacherTransfer ? T.btn("Students", { onClick: function () { ExamApp.teacherTransfer.classStudents(ctx, c); },
+                  aria: "Students of " + c.subjectCode + " " + c.section }) : null,
+                isActive ? T.btn("Edit class", { onClick: function () { editClass(c); }, aria: "Edit " + c.subjectCode + " " + c.section }) : null,
+                isActive ? h("a", { class: "btn btn--ghost btn--sm", href: R.schedules + "?new=1&class=" + encodeURIComponent(c.classId) }, "Add meeting") : null,
+                isActive ? T.btn("Remove", { danger: true, onClick: function () { removeClass(c); }, aria: "Remove " + c.subjectCode + " " + c.section }) : null,
+              ]));
+            }
+            if (c.classStatus === "active" && c.assignmentStatus === "active") codeActions(c, details);
+            return h("li", null, details);
           })));
         });
       });
@@ -102,7 +284,6 @@
       !archived ? h("a", { class: "btn btn--ghost btn--sm", href: R.announcements + "?new=1" }, "Post announcement") : null,
       h("a", { class: "btn btn--ghost btn--sm", href: T.links.report(c.subjectId) }, "Report"),
     ]));
-    if (c.demoShared) box.appendChild(T.mockNote("this class uses the same IDs as the Student Portal demo class, but the two mock stores are separate. Only the class masterlist (and posted exams) are shared with the Student Portal."));
     box.appendChild(T.kv([["Status", T.statusChip(c.status)], ["Availability", archived ? "Closed (archived)" : c.availability === "open" ? "Open to students" : "Closed"],
       ["Enrolled students", String(c.studentCount)], ["Schedule", c.schedule || "Not set"], ["Description", c.description || "—"], ["Created", ui.formatDate(c.createdAt)]]));
 
@@ -182,6 +363,8 @@
 
   T.page("classes", function (ctx) {
     var id = T.param("id");
-    if (id) detail(ctx, id); else list(ctx);
+    if (id && ctx.session.identitySession && ExamApp.teacherClassPanel) ExamApp.teacherClassPanel.render(ctx, id);
+    else if (id && !ctx.session.identitySession) detail(ctx, id);
+    else list(ctx);
   });
 })(window.ExamApp);

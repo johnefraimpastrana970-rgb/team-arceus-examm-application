@@ -46,6 +46,16 @@
       { key: "status", label: "Employment status", aliases: ["status", "employmentstatus"] },
       { key: "email", label: "Email (@gmail.com or @icct.edu.ph)", required: true, aliases: EMAIL_ALIASES },
     ],
+    academicAssignment: [
+      { key: "teacherId", label: "Teacher ID", required: true, aliases: ["teacherid", "employeeid", "employeeno", "facultyid"] },
+      { key: "subjectCode", label: "Subject code", required: true, aliases: ["subjectcode", "coursecode", "code"] },
+      { key: "subjectName", label: "Subject name", required: true, aliases: ["subjectname", "coursetitle", "title"] },
+      { key: "program", label: "Academic program", required: true, aliases: ["program", "course", "degree", "programname"] },
+      { key: "yearLevel", label: "Year level", required: true, aliases: ["yearlevel", "year", "yr", "level"] },
+      { key: "section", label: "Section", required: true, aliases: ["section", "block", "sectionname"] },
+      { key: "academicYear", label: "Academic year", required: true, aliases: ["academicyear", "ay", "schoolyear", "sy"] },
+      { key: "semester", label: "Semester", required: true, aliases: ["semester", "sem", "term"] },
+    ],
   };
 
   function norm(s) { return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -97,7 +107,9 @@
     fieldsOf(kind).forEach(function (f) {
       if (f.required === true && mapping[f.key] == null) out.push(f.label + " is not matched to a column.");
     });
-    if (!hasName && mapping.fullName == null) out.push("Match Last name and First name, or a Full name column.");
+    if ((kind === "student" || kind === "teacher") && !hasName && mapping.fullName == null) {
+      out.push("Match Last name and First name, or a Full name column.");
+    }
     var seen = {};
     Object.keys(mapping).forEach(function (k) {
       var c = mapping[k];

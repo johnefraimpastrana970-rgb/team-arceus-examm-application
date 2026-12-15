@@ -23,6 +23,7 @@
 
     routes: Object.freeze({
       signIn: "main.html",
+      profile: "profile.html",
       dashboard: "dashboard.html",
       subjects: "subjects.html",             // subjects.html?id=<subjectId> for one subject
       classes: "classes.html",               // classes.html?id=<classId> for one class
@@ -43,7 +44,7 @@
     }),
 
     /* Pages that exist. Shell links to anything else are disabled. */
-    builtPages: Object.freeze(["dashboard", "notifications", "subjects", "classes", "schedules", "students",
+    builtPages: Object.freeze(["dashboard", "profile", "notifications", "subjects", "classes", "schedules", "students",
       "announcements", "exams", "examPosts", "uploads", "grades", "reports", "appeals", "activity"]),
 
     /* Dashboard windows. The SERVER computes every figure; these only
@@ -56,16 +57,34 @@
 
     /* Examination rules mirrored for feedback (the server enforces them). */
     exams: Object.freeze({
-      /* Formal examinations always need department approval before they
-         can be published. Other types (quizzes, practice tests) are
-         approved on submission; teachers with the institutional
-         "publishWithoutApproval" permission may publish those directly. */
-      approvalTypes: Object.freeze(["Prelim Examination", "Midterm Examination", "Final Examination", "Special Examination"]),
+      /* No examination type needs department approval (removed 2026-12-15):
+         every type is ready on submission and the teacher publishes it. */
+      approvalTypes: Object.freeze([]),
       types: Object.freeze(["Quiz", "Practice Test", "Prelim Examination", "Midterm Examination", "Final Examination", "Special Examination"]),
       formats: Object.freeze({ mcq: "Multiple Choice", tf: "True or False", identification: "Identification",
-        enumeration: "Enumeration", essay: "Essay", mixed: "Mixed Examination" }),
+        enumeration: "Enumeration", essay: "Essay", math: "Math Solution", mixed: "Mixed Examination" }),
       questionTypes: Object.freeze({ mcq: "Multiple Choice", tf: "True or False", identification: "Identification",
-        enumeration: "Enumeration", essay: "Essay" }),
+        enumeration: "Enumeration", essay: "Essay", math: "Math solution" }),
+
+      /* One assessment engine, two kinds. The kind follows the type (server-
+         derived): quizzes are opened from the class; formal examinations may
+         require an examination code. A code never
+         replaces sign-in or the enrollment check. */
+      quizTypes: Object.freeze(["Quiz", "Practice Test"]),
+      practiceTypes: Object.freeze(["Practice Test"]),     // not counted toward the grade
+      levels: Object.freeze(["1st year", "2nd year", "3rd year", "4th year", "5th year"]),
+      gradingMethods: Object.freeze({
+        final: "Final answer only",
+        manual: "Teacher reviews the solution",
+        partial: "Partial credit by steps",
+      }),
+      math: Object.freeze({
+        modes: Object.freeze({ required: "Required", optional: "Optional", off: "Off" }),
+        maxAnswers: 6,                       // expected answer + accepted variants
+        maxRubric: 10,                       // partial-credit criteria per question
+        maxTolerancePct: 50,
+      }),
+      infoLimits: Object.freeze({ about: 1000, description: 2000, objectives: 2000, topics: 20, subtopics: 40, topicLength: 80, aboutMin: 10 }),
       maxDurationMinutes: 300,
       maxAttempts: 5,
       draftAutosaveMs: 1500,                 // local recovery copy after the last change
@@ -113,8 +132,8 @@
 
     pageSize: 20,
 
-    /* Employee ID format (fictional until the HR format is confirmed). */
-    employeeIdPattern: /^T-\d{4}-\d{4}$/,
-    employeeIdFormatMessage: "Enter your Employee ID, e.g. T-2026-0001.",
+    /* Employee IDs are assigned by Super Admin; keep existing T-YYYY-NNNN IDs valid. */
+    employeeIdPattern: /^[A-Z0-9][A-Z0-9-]{3,19}$/,
+    employeeIdFormatMessage: "Employee ID must be 4-20 letters, numbers or hyphens.",
   });
 })(window.ExamApp);

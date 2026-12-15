@@ -1,9 +1,14 @@
 # Supabase setup
 
 The initial migration creates the private identity roster and the tables used
-by the ID-to-email OTP Edge Function. It does not migrate classroom, exam,
-grading, storage, or biometric-vault data. Keep both portals in mock mode until
-their feature APIs and row-level security policies have been migrated.
+by the ID-to-email OTP Edge Function. A separate academic migration adds
+assignment-backed classes, class codes, and student enrollment RPCs. The
+Student and Teacher portals now use those RPCs for the first live class
+enrollment slice; other portal APIs are not yet migrated and fail closed for
+database-backed sessions. Demo accounts remain on the mock adapters during
+rollout. Do not remove demo support or switch the global mode until the
+remaining feature APIs and their security policies have been migrated and
+verified.
 
 Biometric features are disabled in the application pending separate
 institutional approval. Do not collect or import biometric data; this setup
@@ -13,20 +18,27 @@ does not create biometric tables or storage.
 
 | File | Used by | Committed? |
 | --- | --- | --- |
-| `.env` (template: `.env.example`) | Supabase CLI, local scripts | No |
-| `supabase/functions/.env` (template: `.env.example`) | Edge Function secrets | No |
+| `%USERPROFILE%\.secrets\team-arceus\.env` (template: `.env.example`) | Supabase CLI, local scripts | No |
+| `supabase/functions/.env` (template: `.env.example`) | Edge Function settings (`ALLOWED_ORIGINS` only, no secrets) | No |
 | `js/supabase-config.js` | Browser (public URL + anon key only) | Yes |
 
 The app has no build step, so the browser cannot read `.env`. Secrets
-(`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SERVICE_ROLE_KEY`)
-stay in `.env` only. Load the root `.env` into a PowerShell session before
-running CLI commands:
+(`SUPABASE_SECRET_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
+`SUPABASE_SERVICE_ROLE_KEY`) live **outside the project folder**, so that a
+static server rooted at the project (a local dev server, for example) can
+never serve them. Copy `.env.example` to `%USERPROFILE%\.secrets\team-arceus\.env`,
+fill it in, and load it into a PowerShell session before running CLI commands:
 
 ```powershell
-Get-Content .env | Where-Object { $_ -match '^\s*[A-Z_]+=.' } | ForEach-Object {
-  $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v
-}
+Get-Content "$env:USERPROFILE\.secrets\team-arceus\.env" |
+  Where-Object { $_ -match '^\s*[A-Z_]+=.' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2; Set-Item "env:$($k.Trim())" $v.Trim()
+  }
 ```
+
+Do not put a `.env` holding secrets back in the project root. `supabase/functions/.env`
+may stay in the project because it holds only the allowed origins; never add secret
+values to it.
 
 Push Edge Function secrets with
 `supabase secrets set --env-file supabase/functions/.env`.
@@ -67,7 +79,16 @@ Set the `ALLOWED_ORIGINS` Edge Function secret to the exact origins serving the
 app, comma-separated, for example:
 
 ```text
-http://127.0.0.1:8080,http://localhost:8080
+http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5500,http://localhost:5500
+```
+
+Port 5500 is VS Code Live Server's default. If the app is served from an origin
+that is not listed, Student and Teacher sign-in show "Sign-in is not enabled for
+this site address" and the browser console names the origin to add. After
+editing `supabase/functions/.env`, apply it with:
+
+```powershell
+supabase secrets set --env-file supabase/functions/.env
 ```
 
 With the Supabase CLI linked to this project, deploy using:
@@ -79,7 +100,42 @@ supabase functions deploy identifier-auth --no-verify-jwt
 
 `--no-verify-jwt` is required because the function is called before the user
 has a session. The function performs its own roster check, rate limit, and OTP
-verification. Keep its origin allowlist limited to the app's real origins.
+verification. Teacher sign-in uses this function for active roster identities
+missing from the local demo roster. Open the app from an allowlisted HTTP origin
+(for example `http://localhost:8080`); `file://` pages are rejected. Keep the
+origin allowlist limited to the app's real origins.
+
+### Student and Teacher sign-in email template
+
+Student and Teacher sign-in emails **only an 8-digit code — never a link**.
+The `identifier-auth` Edge Function sends that email itself through the app's
+Gmail (SMTP); Supabase Auth email templates (Magic Link, Confirm signup) are
+not used for portal sign-in at all, so editing them changes nothing.
+
+How it works: the function provisions the roster identity as an
+email-confirmed Auth user, asks Supabase Auth to *create* a code with
+`auth.admin.generateLink` (this sends no email), emails the code with
+`supabase/functions/identifier-auth/otp-email.mjs`, and later verifies it
+server-side with `verifyOtp(type: "email")`.
+
+Setup:
+
+1. **Authentication → Providers → Email**: set **Email OTP Length = 8** and
+   **Email OTP Expiration = 300** seconds. With any other length the function
+   refuses to send and logs the reason.
+2. Create a Google **App password** for the sending Gmail (Google Account →
+   Security → 2-Step Verification → App passwords).
+3. **Edge Functions → Secrets** (Dashboard), add:
+   `SMTP_USER` = the Gmail address, `SMTP_PASS` = the app password,
+   `SMTP_FROM` = e.g. `Icct Online Exam OTP <that Gmail>`. `SMTP_HOST`
+   (`smtp.gmail.com`) and `SMTP_PORT` (`465`) are the defaults. Port 587 is
+   blocked for Edge Functions; keep 465.
+4. Redeploy: `supabase functions deploy identifier-auth --no-verify-jwt`.
+
+If the code email does not arrive, open **Edge Functions → identifier-auth →
+Logs**: lines start with `identifier-auth start:` / `resend:` and name the
+problem (missing SMTP secrets, wrong OTP length, Gmail login rejected). Logs
+never contain the code, the address, or the password.
 
 ## Central Management (Super Admin)
 
@@ -104,9 +160,29 @@ Before deploying the Central Management migration:
 
 The public anon key in `js/supabase-config.js` is intended for browser use;
 never put a `service_role` or secret key there. Central Management has its own
-`mode: "live"` setting and does not change Student or Teacher portal modes.
-Those portals remain mock-backed until their own feature APIs and RLS/RPCs
-are migrated.
+`mode: "live"` setting. Separately, verified Student and Teacher Supabase
+sessions use the live class and enrollment APIs described above; demo sessions
+remain on mock adapters. Unmigrated features fail closed for verified sessions
+and will not silently return demo data. The browser stores the resulting
+Supabase session only in tab-scoped `sessionStorage`.
+
+## Private portal profile photos
+
+The Student and Teacher profile pages support one private profile picture per
+authenticated Supabase identity. Uploads are re-encoded in the browser as a
+512-pixel JPEG and limited to 1 MiB. The bucket is private; storage policies
+allow an authenticated user to access only their own
+`<auth-user-uuid>/avatar.jpg` object. Demo accounts do not have a Supabase
+identity session and therefore cannot upload a cloud photo.
+
+After confirming the identity-auth Edge Function and roster migrations are
+installed, run `supabase/migrations/20261207130000_portal_profile_photos.sql`
+in the Supabase SQL Editor to create the private bucket and its user-scoped
+policy. Do not make the bucket public or broaden the policy. The local Edge
+Function response now also returns the verified Auth user ID and approved
+identity attributes; deploy that function update before enabling profile-photo
+uploads for database-backed accounts. No production migration or function
+deployment is performed by this code change.
 
 ## Hardening (apply after Central Management)
 
@@ -174,6 +250,16 @@ select p.proname, has_function_privilege('anon', p.oid, 'execute') as anon,
 ```
 
 See `docs/super-admin/masterlist-imports.md` for the workflow and limits.
+
+## Flexible Employee IDs
+
+`supabase/migrations/20261214000000_teacher_employee_id_format.sql` allows
+Super Admin-assigned Employee IDs of 4-20 letters, digits or hyphens, normalized
+to uppercase with whitespace removed. Existing `T-YYYY-NNNN` IDs remain valid.
+Apply it in the SQL Editor after `20261210000000_masterlist_imports.sql` and
+before adding teachers with IDs outside the old format. The migration changes
+the database constraint and validation helper; it does not rewrite existing
+teacher records.
 
 For administrator accounts, configure Supabase Auth email delivery and the
 allowed redirect URL for the Central Management sign-in page. Keep email

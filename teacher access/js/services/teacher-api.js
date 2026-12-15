@@ -1,12 +1,12 @@
 /* ==========================================================================
    TEACHER ACCESS — API contract (frontend facade).
 
-   Pages talk to the future backend ONLY through ExamApp.teacherApi.<method>().
-   Calls go to the adapter selected by the shared config.mode, exactly like
-   ExamApp.api (student auth) and ExamApp.classroom (student classroom):
+   Pages talk to a backend ONLY through ExamApp.teacherApi.<method>().
+   Student/Teacher portals use the live adapter. Unmigrated methods reject
+   instead of falling back to browser data:
 
-     "mock" → teacher access/js/services/teacher-mock.js  (browser simulation, NOT secure)
-     "live" → to be written against the approved endpoints below
+     "live" → teacher-live-academic.js (academic class assignments and codes
+              on pages that load that adapter)
 
    Rules for every adapter
      • The server derives the teacher from the session token. The browser
@@ -75,6 +75,8 @@
     setAnnouncementPinned:{ method: "PATCH", path: "/api/teacher/announcements/:id/pin" },
     archiveAnnouncement:{ method: "POST", path: "/api/teacher/announcements/:id/archive" },
     deleteAnnouncement:{ method: "DELETE", path: "/api/teacher/announcements/:id  (drafts only)" },
+    getAnnouncementFile:{ method: "GET", path: "Storage: announcement-files/<announcement-id>/<file>" },
+    setSubjectUnits: { method: "PUT",  path: "/api/teacher/subjects/units" },
     listStudents:    { method: "GET",  path: "/api/teacher/students?classId=&q=&status=&sort=&page=" },
     getStudent:      { method: "GET",  path: "/api/teacher/students/:studentNo" },
     listSubmissions: { method: "GET",  path: "/api/teacher/exams/:examId/submissions" },
@@ -158,6 +160,9 @@
     "setAnnouncementPinned", // (token, id, pinned) -> Announcement
     "archiveAnnouncement",   // (token, id) -> Announcement
     "deleteAnnouncement",    // (token, id) -> { deleted: true }   drafts only
+    "getAnnouncementFile",   // (token, { path, name, type }) -> { name, type, blob }   own announcements only
+    // Subject units (live: from My Subjects or the UNITS column of a load out)
+    "setSubjectUnits",       // (token, [{ subjectId, units }]) -> { saved, cleared, skipped: [subjectId] }   units "" clears
     // Students
     "listStudents",   // (token, { classId?, q?, status?, sort?, page?, pageSize? }) -> { items, total, page, pageSize }
     "getStudent",     // (token, studentNo) -> { student, subjects: [SubjectHistory] }
@@ -165,7 +170,7 @@
     "listSubmissions",// (token, examId) -> { exam, submissions, summary }
     "getSubmission",  // (token, submissionId) -> Submission (answers, keys, auto grades, manual grades, history)
     "saveGrade",      // (token, submissionId, { points: {qid: n}, feedback, finalize, baseVersion }) -> Submission   rejects GRADE_FINALIZED
-    "releaseResults", // (token, examId) -> { released }   needs releaseResults; rejects NOT_READY
+    "releaseResults", // (token, examId) -> { released }   assigned teacher only; rejects NOT_READY
     // Reports
     "getReport",      // (token, { subjectId, classId? }) -> Report
     // Appeals
@@ -181,9 +186,22 @@
 
   var adapters = {};
 
-  function current() {
-    var adapter = adapters[ExamApp.config.mode];
-    if (!adapter) throw new ApiError("NO_ADAPTER", "No teacher adapter registered for mode \"" + ExamApp.config.mode + "\".");
+  function activeMode() {
+    var session = ExamApp.teacherAuth && ExamApp.teacherAuth.getSession && ExamApp.teacherAuth.getSession();
+    var cloudSession = session && (session.identitySession || session.identityUserId || session.identityProfile);
+    return ExamApp.config.mode === "live" || cloudSession ? "live" : ExamApp.config.mode;
+  }
+
+  function current(method) {
+    var mode = activeMode();
+    var adapter = adapters[mode];
+    if (!adapter) {
+      if (mode === "live") throw new ApiError("FEATURE_UNAVAILABLE", "This Teacher Portal feature has not been migrated to Supabase yet.", { method: method });
+      throw new ApiError("NO_ADAPTER", "No teacher adapter registered for mode \"" + mode + "\".");
+    }
+    if (typeof adapter[method] !== "function") {
+      throw new ApiError("FEATURE_UNAVAILABLE", "This Teacher Portal feature has not been migrated to Supabase yet.", { method: method });
+    }
     return adapter;
   }
 
@@ -200,6 +218,8 @@
   }
 
   var REQUEST_TIMEOUT_MS = 12000;
+  // Calls that move files take longer (each file upload has its own 2-minute limit).
+  var LONG_TIMEOUT_MS = { saveAnnouncement: 600000, deleteAnnouncement: 60000, getAnnouncementFile: 130000 };
 
   var teacherApi = {
     ENDPOINTS: ENDPOINTS,
@@ -211,7 +231,18 @@
       });
       adapters[mode] = adapter;
     },
-    isMock: function () { return ExamApp.config.mode === "mock"; },
+    registerPartialAdapter: function (mode, adapter) {
+      if (mode !== "live" || !adapter || typeof adapter !== "object") {
+        throw new Error("Partial teacher adapters may only be registered for live mode.");
+      }
+      Object.keys(adapter).forEach(function (name) {
+        if (METHODS.indexOf(name) === -1 || typeof adapter[name] !== "function") {
+          throw new Error("Invalid partial teacher adapter method: " + name);
+        }
+      });
+      adapters[mode] = Object.assign({}, adapters[mode] || {}, adapter);
+    },
+    isMock: function () { return activeMode() === "mock"; },
   };
 
   /* Every call gets a timeout. TIMEOUT means "outcome unknown": pages
@@ -221,14 +252,14 @@
     teacherApi[name] = function () {
       var args = arguments;
       var call = Promise.resolve().then(function () {
-        var adapter = current();
+        var adapter = current(name);
         return adapter[name].apply(adapter, args);
       });
       var timer;
       var timeout = new Promise(function (_, reject) {
         timer = setTimeout(function () {
           reject(new ApiError("TIMEOUT", "The server did not answer in time.", { outcome: "unknown", method: name }));
-        }, REQUEST_TIMEOUT_MS);
+        }, LONG_TIMEOUT_MS[name] || REQUEST_TIMEOUT_MS);
       });
       return Promise.race([call, timeout]).then(function (v) { clearTimeout(timer); return v; },
         function (err) { clearTimeout(timer); throw err; });

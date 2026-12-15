@@ -28,6 +28,74 @@
   --color-border-subtle: rgba(217, 165, 33, 0.35);
   --color-focus:         var(--color-orange);
 
+  /* ---- Surface & status scale --------------------------------------------
+     Component styles use these instead of literal colours so the light
+     theme (below) can re-map them. Dark values are the original design.  */
+  --ui-well-deep: #070708;
+  --ui-well: #0a0a0c;
+  --ui-base-1: #0d0d10;
+  --ui-base-2: #0e0e11;
+  --ui-sunken-2: #101013;
+  --ui-inset: #111114;
+  --ui-panel-1: #121215;
+  --ui-panel-2: #131316;
+  --ui-panel-3: #141418;
+  --ui-panel-4: #16161a;
+  --ui-panel-5: #17171b;
+  --ui-control: #18181c;
+  --ui-chip: #1c1c21;
+  --ui-chip-2: #1f1f24;
+  --ui-chip-muted: #161619;
+  --ui-line: #222227;
+  --ui-line-2: #222228;
+  --ui-line-3: #24242a;
+  --ui-line-4: #25252b;
+  --ui-track: #26262c;
+  --ui-track-2: #2a2a30;
+  --ui-track-3: #2c2c33;
+  --ui-glass: rgba(11, 11, 13, 0.88);
+  --ui-glass-2: rgba(14, 14, 17, 0.92);
+  --ui-glass-3: rgba(13, 13, 16, 0.96);
+  --tint-gold: #221c0c;
+  --tint-gold-2: #1f1a0d;
+  --tint-gold-3: #3a3426;
+  --tint-amber: #1d1509;
+  --tint-orange: #2a1a0a;
+  --tint-orange-2: #1f1608;
+  --tint-orange-3: #1d130b;
+  --tint-orange-4: #17130f;
+  --tint-orange-5: #1a1610;
+  --tint-warm-1: #1a1712;
+  --tint-warm-2: #141210;
+  --tint-warm-3: #141310;
+  --tint-warm-4: #1c1812;
+  --tint-warm-5: #1d1b17;
+  --tint-warm-6: #1f1d18;
+  --tint-warm-7: #1a1813;
+  --tint-warm-8: #18171a;
+  --tint-green: #10241a;
+  --tint-green-2: #10201a;
+  --tint-teal: #0f2220;
+  --tint-red: #2a1210;
+  --tint-red-2: #24120f;
+  --tint-red-3: #23130f;
+  --tint-red-4: #1d1212;
+  --line-red: #3a2420;
+  --line-orange: #5a3a14;
+  --color-warning: #ffb257;
+  --color-warning-soft: #ffd2a8;
+  --color-warning-text: #f0d9c4;
+  --color-teal: #8fd3c8;
+  --color-info: #8fb3d9;
+  --color-danger-soft: #f0a59b;
+  --color-danger-soft-2: #ffb4ab;
+  --color-danger-muted: #e0b3ad;
+  --color-danger-bright: #ff7a70;
+  --color-text-soft: #d6d1c6;
+  --color-text-dim: #b9b3a6;
+
+  color-scheme: dark;
+
   /* ---- Typography -------------------------------------------------------
      PROVISIONAL: the reference typeface could not be identified (no font
      file or reference source supplied). Orbitron / Rajdhani are stand-ins.
@@ -81,6 +149,97 @@
   --panel-max: 440px;
   --shell-max: 1200px;
   --header-h:  64px;
+}
+
+/* ---- Light theme (Settings → Display → Theme; set by js/preferences.js) --
+   Warm paper surfaces; accents darkened so text stays ≥ 4.5:1 on white.  */
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg:            #f3f0ea;
+  --color-bg-raised:     #ffffff;
+  --color-bg-sunken:     #f1ede6;
+  --color-bg-hover:      #ece7dd;
+
+  --color-orange:        #c24f08;
+  --color-orange-deep:   #9a3d05;
+  --color-gold:          #c0901a;
+  --color-gold-bright:   #8a6400;
+  --color-gold-dim:      #ead9a8;
+
+  --color-text:          #1d1b17;
+  --color-text-muted:    #5e584c;
+
+  --color-danger:        #c42b1f;
+  --color-success:       #1e7a3a;
+
+  --color-border-subtle: rgba(160, 118, 18, 0.35);
+
+  --glow-gold:   0 0 14px rgba(192, 144, 26, 0.35);
+  --glow-orange: 0 0 12px rgba(194, 79, 8, 0.35);
+
+  --ui-well-deep: #e9e5dc;
+  --ui-well: #ece8e0;
+  --ui-base-1: #f7f5f0;
+  --ui-base-2: #f7f5f0;
+  --ui-sunken-2: #f1ede6;
+  --ui-inset: #f4f1eb;
+  --ui-panel-1: #ffffff;
+  --ui-panel-2: #ffffff;
+  --ui-panel-3: #ffffff;
+  --ui-panel-4: #faf8f4;
+  --ui-panel-5: #faf8f4;
+  --ui-control: #f6f3ee;
+  --ui-chip: #ebe6dc;
+  --ui-chip-2: #e7e2d7;
+  --ui-chip-muted: #eeebe5;
+  --ui-line: #e0dacd;
+  --ui-line-2: #e3ddd1;
+  --ui-line-3: #ddd6c8;
+  --ui-line-4: #ddd6c8;
+  --ui-track: #d6cfc0;
+  --ui-track-2: #d4cdbe;
+  --ui-track-3: #cfc8b8;
+  --ui-glass: rgba(243, 240, 234, 0.9);
+  --ui-glass-2: rgba(250, 248, 244, 0.94);
+  --ui-glass-3: rgba(250, 248, 244, 0.97);
+  --tint-gold: #f6ecd0;
+  --tint-gold-2: #f7eed6;
+  --tint-gold-3: #e9dfc4;
+  --tint-amber: #fbf0dc;
+  --tint-orange: #fde5cf;
+  --tint-orange-2: #fdebd9;
+  --tint-orange-3: #fcebdc;
+  --tint-orange-4: #f8f1e8;
+  --tint-orange-5: #fbf3e6;
+  --tint-warm-1: #f8f2e8;
+  --tint-warm-2: #fbf8f2;
+  --tint-warm-3: #fbf8f1;
+  --tint-warm-4: #f5ede0;
+  --tint-warm-5: #f3eee5;
+  --tint-warm-6: #efe9dd;
+  --tint-warm-7: #f8f3ea;
+  --tint-warm-8: #f6f3ee;
+  --tint-green: #dcf1e3;
+  --tint-green-2: #e3f3e8;
+  --tint-teal: #d9f0ec;
+  --tint-red: #fbe1dd;
+  --tint-red-2: #fbe3df;
+  --tint-red-3: #fbe6e2;
+  --tint-red-4: #f8e6e4;
+  --line-red: #e6b8b0;
+  --line-orange: #e2b783;
+  --color-warning: #9a5800;
+  --color-warning-soft: #8a4a10;
+  --color-warning-text: #6b4426;
+  --color-teal: #1d6f63;
+  --color-info: #2d5e90;
+  --color-danger-soft: #a8322a;
+  --color-danger-soft-2: #a8322a;
+  --color-danger-muted: #8e3b33;
+  --color-danger-bright: #b3261e;
+  --color-text-soft: #3b3730;
+  --color-text-dim: #5a554b;
 }
 
 @media (prefers-reduced-motion: reduce) {

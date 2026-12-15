@@ -2,7 +2,7 @@
    ⚠ TEACHER PORTAL MOCK ADAPTER (core) — FRONTEND SIMULATION ONLY. NOT SECURITY.
 
    Simulates what the teacher backend will do so the portal can be built
-   and tested: sign-in with an e-mail code, sessions, RBAC + subject-based
+   and tested: sessions, RBAC + subject-based
    authorization, idempotent and versioned writes, and every figure computed
    from the signed-in teacher's authorized records only.
 
@@ -15,7 +15,10 @@
 
    • State lives in THIS browser's localStorage under MOCK_KEY. It is not a
      database. It is separate from the Student Portal mock stores.
-   • No e-mail is sent: codes go to a MOCK INBOX shown in the teacher dev panel.
+   • Seeded demo teachers use the MOCK INBOX. Other active teachers use the
+     Supabase identifier-auth flow to verify their real Gmail code. Their
+     academic class data comes from the live RPC adapter; unmigrated teacher
+     operations fail closed instead of using this mock store.
    • Writes run under a cross-tab lock (navigator.locks) so two tabs cannot
      both pass a conflict check and save — the live backend must do the same
      with database transactions.
@@ -41,6 +44,8 @@
   var SIGNIN_TTL_MS = 10 * 60 * 1000;
   var SIGNIN_LIMIT = 5;                 // sign-in starts per Employee ID …
   var SIGNIN_WINDOW_MS = 15 * 60 * 1000; // … per 15 minutes
+  var liveChallenges = Object.create(null);
+  var LIVE_CHALLENGE_PREFIX = "live_";
 
   /* ---- helpers ------------------------------------------------------------ */
 
@@ -105,6 +110,7 @@
   /* Points earned for an objective item, or null when a person must grade it. */
   function autoGrade(q, ans) {
     if (q.type === "essay") return null;
+    if (q.type === "math") return autoGradeMath(q, ans);
     if (ans == null || ans === "") return 0;
     if (q.type === "mcq") return ans === q.answer ? q.points : 0;
     if (q.type === "tf") return ans === q.answer ? q.points : 0;
@@ -120,6 +126,20 @@
       return Math.round(Math.min(hits, need) / need * q.points * 100) / 100;
     }
     return 0;
+  }
+
+  /* Math solution questions. Only "final answer only" grading is ever scored
+     automatically, and only when the checker is confident; solution-based
+     grading (manual, partial) always waits for the teacher, even when the
+     final answer is right. null = a person must grade it. */
+  function autoGradeMath(q, ans) {
+    if (q.grading !== "final") return null;
+    var check = ExamApp.mathCheck;
+    if (!check || !ans || !ans.final) return null;
+    var r = check.checkFinal(ans.final, q.answer || {});
+    if (r.status === "correct") return q.points;
+    if (r.status === "incorrect" || r.status === "blank") return 0;
+    return null; /* "review": the teacher decides */
   }
 
   function allQuestions(exam) {
@@ -546,8 +566,13 @@
       questionCount: qs.length, totalPoints: totalPoints(e), submittedAt: e.submittedAt || null,
       decidedAt: e.decidedAt || null, reviewNote: e.reviewNote || null, updatedAt: e.updatedAt, version: e.version,
       resultsReleased: !!e.resultsReleased, demoShared: !!e.demoShared, classArchived: c ? c.status === "archived" : false,
+      /* Quiz vs formal examination: derived from the type, never sent by the page. */
+      kind: examKind(e.type), practice: tcfg.exams.practiceTypes.indexOf(e.type) !== -1,
+      codeRequired: examKind(e.type) === "formal" && !!e.codeRequired,
     };
   }
+
+  function examKind(type) { return tcfg.exams.quizTypes.indexOf(type) !== -1 ? "quiz" : "formal"; }
 
   /* Next meeting times of the given schedules within `days`. */
   function upcomingMeetings(state, list, days) {
@@ -619,7 +644,7 @@
   var adapter = {
     startSignIn: function (employeeId) {
       if (isOutage()) return fail("SERVICE_UNAVAILABLE", "The examination server is temporarily unavailable. Try again shortly.");
-      var id = String(employeeId || "").trim().toUpperCase();
+      var id = String(employeeId || "").replace(/\s/g, "").toUpperCase();
       if (!tcfg.employeeIdPattern.test(id)) return fail("VALIDATION", tcfg.employeeIdFormatMessage);
       var state = load();
       var t = now();
@@ -631,8 +656,16 @@
       delete state._teacherSynced;
       if (!teacher || teacher.status !== "active") {
         save(state);
-        /* Same answer for unknown and inactive IDs (no account enumeration). */
-        return fail("NOT_ELIGIBLE", "This Employee ID cannot sign in to the Teacher Portal. Check the ID or contact the registrar.");
+        if (!ExamApp.teacherIdentityAuth) {
+          return fail("SERVICE_UNAVAILABLE", "Teacher email sign-in is not configured. Open the app at http://localhost:8080 and try again.");
+        }
+        return ExamApp.teacherIdentityAuth.start(id).then(function (challenge) {
+          Object.keys(liveChallenges).forEach(function (key) { delete liveChallenges[key]; });
+          var challengeId = LIVE_CHALLENGE_PREFIX + challenge.challengeId;
+          liveChallenges[challengeId] = id;
+          challenge = Object.assign({}, challenge, { challengeId: challengeId });
+          return { signInId: challengeId, employeeId: id, maskedEmail: challenge.maskedDestination, challenge: challenge };
+        });
       }
       var ch = issueChallenge(state, teacher.email, { employeeId: id });
       var signInId = "tsi_" + randomId(16);
@@ -644,6 +677,58 @@
 
     verifyOtp: function (challengeId, code) {
       if (isOutage()) return fail("SERVICE_UNAVAILABLE", "The examination server is temporarily unavailable. Try again shortly.");
+      if (typeof challengeId === "string" && challengeId.indexOf(LIVE_CHALLENGE_PREFIX) === 0) {
+        var expectedId = liveChallenges[challengeId];
+        if (!expectedId) return fail("OTP_NOT_FOUND", "This code request was not found. Please start again.");
+        return ExamApp.teacherIdentityAuth.verify(challengeId.slice(LIVE_CHALLENGE_PREFIX.length), code).then(function (verified) {
+          var id = String(verified.externalId || "").replace(/\s/g, "").toUpperCase();
+          if (verified.portal !== "teacher" || id !== expectedId || !tcfg.employeeIdPattern.test(id)) {
+            throw err("BAD_RESPONSE", "The verified account did not match this Employee ID. Start sign-in again.");
+          }
+          var state = load();
+          var teacher = syncTeacher(state, id);
+          delete state._teacherSynced;
+          if (!teacher) {
+            teacher = state.teachers[id] || {
+              employeeId: id,
+              permissions: clone(DEFAULT_PERMISSIONS),
+              createdFrom: "verified-supabase-identity",
+            };
+            state.teachers[id] = teacher;
+          }
+          teacher.fullName = verified.displayName || teacher.fullName || id;
+          teacher.email = verified.maskedEmail || teacher.email || "";
+          teacher.title = teacher.title || verified.attributes.title || "";
+          teacher.department = teacher.department || verified.attributes.department || "";
+          teacher.status = "active";
+          teacher.employmentStatus = "active";
+          if (!teacher.permissions) teacher.permissions = clone(DEFAULT_PERMISSIONS);
+
+          var token = "tsess_" + randomId(32);
+          var signedAt = now();
+          state.sessions[token] = { teacherId: id, issuedAt: signedAt, expiresAt: signedAt + SESSION_TTL_MS };
+          audit(state, id, "auth.sign-in", "Teacher Portal", "success");
+          save(state);
+          delete liveChallenges[challengeId];
+          return delay({ purpose: "teacher-sign-in", session: {
+            token: token, employeeId: id, maskedEmail: verified.maskedEmail || maskEmail(teacher.email),
+            issuedAt: iso(signedAt), expiresAt: iso(signedAt + SESSION_TTL_MS),
+            identityUserId: verified.authUserId, identitySession: verified.session,
+            identityProfile: {
+              employeeId: id,
+              fullName: verified.displayName || id,
+              title: typeof verified.attributes.title === "string" ? verified.attributes.title : "",
+              department: typeof verified.attributes.department === "string" ? verified.attributes.department : "",
+              maskedEmail: verified.maskedEmail || maskEmail(teacher.email),
+              role: "teacher",
+              status: "active",
+              permissions: {},
+              academicYear: cfg.academicTerm.academicYear,
+              semester: cfg.academicTerm.semester,
+            },
+          } });
+        });
+      }
       var state = load();
       var ch = state.challenges[challengeId];
       if (!ch) return fail("OTP_NOT_FOUND", "This code request was not found. Please start again.");
@@ -684,6 +769,13 @@
     },
 
     resendOtp: function (challengeId) {
+      if (typeof challengeId === "string" && challengeId.indexOf(LIVE_CHALLENGE_PREFIX) === 0) {
+        if (!liveChallenges[challengeId]) return fail("OTP_NOT_FOUND", "This code request was not found. Please start again.");
+        return ExamApp.teacherIdentityAuth.resend(challengeId.slice(LIVE_CHALLENGE_PREFIX.length)).then(function (challenge) {
+          challenge.challengeId = challengeId;
+          return challenge;
+        });
+      }
       var state = load();
       var ch = state.challenges[challengeId];
       if (!ch) return fail("OTP_NOT_FOUND", "This code request was not found. Please start again.");
@@ -821,7 +913,7 @@
     requireClass: requireClass, requireExam: requireExam,
     profileView: profileView, classLabel: classLabel, examView: examView, scheduleText: scheduleText, fmt12: fmt12,
     upcomingMeetings: upcomingMeetings, allQuestions: allQuestions, totalPoints: totalPoints, autoGrade: autoGrade, norm: norm,
-    ACTION_LABEL: ACTION_LABEL,
+    examKind: examKind, ACTION_LABEL: ACTION_LABEL,
     reset: function () {
       memoryState = null;
       try {

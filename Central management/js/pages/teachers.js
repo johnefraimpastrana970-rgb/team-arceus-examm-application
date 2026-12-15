@@ -109,7 +109,7 @@
       var create = !t;
       t = t || { employeeId: "", honorific: "Engr.", lastName: "", firstName: "", middleName: "", title: "Instructor I", department: departments[0] || "", status: "active", email: "" };
       var f = {
-        employeeId: T.field({ label: "Employee ID", value: t.employeeId, required: true, placeholder: "T-2026-0006", maxlength: 20, hint: create ? "Cannot be changed later." : "Employee IDs cannot be changed." }),
+        employeeId: T.field({ label: "Employee ID", value: t.employeeId, required: true, placeholder: "e.g. 12345678", maxlength: 20, hint: create ? "4-20 letters, numbers or hyphens. Cannot be changed later." : "Employee IDs cannot be changed." }),
         honorific: T.field({ label: "Honorific", type: "select", value: t.honorific || "", options: HONORIFICS.map(function (x) { return [x, x || "(none)"]; }) }),
         lastName: T.field({ label: "Last name", value: t.lastName, required: true, maxlength: 60 }),
         firstName: T.field({ label: "First name", value: t.firstName, required: true, maxlength: 60 }),
@@ -129,7 +129,7 @@
           var input = { create: create, baseVersion: create ? null : t.version };
           Object.keys(f).forEach(function (k) { input[k] = f[k].input.value; });
           return ctx.call("saveTeacher", input).then(function (res) {
-            T.announce((create ? "Added " : "Saved ") + res.teacher.fullName + ".");
+            T.announce("Teacher record saved to the database: " + res.teacher.fullName + ".");
             if (res.warnings.length) ui.showAlert(ctx.alert, { tone: "warning", title: "Saved — please note", message: res.warnings.join(" "), focus: true });
             load();
           });

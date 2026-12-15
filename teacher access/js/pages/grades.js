@@ -4,7 +4,8 @@
    teacher. Any item can be overridden. Saving keeps a draft; "Finalize"
    locks the grade (changing it later needs an Academic record correction
    in the Appeal Center). Results are released per examination only when
-   every submission is final and the teacher has the release permission.
+   every submission is final. Live release authorization is enforced by
+   the database for the assigned teacher; demo release uses its mock policy.
    Every change is recorded in the submission's history.
    ========================================================================== */
 (function (ExamApp) {
@@ -30,7 +31,6 @@
   }
 
   T.page("grades", function (ctx) {
-    var canRelease = ExamApp.teacherPolicy.can(ctx.profile, "grade.release");
     ctx.root.appendChild(T.pageHead("Grades & Results", "Review submissions, grade essays, finalize and release results."));
     var pick = T.field({ label: "Examination", type: "select", options: [["", "Loading…"]] });
     ctx.root.appendChild(h("div", { class: "t-toolbar" }, h("div", { class: "t-filter__wide" }, pick.wrap)));
@@ -72,14 +72,14 @@
       if (s.released) rel.appendChild(h("p", null, [h("strong", null, "Results released. "), "Students can see their scores and feedback."]));
       else {
         rel.appendChild(h("p", null, s.canRelease ? "All submissions are final. You can release the results." : "Release becomes available when every submission is finalized" + (s.missing ? " (missing submissions do not block it)" : "") + "."));
-        if (canRelease) rel.appendChild(T.btn("Release results", { primary: true, disabled: !s.canRelease, onClick: function () {
+        rel.appendChild(T.btn("Release results", { primary: true, disabled: !s.canRelease, onClick: function () {
           T.confirm({ title: "Release results for " + e.title + "?", confirmLabel: "Release",
-            message: s.submitted + " student(s) will see their score and feedback. Finalized grades stay locked." + (api.isMock() ? " Mock mode: the Student Portal mock is not updated." : "") })
+            message: s.submitted + " student(s) will see their score and feedback. Finalized grades stay locked." })
             .then(function (y) { if (y) api.releaseResults(ctx.token, e.id).then(function (r) { T.announce(r.released + " results released."); load(); }, function (err) { T.showError(ctx.alert, err); load(); }); });
         } }));
-        else rel.appendChild(h("p", { class: "text-muted" }, "Your account cannot release results; ask the department."));
       }
       box.appendChild(rel);
+      integrity(e);
 
       if (!d.submissions.length) return T.empty(box, "No students", "Nobody is enrolled in this class.");
       box.appendChild(T.table([
@@ -91,6 +91,36 @@
           return r.submissionId ? T.btn(r.status === "final" ? "View" : "Grade", { primary: r.status === "needs-grading", onClick: function () { grade(r.submissionId); }, aria: (r.status === "final" ? "View " : "Grade ") + r.fullName }) : "—";
         } },
       ], d.submissions, { label: "Submissions" }));
+    }
+
+    /* Secure examination warnings (exam-lockdown.js on the student's page):
+       left full screen, switched windows, screenshot keys… per student. */
+    var KIND = { "fullscreen-exit": "left full screen", "tab-hidden": "switched tab", "window-blur": "switched window/app",
+      "pointer-left": "mouse left the screen", "split-screen": "split/resized window", "second-display": "second display",
+      screenshot: "screenshot key", print: "printing", "page-left": "closed/reloaded the page" };
+    function integrity(e) {
+      var A = ExamApp.portalAcademicApi && ExamApp.portalAcademicApi.teacher;
+      if (!A || typeof A.listExamIntegrity !== "function" || !ctx.session.identitySession) return;
+      var wbox = h("div", null, h("p", { class: "text-muted" }, "Loading warnings…"));
+      box.appendChild(T.section("Secure examination warnings", wbox));
+      A.listExamIntegrity(e.id).then(function (rows) {
+        wbox.innerHTML = "";
+        if (!rows.length) { wbox.appendChild(h("p", { class: "text-muted" }, "No warnings: no student left the secure examination screen.")); return; }
+        wbox.appendChild(h("p", { class: "text-muted t-cell-note" }, "Each warning means the examination was locked on the student's screen until they returned. Review them before finalizing grades; a warning alone does not prove cheating (for example, a notification can take focus)."));
+        wbox.appendChild(T.table([
+          { label: "Student", render: function (r) { return h("div", null, [r.name, h("p", { class: "t-cell-note" }, r.studentId)]); } },
+          { label: "Warnings", num: true, render: function (r) { return String(r.warnings); } },
+          { label: "What happened", render: function (r) {
+            return Object.keys(r.kinds || {}).map(function (k) { return r.kinds[k] + "× " + (KIND[k] || k); }).join(", ");
+          } },
+          { label: "Last", render: function (r) { return r.lastAt ? ui.formatDate(r.lastAt) : "—"; } },
+        ], rows, { label: "Secure examination warnings" }));
+      }, function (err) {
+        wbox.innerHTML = "";
+        wbox.appendChild(h("p", { class: "text-muted" }, err && /PGRST202|Could not find the function|not found/i.test(err.message || "")
+          ? "Warnings are not available until the database update is installed."
+          : "Warnings could not be loaded: " + ui.errorMessage(err)));
+      });
     }
 
     function grade(id) {

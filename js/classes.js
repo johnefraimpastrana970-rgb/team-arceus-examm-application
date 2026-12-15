@@ -16,6 +16,7 @@
   var token = null;
   var list = null;
   var filter = "all";
+  var liveAcademic = false;
 
   function joinButton(label) {
     var b = el("button", "btn btn--primary btn--sm cr-empty-action", label || "Join a class");
@@ -46,6 +47,7 @@
     search.disabled = false;
     var q = search.value.trim().toLowerCase();
     var hits = list.filter(function (c) {
+      if (liveAcademic) return !q || [c.title, c.subjectCode, c.section, c.instructorName].join(" ").toLowerCase().indexOf(q) !== -1;
       if (filter === "open" && !c.openExamCount) return false;
       if (filter === "none" && c.openExamCount) return false;
       return !q || [c.title, c.subjectCode, c.section, c.instructorName, c.code].join(" ").toLowerCase().indexOf(q) !== -1;
@@ -72,7 +74,7 @@
   }
 
   function load() {
-    ui.renderState(box, { tone: "busy", title: "Loading classes", text: "One moment…" });
+    CUI.skeleton(box, { kind: "cards", label: "Loading classes…" });
     C.listClasses(token, { archived: false }).then(function (l) { list = l; render(); }).catch(function (err) {
       ui.renderState(box, { tone: "error", title: "Unable to load classes", text: ui.errorMessage(err) });
       var b = el("button", "btn btn--ghost btn--sm cr-retry", "Try again");
@@ -87,15 +89,22 @@
   document.querySelectorAll("[data-filter]").forEach(function (b) { b.addEventListener("click", function () { setFilter(b.dataset.filter); }); });
   document.querySelector("[data-join]").addEventListener("click", function (e) { openJoin(e.currentTarget); });
 
-  function begin(t) {
+  function begin(t, session) {
     token = t;
+    liveAcademic = !!(session && session.identitySession);
+    var filterGroup = document.querySelector(".cr-filter");
+    if (filterGroup) filterGroup.hidden = liveAcademic;
+    if (liveAcademic) {
+      var intro = document.querySelector(".cr-view-head p");
+      if (intro) intro.textContent = "Your enrolled classes from Supabase. Class streams, exams and coursework are not part of this live slice yet.";
+    }
     var flash = CUI.takeFlash();
     if (flash) ui.showAlert(alertEl, { tone: flash.tone || "info", title: flash.title, message: flash.message, focus: false });
     load();
   }
 
-  ExamApp.shell.init("classes").then(function (ctx) { begin(ctx.session.token); }).catch(function (err) {
+  ExamApp.shell.init("classes").then(function (ctx) { begin(ctx.session.token, ctx.session); }).catch(function (err) {
     ui.showAlert(alertEl, { title: "Unable to load your profile", message: ui.errorMessage(err), focus: false });
-    var s = ExamApp.auth.getSession(); if (s) begin(s.token);
+    var s = ExamApp.auth.getSession(); if (s) begin(s.token, s);
   });
 })(window.ExamApp);

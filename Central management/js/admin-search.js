@@ -5,13 +5,12 @@
      Pages     the Central Management modules that exist
      Students  LIVE — admin_list_students (Supabase, Super Admin only)
      Teachers  LIVE — admin_list_teachers (Supabase, Super Admin only)
-     Demo      ExamApp.adminOpsApi.searchDemo — always labelled DEMO DATA
    Opening a student/teacher goes through the existing (audited) detail view.
    ========================================================================== */
 (function (ExamApp) {
   "use strict";
 
-  var T = ExamApp.teacherUI, h = T.h, U = ExamApp.adminUI, ui = ExamApp.ui;
+  var T = ExamApp.teacherUI, h = T.h, ui = ExamApp.ui;
   var R = ExamApp.adminConfig.routes;
   var MIN_CHARS = 2, DEBOUNCE_MS = 250, LIMIT = 5;
 
@@ -21,7 +20,7 @@
     opts = opts || {};
     var list = h("ul", { class: "a-search__list" });
     var status = h("p", { class: "a-search__status text-muted" }, "Searching…");
-    var head = h("h3", { class: "a-search__group-title" }, [label, opts.live ? h("span", { class: "a-search__tag" }, "Live") : null, opts.demo ? U.demoBadge() : null]);
+    var head = h("h3", { class: "a-search__group-title" }, [label, opts.live ? h("span", { class: "a-search__tag" }, "Live") : null]);
     var box = h("section", { class: "a-search__group" }, [head, status, list]);
     return {
       el: box,
@@ -80,15 +79,6 @@
         }).concat(res.total > LIMIT ? [{ title: "See all " + res.total + " matching teachers", href: R.teachers + "?q=" + enc(q) }] : []));
       }, function (err) { if (my === seq) gTeachers.fail(err); });
 
-      var ops = ExamApp.adminOpsApi;
-      if (ops) ops.searchDemo(token, q).then(function (res) {
-        if (my !== seq) return;
-        res.groups.forEach(function (gr) {
-          var g = group(gr.label, { demo: true });
-          g.show(gr.items);
-          results.appendChild(g.el);
-        });
-      }, function () { /* demo search is optional */ });
     }
 
     input.addEventListener("input", function () {

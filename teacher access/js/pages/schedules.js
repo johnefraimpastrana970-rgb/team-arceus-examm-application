@@ -31,14 +31,19 @@
 
     function reload() {
       return T.loadRegion(box, "Loading schedules", function () {
-        return Promise.all([api.listSchedules(ctx.token), api.listClasses(ctx.token)]).then(function (r) { data = r[0]; classes = r[1]; draw(); });
+        return Promise.all([api.listSchedules(ctx.token), api.listClasses(ctx.token)]).then(function (r) {
+          data = r[0];
+          // Live classes: only provisioned, active ones can be scheduled.
+          classes = r[1].filter(function (c) { return c.classStatus === undefined || (c.classId && c.classStatus === "active" && c.assignmentStatus === "active"); });
+          draw();
+        });
       });
     }
 
     function draw() {
       box.innerHTML = "";
       var rows = data.filter(function (s) { return showCancelled || s.status === "active"; });
-      if (!rows.length) return T.empty(box, "No schedules", "Add meeting times for your classes.");
+      if (!rows.length) return T.empty(box, "No schedules", "Add meeting times for your classes, or upload your load out in the Upload Center.");
       if (view === "list") {
         box.appendChild(T.table([
           { label: "Class", render: function (s) { return h("a", { href: T.links.cls(s.classId) }, s.classLabel); } },

@@ -154,7 +154,7 @@
   }
 
   function load() {
-    ["chart", "history", "pending"].forEach(function (n) { ui.renderState(region(n), { tone: "busy", title: "Loading", text: "One moment…" }); });
+    ["chart", "history", "pending"].forEach(function (n) { CUI.skeleton(region(n), { label: "Loading results…", count: 2 }); });
     C.listResults(token).then(function (r) {
       released = r.released;
       setStat("released", released.length);

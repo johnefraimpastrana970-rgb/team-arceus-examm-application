@@ -43,14 +43,21 @@
 
   function clear() { try { sessionStorage.removeItem(acfg.sessionKey); } catch (e) { /* nothing to clear */ } }
 
-  function signOut() {
+  /* signOut() = chosen logout; signOut(err) = the server ended the session
+     → access-denied message via the route guard (js/security/route-guard.js). */
+  function signOut(err) {
     clear();
+    if (err && ExamApp.guard && ExamApp.guard.endSession("admin", err)) return;
     window.location.replace(acfg.routes.signIn);
   }
 
   function requireSession() {
     var s = getSession();
-    if (!s) { window.location.replace(acfg.routes.signIn); return null; }
+    if (!s) {
+      if (ExamApp.guard) ExamApp.guard.missingSession("admin");
+      else window.location.replace(acfg.routes.signIn);
+      return null;
+    }
     return s;
   }
 

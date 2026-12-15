@@ -22,11 +22,18 @@
   var alertEl = document.getElementById("signin-alert");
   var verifyAlert = document.getElementById("verify-alert");
   var otpArea = document.getElementById("otp-area");
+
+  // Unified gateway (index.html) hand-off: pre-fills the field only.
+  if (ExamApp.gatewayHandoff) input.value = ExamApp.gatewayHandoff.take("teacher") || input.value;
   var attempted = false;
   var otp = null;
 
+  function normalizeEmployeeId(value) {
+    return String(value || "").replace(/\s/g, "").toUpperCase();
+  }
+
   function check(v) {
-    var id = String(v || "").trim().toUpperCase();
+    var id = normalizeEmployeeId(v);
     if (!id) return "Enter your Employee ID.";
     if (!tcfg.employeeIdPattern.test(id)) return tcfg.employeeIdFormatMessage;
     return "";
@@ -52,7 +59,7 @@
     var errors = ui.validateFields(fields);
     if (errors.length) { ui.showAlert(alertEl, { title: "Check the form", items: errors }); return; }
     ui.setBusy(submit, true, "Sending code");
-    api.startSignIn(input.value).then(function (res) {
+    api.startSignIn(normalizeEmployeeId(input.value)).then(function (res) {
       ui.setBusy(submit, false);
       document.getElementById("identity-id").textContent = res.employeeId;
       ui.showStep(root, "verify");
@@ -69,7 +76,8 @@
             return;
           }
           ui.showStep(root, "finishing");
-          window.location.replace(tcfg.routes.dashboard);
+          // Back to the page that asked for sign-in, if it is safe (route guard).
+          window.location.replace(ExamApp.guard ? ExamApp.guard.takeReturn("teacher") : tcfg.routes.dashboard);
         },
       });
     }).catch(function (err) {

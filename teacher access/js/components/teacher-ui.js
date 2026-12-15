@@ -85,7 +85,7 @@
   function loadRegion(box, title, fn) {
     ui.renderState(box, { tone: "busy", title: title, text: "One moment…" });
     return fn(box).catch(function (err) {
-      if (err && (err.code === "SESSION_INVALID" || err.code === "ACCOUNT_INACTIVE")) { ExamApp.teacherAuth.signOut(); return; }
+      if (ExamApp.teacherAuth.isAuthError(err)) { ExamApp.teacherAuth.signOut(err); return; }
       var tone = err && err.code === "NOT_FOUND" ? "warning" : "error";
       ui.renderState(box, { tone: tone, title: tone === "warning" ? "Not available" : "Unable to load", text: ui.errorMessage(err) });
       var b = el("button", "btn btn--ghost btn--sm cr-retry", "Try again");
@@ -286,7 +286,14 @@
 
   /* ---- errors + status -------------------------------------------------------- */
   function handleAuth(err) {
-    if (err && (err.code === "SESSION_INVALID" || err.code === "ACCOUNT_INACTIVE")) { ExamApp.teacherAuth.signOut(); return true; }
+    if (ExamApp.adminShell && ExamApp.adminShell.isAuthError(err)) {
+      ExamApp.adminAuth.signOut(err);
+      return true;
+    }
+    if (ExamApp.teacherAuth && ExamApp.teacherAuth.isAuthError(err)) {
+      ExamApp.teacherAuth.signOut(err);
+      return true;
+    }
     return false;
   }
 
@@ -338,12 +345,6 @@
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
   }
   function fromLocalInput(v) { if (!v) return ""; var d = new Date(v); return isNaN(d) ? "" : d.toISOString(); }
-
-  /* Notice that a mock-mode action does not reach the Student Portal store. */
-  function mockNote(text) {
-    if (!ExamApp.teacherApi.isMock()) return null;
-    return h("p", { class: "notice notice--mock t-mock-note" }, [h("strong", null, "Mock mode: "), text]);
-  }
 
   /* ---- cross-module links (one place, so every page routes the same way) ---- */
   var R = ExamApp.teacherConfig.routes;
@@ -409,7 +410,7 @@
     h: h, append: append, btn: btn, field: field, dialog: dialog, confirm: confirmDialog,
     table: table, pager: pager, chips: chips, kv: kv, timeline: timeline, pageHead: pageHead, section: section,
     handleAuth: handleAuth, showError: showError, announce: announce, param: param, setParam: setParam,
-    bytes: bytes, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, mockNote: mockNote, page: page,
+    bytes: bytes, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, page: page,
     links: links, notificationTitle: notificationTitle,
   });
 })(window.ExamApp);

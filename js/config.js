@@ -5,9 +5,9 @@
   "use strict";
 
   ExamApp.config = Object.freeze({
-    /* "mock"  → js/services/mock-api.js (browser-only simulation, NOT secure)
-       "live"  → a real adapter must be registered in js/services/api.js     */
-    mode: "mock",
+    /* Student and Teacher portals always use live adapters. Unmigrated
+       operations fail closed instead of falling back to browser data. */
+    mode: "live",
 
     /* Layout: pages, css/ and img/ live in "student access/"; js/ is one
        level up (pages load it as ../js/). Images referenced from JavaScript
@@ -66,8 +66,8 @@
     }),
 
     /* Client telemetry — loaded on the exam-taking page only (no tokens,
-       codes, names or student IDs are ever recorded). endpoint: null = keep in memory only (shown in the dev
-       panel); set to an approved URL to send batches with sendBeacon. */
+       codes, names or student IDs are ever recorded). endpoint: null = keep
+       in memory only; set to an approved URL to send batches with sendBeacon. */
     telemetry: Object.freeze({ endpoint: null, bufferSize: 200 }),
 
     /* Biometric Vault policy. The live backend is the authority for every
@@ -108,10 +108,6 @@
            ["email-otp", "passkey", "face"]    three factors              */
       loginSequence: Object.freeze(["email-otp"]),
 
-      /* MOCK ONLY: lets developers skip a biometric step that cannot be
-         verified without a server. Sessions created this way are flagged
-         "unverified". Ignored when mode !== "mock". Set false to disable. */
-      allowMockBiometricBypass: false,
     }),
 
     otp: Object.freeze({

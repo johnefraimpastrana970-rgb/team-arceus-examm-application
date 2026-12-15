@@ -15,7 +15,6 @@
     var all = [], classes = [];
     ctx.root.appendChild(T.pageHead("Announcements", "Examination notices for your classes.", [T.btn("New announcement", { primary: true, onClick: function () { compose(null); } })]));
     ctx.root.appendChild(T.chips(FILTERS, filter, function (v) { filter = v; T.setParam("status", v); draw(); }, "Status"));
-    ctx.root.appendChild(T.mockNote("announcements are stored in the Teacher Portal mock only; students in the Student Portal mock do not receive them."));
     var box = h("div");
     ctx.root.appendChild(box);
 
@@ -30,6 +29,31 @@
       if (a.status === "scheduled") return "Publishes " + ui.formatDate(a.publishAt);
       if (a.status === "archived") return "Archived";
       return "Published " + T.relative(a.publishAt);
+    }
+
+    // Saves one stored file to the teacher's computer.
+    function download(f, btn) {
+      btn.disabled = true;
+      api.getAnnouncementFile(ctx.token, f).then(function (out) {
+        var url = URL.createObjectURL(out.blob);
+        var link = h("a", { href: url, download: out.name, hidden: true });
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      }, function (err) { T.showError(ctx.alert, err, { title: "Could not open the file" }); })
+        .then(function () { btn.disabled = false; });
+    }
+
+    function filesLine(a) {
+      if (!a.attachments.length) return null;
+      return h("p", { class: "text-muted t-ann__files" }, ["Attachments: "].concat(a.attachments.map(function (f, i) {
+        var label = f.name + " (" + T.bytes(f.size) + ")";
+        var part = f.path
+          ? h("button", { type: "button", class: "link-btn", "aria-label": "Download " + f.name, onclick: function (e) { download(f, e.currentTarget); } }, label)
+          : h("span", null, label);
+        return i ? [", ", part] : part;
+      }).reduce(function (all, x) { return all.concat(x); }, [])));
     }
 
     function draw() {
@@ -52,7 +76,7 @@
           h("div", { class: "t-ann__top" }, [h("p", { class: "cr-eyebrow" }, [a.pinned ? "Pinned · " : "", h("a", { href: T.links.cls(a.classId), class: "t-plain-link" }, a.classLabel)]), T.statusChip(a.status)]),
           h("h2", { class: "t-ann__title" }, a.title),
           h("p", { class: "t-ann__body" }, a.body),
-          a.attachments.length ? h("p", { class: "text-muted t-ann__files" }, "Attachments: " + a.attachments.map(function (f) { return f.name + " (" + T.bytes(f.size) + ")"; }).join(", ")) : null,
+          filesLine(a),
           h("p", { class: "text-muted t-ann__meta" }, when(a) + (a.status === "published" ? " · read by " + a.reads + " of " + a.recipients : "")),
           actions.length ? h("div", { class: "t-row-actions" }, actions) : null,
         ]);
@@ -79,9 +103,12 @@
         value: a ? (a.status === "scheduled" ? "schedule" : a.status === "draft" ? "draft" : "now") : "now" });
       var at = T.field({ label: "Publish at", type: "datetime-local", value: a && a.publishAt ? T.toLocalInput(a.publishAt) : "" });
       var pin = T.field({ label: "Pin to the top of the class stream", type: "checkbox", value: a && a.pinned });
-      var files = h("input", { type: "file", multiple: true, id: "ann-files" });
+      var files = h("input", { type: "file", multiple: true, id: "ann-files", "aria-describedby": "ann-files-hint",
+        accept: ".pdf,.png,.jpg,.jpeg,.docx,.pptx,.xlsx" });
       var keep = a ? a.attachments.slice() : [];
-      var fileNote = h("p", { class: "field__hint" }, keep.length ? "Current: " + keep.map(function (f) { return f.name; }).join(", ") : "Up to 5 files, 20 MB each. In mock mode only the file names and sizes are kept.");
+      var fileNote = h("p", { class: "field__hint", id: "ann-files-hint" },
+        "Up to 5 files, 10 MB each: PDF, PNG, JPEG, Word, PowerPoint or Excel. Students in the class can download them." +
+        (keep.length ? " Current: " + keep.map(function (f) { return f.name; }).join(", ") + ". Choosing new files replaces these." : ""));
       function syncMode() { at.wrap.hidden = mode.input.value !== "schedule"; }
       mode.input.addEventListener("change", syncMode); syncMode();
       if (published) { mode.wrap.hidden = true; at.wrap.hidden = true; }
@@ -93,15 +120,28 @@
         actions: [{ label: "Cancel" }, { label: a ? "Save" : "Post", primary: true, onClick: function () {
           [title.input, body.input, at.input].forEach(function (i) { ui.setFieldError(i, ""); });
           var picked = classInputs.filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
-          var att = files.files.length ? Array.prototype.map.call(files.files, function (f) { return { name: f.name, size: f.size }; }) : keep;
+          var chosen = files.files.length > 0;
+          if (chosen && files.files.length > 5) {
+            ui.setFieldError(files, "Choose at most 5 files.");
+            return Promise.reject(new ExamApp.ApiError("LIMIT", "An announcement can have up to 5 files."));
+          }
+          var att = chosen ? Array.prototype.map.call(files.files, function (f) { return { name: f.name, size: f.size, file: f }; }) : keep;
           var input = { id: a ? a.id : undefined, classIds: picked, title: title.input.value, body: body.input.value,
             publish: published ? "now" : mode.input.value, publishAt: T.fromLocalInput(at.input.value), pinned: pin.input.checked,
-            attachments: att, baseVersion: a ? a.version : undefined, idempotencyKey: key };
+            attachments: att, replaceFileIds: chosen ? keep.map(function (f) { return f.id; }).filter(Boolean) : [],
+            baseVersion: a ? a.version : undefined, idempotencyKey: key };
+          ui.setFieldError(files, "");
           return api.saveAnnouncement(ctx.token, input).then(function (res) {
             T.announce(res.length > 1 ? "Posted to " + res.length + " classes." : "Saved.");
             reload();
           }, function (err) {
             key = api.idempotencyKey("ann");
+            if (err.code === "ATTACHMENT_FAILED") {
+              // The announcement exists (as a draft, or unchanged): close and show what happened.
+              reload();
+              T.showError(ctx.alert, err, { title: "File not attached" });
+              return;
+            }
             if (err.details && err.details.issues) err.details.issues.forEach(function (i) {
               var inp = { title: title.input, body: body.input, publishAt: at.input }[i.field];
               if (inp) ui.setFieldError(inp, i.message);

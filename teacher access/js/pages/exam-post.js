@@ -18,7 +18,7 @@
   var TYPES = tcfg.exams.types.filter(function (t) { return tcfg.exams.approvalTypes.indexOf(t) === -1; });
   var MODES = [["text", "Written answer"], ["file", "File upload"], ["both", "Written answer and file"]];
   var ACCEPT = Object.keys(U.accept);
-  var LIMIT = api.isMock() ? U.mockMaxBytes : U.maxBytes;
+  var LIMIT = U.maxBytes;
   var EXT_ACCEPT = ACCEPT.map(function (k) { return U.accept[k].ext.map(function (e) { return "." + e; }).join(","); }).join(",");
 
   /* ---- small helpers ------------------------------------------------------------- */
@@ -37,7 +37,7 @@
     var rule = U.accept[file.type];
     if (!rule || rule.ext.indexOf(ext) === -1) return "This file type is not allowed. Allowed: " + ACCEPT.map(function (k) { return U.accept[k].label; }).join(", ") + ".";
     if (!file.size) return "The file is empty.";
-    if (file.size > LIMIT) return "Files must be " + T.bytes(LIMIT) + " or smaller" + (api.isMock() ? " in mock mode (the live limit is " + T.bytes(U.maxBytes) + ")." : ".");
+    if (file.size > LIMIT) return "Files must be " + T.bytes(LIMIT) + " or smaller.";
     return null;
   }
 
@@ -91,7 +91,79 @@
 
   /* ---- page --------------------------------------------------------------------- */
 
+  /* ---- live (Supabase) page: post an examination you created ---------------------- */
+
+  function livePage(ctx) {
+    var X = ExamApp.teacherTransfer;
+    var R = tcfg.routes;
+    ctx.root.appendChild(T.pageHead("Post an Exam",
+      "Post an examination you created to its class. Every type — quiz, practice test, prelim, midterm, final or special — goes live right away; no approval is needed.", [
+        h("a", { class: "btn btn--primary btn--sm", href: R.exams + "?new=1" }, "New examination"),
+        T.btn("Import examination", { onClick: function () {
+          X.importExam(ctx, { onDone: function (exam) { window.location.href = R.examEditor + "?id=" + encodeURIComponent(exam.id); } });
+        } }),
+      ]));
+    var readyBox = h("div"), postedBox = h("div");
+    ctx.root.appendChild(T.section("Ready to post", readyBox));
+    ctx.root.appendChild(T.section("Posted exams", postedBox));
+
+    function items(e) { return e.questionCount + " items · " + e.totalPoints + " pts"; }
+    function classCell(e) { return h("a", { href: T.links.cls(e.classId) }, e.subjectCode + " · " + e.section); }
+    function exportBtn(e) {
+      return T.btn("Export", { onClick: function () { X.exportExam(ctx, e.id).catch(function (err) { T.showError(ctx.alert, err); }); }, aria: "Export " + e.title });
+    }
+
+    function reload() {
+      T.loadRegion(readyBox, "Loading examinations", function () {
+        return api.listExams(ctx.token).then(function (all) {
+          draw(readyBox, all.filter(function (e) { return !!X.postStep(e); }), "Nothing to post",
+            "Create an examination (or import one), then post it from here.", [
+              { label: "Opens", render: function (e) { return e.availableAt ? T.dayTime(e.availableAt) : "Not set"; } },
+              { label: "Status", render: function (e) { return h("div", null, [T.statusChip(e.status),
+                e.reviewNote && e.status === "returned" ? h("p", { class: "t-cell-note t-cell-note--warn" }, "Returned: " + e.reviewNote) : null]); } },
+              { label: "Actions", render: function (e) {
+                var step = X.postStep(e);
+                var editable = e.status === "draft" || e.status === "returned";
+                return h("div", { class: "t-row-actions" }, [
+                  T.btn(step.label, { primary: true, onClick: function () {
+                    X.postExam(ctx, e).then(function (res) { if (res) reload(); }, function (err) {
+                      T.showError(ctx.alert, err, { title: "Not posted" });
+                      if (err && (err.code === "VERSION_CONFLICT" || err.code === "APPROVAL_REQUIRED")) reload();
+                    });
+                  } }),
+                  editable ? h("a", { class: "btn btn--ghost btn--sm", href: R.examEditor + "?id=" + encodeURIComponent(e.id) }, "Edit") : null,
+                  h("a", { class: "btn btn--ghost btn--sm", href: R.examPreview + "?id=" + encodeURIComponent(e.id) }, "Preview"),
+                  exportBtn(e),
+                ]);
+              } },
+            ]);
+          draw(postedBox, all.filter(function (e) { return e.status === "published"; }), "Nothing posted yet",
+            "Posted examinations appear here with their submissions.", [
+              { label: "Window", render: function (e) { return (e.availableAt ? T.dayTime(e.availableAt) : "?") + " → " + (e.deadline ? T.dayTime(e.deadline) : "?"); } },
+              { label: "Submitted", num: true, render: function (e) { return String(e.submissionCount || 0); } },
+              { label: "Actions", render: function (e) { return h("div", { class: "t-row-actions" }, [
+                h("a", { class: "btn btn--primary btn--sm", href: R.grades + "?exam=" + encodeURIComponent(e.id) }, "Grades"),
+                h("a", { class: "btn btn--ghost btn--sm", href: R.examPreview + "?id=" + encodeURIComponent(e.id) }, "Preview"),
+                exportBtn(e)]); } },
+            ]);
+        });
+      });
+    }
+
+    function draw(box, rows, emptyTitle, emptyText, extra) {
+      box.innerHTML = "";
+      if (!rows.length) return T.empty(box, emptyTitle, emptyText);
+      box.appendChild(T.table([
+        { label: "Examination", render: function (e) { return h("div", null, [e.title, h("p", { class: "t-cell-note" }, e.type + " · " + items(e))]); } },
+        { label: "Class", render: classCell },
+      ].concat(extra), rows, { label: emptyTitle }));
+    }
+
+    reload();
+  }
+
   T.page("examPosts", function (ctx) {
+    if (ctx.session && ctx.session.identitySession && ExamApp.teacherTransfer) return livePage(ctx);
     var postId = T.param("id");
     var can = ExamApp.teacherPolicy.can(ctx.profile, "upload.manage") && ExamApp.teacherPolicy.can(ctx.profile, "exam.code");
     if (postId) return detail(ctx, postId, can);
@@ -118,7 +190,7 @@
     var cls = T.field({ label: "Class", type: "select", options: [["", "Loading…"]], required: true });
     var title = T.field({ label: "Title", maxlength: 150, required: true, placeholder: "e.g. Quiz 3 — Laplace transforms" });
     var type = T.field({ label: "Type", type: "select", options: TYPES.map(function (x) { return [x, x]; }),
-      hint: "Prelim, Midterm, Final and Special examinations are created in the Examination Center (they need department approval)." });
+      hint: "Examinations with questions are created in the Examination Center." });
     var instr = T.field({ label: "Instructions for students", type: "textarea", rows: 3, maxlength: 4000, placeholder: "Answer all items. Show your solutions…" });
     var opens = T.field({ label: "Opens", type: "datetime-local", value: T.toLocalInput(new Date(t0).toISOString()), required: true });
     var closes = T.field({ label: "Closes", type: "datetime-local", value: T.toLocalInput(new Date(t0 + 24 * 3600000).toISOString()), required: true });
@@ -141,9 +213,8 @@
       instr.wrap,
       h("div", { class: "t-form-grid" }, [opens.wrap, closes.wrap, dur.wrap, score.wrap]),
       h("div", { class: "field" }, [h("label", { class: "field__label", for: "post-file" }, "Exam file (questionnaire)"), fileInput,
-        h("p", { class: "field__hint", id: "post-file-hint" }, "PDF, PNG, JPEG or Word (.docx) · up to " + T.bytes(LIMIT) + (api.isMock() ? " in mock mode" : "") + "."), fileErr]),
+        h("p", { class: "field__hint", id: "post-file-hint" }, "PDF, PNG, JPEG or Word (.docx) · up to " + T.bytes(LIMIT) + "."), fileErr]),
       h("div", { class: "t-row-actions" }, postBtn),
-      T.mockNote("the post and its file are kept in this browser's shared mock store, which the Student Portal mock reads. The code is stored in plain text here only; the live server keeps a hash."),
     ]);
 
     api.listClasses(ctx.token, { archived: false }).then(function (list) {

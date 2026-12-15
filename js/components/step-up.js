@@ -78,7 +78,7 @@
           });
         }).catch(function (err) {
           ui.setBusy(sendBtn, false);
-          if (err && err.code === "SESSION_INVALID") { finish(false, err); return; }
+          if (ExamApp.auth.isAuthError(err)) { finish(false, err); return; }
           ui.showAlert(alertEl, { title: "Unable to send code", message: ui.errorMessage(err) });
         });
       });

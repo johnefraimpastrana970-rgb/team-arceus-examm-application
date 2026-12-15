@@ -10,7 +10,7 @@
      onRestart()              // optional: shows a "Start over" button when stuck
    }) -> { destroy() }
 
-   Expiry, cooldown and attempt limits are ENFORCED BY THE SERVER (mock API);
+   Expiry, cooldown and attempt limits are enforced by the server;
    this component only mirrors them for feedback.
    ========================================================================== */
 (function (ExamApp) {
@@ -153,7 +153,7 @@
     function submit() {
       if (state === "verifying" || state === "verified" || state === "locked" || state === "expired") return;
       var value = code();
-      var err = ExamApp.validate.otp(value);
+      var err = ExamApp.validate.otp(value, ch.length);
       if (err) {
         setStatus("invalid", err);
         var firstEmpty = inputs.filter(function (x) { return !x.value; })[0] || inputs[0];

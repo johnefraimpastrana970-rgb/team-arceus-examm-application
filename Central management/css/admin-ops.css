@@ -136,12 +136,12 @@
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .a-sev::before { content: ""; width: 7px; height: 7px; background: currentColor; flex: none; }
-.a-sev--critical { color: #ff5a4f; }
+.a-sev--critical { color: var(--color-danger); }
 .a-sev--critical::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 8px; height: 8px; }
 .a-sev--high { color: var(--color-orange); }
 .a-sev--high::before { transform: rotate(45deg); }
 .a-sev--medium { color: var(--color-gold-bright); }
-.a-sev--low { color: #8fb3d9; }
+.a-sev--low { color: var(--color-info); }
 .a-sev--low::before { border-radius: 50%; }
 .a-sev--info { color: var(--color-text-muted); }
 .a-sev--info::before { background: none; box-shadow: inset 0 0 0 1.5px currentColor; border-radius: 50%; }

@@ -36,6 +36,7 @@
     monitoring:       '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
     incidents:        '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
     backups:          '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+    health:           '<path d="M3 12h4l2-6 4 12 2-6h6"/><path d="M4 4h16v16H4z"/>',
     security:         '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     requests:         '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     settings:         '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
@@ -49,33 +50,32 @@
      Admin Profile and Notifications live in the header only (no duplicates). */
   var NAV = [
     { group: "Overview", items: [{ key: "dashboard", label: "Command Center" }] },
-    { group: "User Administration", items: [
+    { group: "Institution", items: [
       { key: "masterlist", label: "Student Masterlist" },
       { key: "teachers", label: "Teacher Masterlist" },
       { key: "imports", label: "Masterlist Imports" },
-      { key: "admins", label: "Administrators", soon: "Phase 2" },
+      { key: "admins", label: "Administrative Roles", soon: "Phase 3" },
     ] },
-    { group: "Academics", items: [
-      { key: "academic", label: "Academic Management", soon: "Phase 2" },
-      { key: "classes", label: "Class Management", soon: "Phase 2" },
+    { group: "Academic Oversight", items: [
+      { key: "academic", label: "Academic Oversight" },
+      { key: "classes", label: "Class Management", soon: "Phase 4" },
       { key: "classMasterlists", label: "Class Masterlists" },
     ] },
-    { group: "Examinations", items: [
-      { key: "exams", label: "Examination Control", soon: "Phase 3" },
-      { key: "monitoring", label: "Live Monitoring", soon: "Phase 3" },
+    { group: "Examination Oversight", items: [
+      { key: "exams", label: "Examination Control", soon: "Phase 5" },
+      { key: "monitoring", label: "Live Monitoring", soon: "Phase 5" },
     ] },
-    { group: "Operations", items: [
-      { key: "incidents", label: "Error & Incident Center", soon: "Phase 4" },
-      { key: "backups", label: "Backup & Recovery", soon: "Phase 7" },
-    ] },
-    { group: "Security", items: [
-      { key: "security", label: "Security Center", soon: "Phase 5" },
+    { group: "Security & Operations", items: [
+      { key: "security", label: "Security Center", soon: "Phase 7" },
       { key: "activity", label: "Audit & Activity Log" },
+      { key: "incidents", label: "Error & Incident Center", soon: "Phase 7" },
+      { key: "health", label: "System Health", soon: "Phase 8" },
+      { key: "backups", label: "Backup & Recovery", soon: "Phase 8" },
     ] },
     { group: "Administration", items: [
-      { key: "requests", label: "Appeals & Requests", soon: "Phase 6" },
-      { key: "settings", label: "System Configuration", soon: "Phase 6" },
-      { key: "reports", label: "Reports & Analytics", soon: "Phase 6" },
+      { key: "requests", label: "Teacher Appeals" },
+      { key: "settings", label: "System Configuration", soon: "Phase 8" },
+      { key: "reports", label: "Reports & Analytics", soon: "Phase 8" },
     ] },
   ];
 
@@ -91,6 +91,8 @@
     { label: "Import student masterlist", href: function () { return routes.imports + "?kind=student"; } },
     { label: "Add a teacher", href: function () { return routes.teachers + "?action=add"; } },
     { label: "Import teacher masterlist", href: function () { return routes.imports + "?kind=teacher"; } },
+    { label: "Manage academic assignments", href: function () { return routes.academic; } },
+    { label: "Review teacher appeals", href: function () { return routes.requests + "?status=open"; } },
     { label: "View audit & activity log", href: function () { return routes.activity; } },
   ];
 
@@ -105,7 +107,7 @@
         '<button class="app-header__nav-toggle" type="button" aria-controls="side-nav" aria-expanded="false" data-nav-toggle>' +
           icon("burger", "app-header__nav-icon") + '<span class="visually-hidden">Open navigation</span></button>' +
         '<a class="app-header__brand" href="' + routes.dashboard + '"' + (page === "dashboard" ? ' aria-current="page"' : "") + ">" +
-          '<div class="crest crest--sm"><img class="crest__img" src="' + acfg.imageBase + 'crest-placeholder.svg" alt="" width="40" height="40"></div>' +
+          '<div class="crest crest--sm"><img class="crest__img" src="' + acfg.imageBase + 'engineering-logo.png" alt="" width="40" height="40"></div>' +
           '<div class="app-header__titles">' +
             '<span class="app-header__eyebrow">ICCT Engineering · Central Management</span>' +
             '<span class="app-header__title">Super Admin</span>' +
@@ -196,7 +198,7 @@
         if (next.input.value !== again.input.value) return Promise.reject(new ExamApp.ApiError("VALIDATION", "The new passwords do not match."));
         return api.changePassword(s.token, cur.input.value, next.input.value).then(function () {
           T.announce("Password changed. Other signed-in sessions of this account were signed out.");
-        }, function (err) { if (isAuthError(err)) { ExamApp.adminAuth.signOut(); return NEVER; } throw err; });
+        }, function (err) { if (isAuthError(err)) { ExamApp.adminAuth.signOut(err); return NEVER; } throw err; });
       } }] });
   }
 
@@ -280,25 +282,24 @@
     return { close: close };
   }
 
-  /* ---- notifications (DEMO until a notification backend exists) ----------- */
+  /* ---- notifications (hidden until a live notifications adapter exists) --- */
   function wireNotifications(root, token) {
     var menu = root.querySelector('[data-dropdown="notifications"]');
     var ops = ExamApp.adminOpsApi, U = ExamApp.adminUI;
     if (!menu) return;
-    if (!ops || !U) { menu.hidden = true; return; }
+    if (!ops || !U || ops.mode() !== "live") { menu.hidden = true; return; }
     var countEl = menu.querySelector("[data-notif-count]");
     function setCount(n) { countEl.hidden = !n; countEl.textContent = n > 9 ? "9+" : String(n); menu.querySelector("button").setAttribute("aria-label", "Notifications" + (n ? ", " + n + " unread" : "")); }
     function refreshCount() { ops.listNotifications(token).then(function (r) { setCount(r.unread); }, function () { setCount(0); }); }
 
     function render(panel) {
       panel.innerHTML = "";
-      var head = h("div", { class: "a-notif__head" }, [h("strong", null, "Notifications"), U.demoBadge()]);
+      var head = h("div", { class: "a-notif__head" }, h("strong", null, "Notifications"));
       var list = h("ul", { class: "a-notif__list" });
       var markAll = T.btn("Mark all read", { onClick: function () {
         ops.markAllNotificationsRead(token).then(function () { render(panel); refreshCount(); });
       } });
       panel.appendChild(head);
-      panel.appendChild(h("p", { class: "a-notif__note" }, "Simulated alerts. Real alerts arrive once monitoring is connected."));
       panel.appendChild(list);
       list.appendChild(h("li", { class: "a-notif__empty text-muted" }, "Loading…"));
       ops.listNotifications(token).then(function (r) {
@@ -349,7 +350,7 @@
   function watchBackend(token) {
     setInterval(function () {
       if (document.visibilityState !== "visible") return;
-      checkBackend(token).catch(function (err) { if (isAuthError(err)) ExamApp.adminAuth.signOut(); });
+      checkBackend(token).catch(function (err) { if (isAuthError(err)) ExamApp.adminAuth.signOut(err); });
     }, STATUS_EVERY_MS);
   }
 
@@ -382,7 +383,7 @@
     return function (method) {
       var args = [token].concat(Array.prototype.slice.call(arguments, 1));
       return api[method].apply(api, args).catch(function (err) {
-        if (isAuthError(err)) { ExamApp.adminAuth.signOut(); return NEVER; }
+        if (isAuthError(err)) { ExamApp.adminAuth.signOut(err); return NEVER; }
         throw err;
       });
     };
@@ -404,13 +405,15 @@
     if (shell) renderSidebar(shell, page);
     renderReturnNav(page);
     return checkBackend(session.token).then(function (profile) {
+      // Server profile must be a Super Admin (route guard, deny by default).
+      if (ExamApp.guard && !ExamApp.guard.admit("admin", profile)) return NEVER;
       var n = document.querySelector("[data-who-name]");
       if (n) n.textContent = profile.fullName;
       watchBackend(session.token);
       document.documentElement.removeAttribute("data-auth-pending");
       return { session: session, profile: profile, token: session.token, call: caller(session.token) };
     }, function (err) {
-      if (isAuthError(err)) { ExamApp.adminAuth.signOut(); return NEVER; }
+      if (isAuthError(err)) { ExamApp.adminAuth.signOut(err); return NEVER; }
       document.documentElement.removeAttribute("data-auth-pending");
       throw err;
     });
@@ -420,7 +423,7 @@
   function loadRegion(box, title, fn) {
     ui.renderState(box, { tone: "busy", title: title, text: "One moment…" });
     return Promise.resolve().then(function () { return fn(box); }).catch(function (err) {
-      if (isAuthError(err)) { ExamApp.adminAuth.signOut(); return; }
+      if (isAuthError(err)) { ExamApp.adminAuth.signOut(err); return; }
       var tone = err && err.code === "NOT_FOUND" ? "warning" : "error";
       ui.renderState(box, { tone: tone, title: tone === "warning" ? "Not available" : "Unable to load", text: ui.errorMessage(err) });
       box.appendChild(T.btn("Try again", { cls: "cr-retry", onClick: function () { loadRegion(box, title, fn); } }));
@@ -434,7 +437,7 @@
       ctx.alert = alertEl; ctx.root = root;
       return fn(ctx);
     }).catch(function (err) {
-      if (isAuthError(err)) return ExamApp.adminAuth.signOut();
+      if (isAuthError(err)) return ExamApp.adminAuth.signOut(err);
       T.showError(alertEl, err, { title: "This page could not be loaded" });
     });
   }

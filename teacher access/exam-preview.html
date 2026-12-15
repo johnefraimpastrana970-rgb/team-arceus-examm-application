@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Examination Preview · Teacher Portal · ICCT Engineering Online Examination</title>
-  <link rel="icon" href="student%20access/img/crest-placeholder.svg" type="image/svg+xml">
+  <link rel="icon" href="student%20access/img/engineering-logo.png" type="image/png">
   <script src="../js/preferences.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +22,7 @@
   <link rel="stylesheet" href="student%20access/css/flows.css">
   <link rel="stylesheet" href="student%20access/css/app.css">
   <link rel="stylesheet" href="student%20access/css/classroom.css">
+  <link rel="stylesheet" href="student%20access/css/math-editor.css">
   <link rel="stylesheet" href="css/teacher.css">
 </head>
 <body>
@@ -42,31 +44,34 @@
   </div>
 
   <!-- Shared core -->
-  <script src="../js/config.js"></script>
+  <script src="../js/config.js?v=live-only-20261213"></script>
   <script src="../js/validation.js"></script>
   <script src="../js/services/api.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/services/portal-identity-auth.js"></script>
+  <script src="../js/services/portal-academic-api.js"></script>
+  <!-- Math: the student's solution editor, shown as students will see it -->
+  <script src="../js/vendor/mathlive/mathlive.min.js"></script>
+  <script src="../js/math/symbol-catalog.js"></script>
+  <script src="../js/math/topic-symbols.js"></script>
+  <script src="../js/math/math-answer.js"></script>
+  <script src="../js/math/math-check.js"></script>
+  <script src="../js/math/math-render.js"></script>
+  <script src="../js/math/math-editor.js"></script>
   <!-- Teacher Portal -->
   <script src="js/teacher-config.js"></script>
   <script src="js/permissions/policy.js"></script>
   <script src="js/components/teacher-ui.js"></script>
   <script src="js/services/teacher-api.js"></script>
-  <!-- MOCK ONLY: remove when a live adapter is registered -->
-  <script src="../js/classroom/classroom-demo-data.js"></script>
-  <script src="js/mock/teacher-mock-data.js"></script>
-  <script src="../js/mock/central-masterlist-data.js"></script>
-  <script src="../js/shared/central-masterlist-store.js"></script>
-  <script src="../js/shared/posted-exam-store.js"></script>
-  <script src="js/services/teacher-mock.js"></script>
-  <script src="js/services/teacher-mock-academic.js"></script>
-  <script src="js/services/teacher-mock-exams.js"></script>
-  <script src="js/services/teacher-mock-grading.js"></script>
-  <script src="js/services/teacher-mock-masterlist.js"></script>
-  <script src="js/services/teacher-mock-posts.js"></script>
-  <script src="js/services/teacher-mock-support.js"></script>
+  <script src="js/services/teacher-live-academic.js"></script>
+  <script src="js/services/teacher-live-exams.js"></script>
+  <script src="js/services/teacher-live-portal.js"></script>
+  <script src="../js/security/security-log.js"></script>
+  <script src="../js/security/access-policy.js"></script>
+  <script src="../js/security/route-guard.js"></script>
   <script src="js/teacher-auth.js"></script>
-  <script src="js/components/teacher-shell.js"></script>
+  <script src="js/components/teacher-shell.js?v=profile-viewer-20261213"></script>
   <script src="js/pages/exam-preview.js"></script>
-  <script src="js/mock/teacher-dev-panel.js"></script>
 </body>
 </html>

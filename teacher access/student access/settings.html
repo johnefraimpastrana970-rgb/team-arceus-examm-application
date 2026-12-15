@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Settings · ICCT Engineering Online Examination</title>
-  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <link rel="icon" href="img/engineering-logo.png" type="image/png">
   <script src="../../js/preferences.js"></script>
 
   <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
@@ -52,6 +53,24 @@
       <div class="page-grid">
         <section class="card cut-frame" aria-labelledby="set-display-title">
           <h2 class="card__title" id="set-display-title">Display</h2>
+          <fieldset class="setting setting--fieldset">
+            <legend class="setting__text">
+              <span class="setting__label">Theme</span>
+              <span class="setting__hint">Choose dark or light mode.</span>
+            </legend>
+            <div class="theme-choice">
+              <label class="theme-choice__opt">
+                <input type="radio" name="pref-theme" value="dark" id="pref-theme-dark">
+                <span class="theme-choice__swatch theme-choice__swatch--dark" aria-hidden="true"></span>
+                <span>Dark</span>
+              </label>
+              <label class="theme-choice__opt">
+                <input type="radio" name="pref-theme" value="light" id="pref-theme-light">
+                <span class="theme-choice__swatch theme-choice__swatch--light" aria-hidden="true"></span>
+                <span>Light</span>
+              </label>
+            </div>
+          </fieldset>
           <div class="setting">
             <label class="setting__text" for="pref-motion">
               <span class="setting__label">Reduce motion</span>
@@ -111,19 +130,14 @@
     </main>
   </div>
 
-  <script src="../../js/config.js"></script>
+  <script src="../../js/config.js?v=live-only-20261213"></script>
   <script src="../../js/validation.js"></script>
   <script src="../../js/services/api.js"></script>
-  <script src="../../js/mock/masterlist.js"></script>
-  <script src="../../js/mock/central-masterlist-data.js"></script>
-  <script src="../../js/shared/central-masterlist-store.js"></script>
-  <script src="../../js/services/mock-api.js"></script>
-  <script src="../../js/shared/posted-exam-store.js"></script>
   <script src="../../js/classroom/classroom-api.js"></script>
-  <script src="../../js/classroom/classroom-demo-data.js"></script>
-  <script src="../../js/classroom/classroom-mock.js"></script>
   <script src="../../js/vault/vault-api.js"></script>
-  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/security/security-log.js"></script>
+  <script src="../../js/security/access-policy.js"></script>
+  <script src="../../js/security/route-guard.js"></script>
   <script src="../../js/auth.js"></script>
   <script src="../../js/ui.js"></script>
   <script src="../../js/components/app-shell.js"></script>

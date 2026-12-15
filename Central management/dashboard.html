@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Command Center · Central Management · ICCT Engineering Online Examination</title>
-  <link rel="icon" href="../teacher%20access/student%20access/img/crest-placeholder.svg" type="image/svg+xml">
+  <link rel="icon" href="../teacher%20access/student%20access/img/engineering-logo.png" type="image/png">
   <script src="../js/preferences.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,7 +45,7 @@
   </div>
 
   <!-- Shared core -->
-  <script src="../js/config.js"></script>
+  <script src="../js/config.js?v=live-only-20261213"></script>
   <script src="../js/validation.js"></script>
   <script src="../js/services/api.js"></script>
   <script src="../js/ui.js"></script>
@@ -52,15 +53,17 @@
   <script src="../teacher%20access/js/teacher-config.js"></script>
   <script src="../teacher%20access/js/components/teacher-ui.js"></script>
   <!-- Central Management -->
-  <script src="js/admin-config.js"></script>
+  <script src="js/admin-config.js?v=live-only-20261213"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="js/admin-api.js"></script>
+  <script src="../js/security/security-log.js"></script>
+  <script src="../js/security/access-policy.js"></script>
+  <script src="../js/security/route-guard.js"></script>
   <script src="js/admin-auth.js"></script>
   <script src="js/admin-csv.js"></script>
   <script src="js/admin-live.js"></script>
   <script src="js/components/admin-ui.js"></script>
   <script src="js/ops/admin-ops-api.js"></script>
-  <script src="js/ops/admin-ops-mock.js"></script>
   <script src="js/admin-search.js"></script>
   <script src="js/admin-shell.js"></script>
   <script src="js/pages/dashboard.js"></script>

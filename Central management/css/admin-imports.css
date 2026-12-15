@@ -81,9 +81,9 @@
   color: var(--color-text-muted);
 }
 .a-import-stat strong { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--color-text); font-variant-numeric: tabular-nums; }
-.a-import-stat--new    { box-shadow: inset 3px 0 0 #8fd3c8, inset 0 0 0 1px var(--color-border-subtle); }
+.a-import-stat--new    { box-shadow: inset 3px 0 0 var(--color-teal), inset 0 0 0 1px var(--color-border-subtle); }
 .a-import-stat--update { box-shadow: inset 3px 0 0 var(--color-gold-bright), inset 0 0 0 1px var(--color-border-subtle); }
-.a-import-stat--warn   { box-shadow: inset 3px 0 0 #ffb257, inset 0 0 0 1px var(--color-border-subtle); }
+.a-import-stat--warn   { box-shadow: inset 3px 0 0 var(--color-warning), inset 0 0 0 1px var(--color-border-subtle); }
 .a-import-stat--bad    { box-shadow: inset 3px 0 0 var(--color-danger), inset 0 0 0 1px var(--color-border-subtle); }
 .a-import-rows { margin-top: var(--space-4); }
 .a-import-rows .cr-filter { margin-bottom: var(--space-3); }

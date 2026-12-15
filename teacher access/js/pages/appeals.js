@@ -16,7 +16,6 @@
   T.page("appeals", function (ctx) {
     ctx.root.appendChild(T.pageHead("Appeal Center", "Report a problem or request a change. Administrators review every appeal.",
       [T.btn("New appeal", { primary: true, onClick: function () { compose({}); } })]));
-    ctx.root.appendChild(T.mockNote("there is no administrator portal yet; decisions are simulated from the Mock mode panel."));
     var box = h("div");
     ctx.root.appendChild(box);
 
@@ -40,7 +39,7 @@
     function open(ref) {
       api.getAppeal(ctx.token, ref).then(function (a) {
         var reply = a.canRespond ? T.field({ label: "Your reply", type: "textarea", rows: 3, maxlength: A.descriptionMax }) : null;
-        var att = a.canRespond ? T.field({ label: "Attachment name (optional)", maxlength: 120, hint: "In mock mode only the file name is recorded." }) : null;
+        var att = a.canRespond ? T.field({ label: "Attachment name (optional)", maxlength: 120, hint: "File attachments are not available yet." }) : null;
         T.dialog({ title: a.categoryLabel, eyebrow: a.reference + " · " + (A.statuses[a.status] || a.status), wide: true,
           body: h("div", { class: "stack" }, [
             T.kv([["Status", T.statusChip(a.status)], ["Subject", a.subjectId ? h("a", { href: T.links.subject(a.subjectId) }, a.subjectCode) : null],

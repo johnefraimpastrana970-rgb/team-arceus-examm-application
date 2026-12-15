@@ -7,6 +7,10 @@
 
   var ui = ExamApp.ui;
   var loading = document.getElementById("profile-loading");
+  var photoStatus = document.getElementById("photo-status");
+  var photoImage = document.getElementById("pf-photo");
+  var photoInitials = document.getElementById("pf-initials");
+  var photoUrl = null;
   ui.renderState(loading, { tone: "busy", title: "Loading profile", text: "Fetching your record…" });
 
   var FACTOR = { "email-otp": "E-mail code", passkey: "Fingerprint / passkey", face: "Face recognition", biometric: "Biometric" };
@@ -28,6 +32,69 @@
     if (label) el.appendChild(badge(tone, label));
   }
 
+  function showPhoto(blob) {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = null;
+    photoImage.hidden = true;
+    photoInitials.hidden = false;
+    if (blob) {
+      photoUrl = URL.createObjectURL(blob);
+      photoImage.src = photoUrl;
+      photoImage.hidden = false;
+      photoInitials.hidden = true;
+    }
+    document.getElementById("photo-remove").hidden = !blob;
+  }
+
+  function setPhotoBusy(busy) {
+    document.getElementById("photo-upload").disabled = busy;
+    document.getElementById("photo-remove").disabled = busy;
+  }
+
+  function configurePhoto(session) {
+    var controls = document.getElementById("photo-controls");
+    if (!session.identityUserId || !session.identitySession) {
+      photoStatus.textContent = "Profile photos require a database-backed sign-in. Demo accounts cannot upload photos to Supabase.";
+      return;
+    }
+    controls.hidden = false;
+    ExamApp.portalProfilePhoto.load("student").then(function (blob) {
+      showPhoto(blob);
+      photoStatus.textContent = blob ? "Your profile photo is stored privately in Supabase." : "No profile photo uploaded yet.";
+    }).catch(function (err) {
+      photoStatus.textContent = "Could not load profile photo: " + ui.errorMessage(err);
+    });
+
+    document.getElementById("photo-upload").addEventListener("click", function () {
+      document.getElementById("photo-file").click();
+    });
+    document.getElementById("photo-file").addEventListener("change", function (event) {
+      var file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      setPhotoBusy(true);
+      photoStatus.textContent = "Saving your photo…";
+      ExamApp.portalProfilePhoto.upload("student", file).then(function () {
+        return ExamApp.portalProfilePhoto.load("student");
+      }).then(function (blob) {
+        showPhoto(blob);
+        photoStatus.textContent = "Profile photo saved.";
+      }).catch(function (err) {
+        photoStatus.textContent = ui.errorMessage(err);
+      }).then(function () { setPhotoBusy(false); });
+    });
+    document.getElementById("photo-remove").addEventListener("click", function () {
+      setPhotoBusy(true);
+      photoStatus.textContent = "Removing your photo…";
+      ExamApp.portalProfilePhoto.remove("student").then(function () {
+        showPhoto(null);
+        photoStatus.textContent = "Profile photo removed.";
+      }).catch(function (err) {
+        photoStatus.textContent = ui.errorMessage(err);
+      }).then(function () { setPhotoBusy(false); });
+    });
+  }
+
   ExamApp.shell.init("profile").then(function (ctx) {
     var p = ctx.profile;
     var s = ctx.session;
@@ -43,7 +110,7 @@
     set("pf-sem", p.semester || "—");
     setWithBadge("pf-status", "", p.enrollmentStatus === "enrolled" ? "success" : "error",
       p.enrollmentStatus === "enrolled" ? "Enrolled" : "Inactive");
-    set("pf-registered", ui.formatDate(p.registeredAt));
+    set("pf-registered", p.registeredAt ? ui.formatDate(p.registeredAt) : "—");
 
     setWithBadge("pf-gmail", p.gclassEmail, "success", "Verified");
     if (p.recoveryEmail) {
@@ -72,6 +139,7 @@
     });
 
     set("pf-passkeys", p.passkeyCount ? p.passkeyCount + " registered" : "None registered");
+    configurePhoto(s);
 
     loading.hidden = true;
     document.getElementById("profile").hidden = false;

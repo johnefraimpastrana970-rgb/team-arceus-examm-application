@@ -16,7 +16,7 @@
   var CM = ExamApp.centralMasterlist;   // CSV parsing helpers (shared; no data access)
   var MAX_BYTES = 1024 * 1024;
 
-  var TEMPLATE = "student_id,last_name,first_name,section,gmail\r\n24-10001,Dela Cruz,Juan,BSCE - 3A,juan.delacruz.mock@gmail.com\r\n";
+  var TEMPLATE = "student_id,last_name,first_name,section,gmail\r\n";
 
   function download(name, text) {
     var url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));

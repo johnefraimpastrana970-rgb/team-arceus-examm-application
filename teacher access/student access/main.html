@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Sign In · ICCT Engineering Online Examination</title>
-  <link rel="icon" href="img/crest-placeholder.svg" type="image/svg+xml">
+  <link rel="icon" href="img/engineering-logo.png" type="image/png">
   <script src="../../js/preferences.js"></script>
 
   <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
@@ -40,7 +41,7 @@
 
       <header class="brand">
         <div class="crest">
-          <img class="crest__img" src="img/crest-placeholder.svg" alt="" width="120" height="120">
+          <img class="crest__img" src="img/engineering-logo.png" alt="" width="120" height="120">
         </div>
         <p class="brand__eyebrow">ICCT Engineering</p>
         <h1 class="brand__title">Online <span class="brand__title-accent">Examination</span></h1>
@@ -110,6 +111,7 @@
       <nav class="auth-links" aria-label="Account help">
         <a href="recovery.html">Account recovery</a>
         <a href="appeal.html">Email change appeal</a>
+        <a href="../../index.html">All sign-in options</a>
       </nav>
     </div>
   </main>
@@ -159,7 +161,6 @@
         <button class="btn btn--primary" type="button" data-start>Use fingerprint / passkey</button>
         <button class="btn btn--ghost" type="button" data-back hidden>Choose another method</button>
       </div>
-      <div data-bypass></div>
     </section>
   </template>
 
@@ -183,33 +184,25 @@
         <button class="btn btn--ghost" type="button" data-stop hidden>Stop camera</button>
         <button class="btn btn--ghost" type="button" data-back hidden>Choose another method</button>
       </div>
-      <div data-bypass></div>
     </section>
   </template>
 
-  <template id="tpl-bypass">
-    <div class="notice notice--mock cut-frame stack" style="gap:10px">
-      <p><span class="badge badge--mock">Mock</span> <strong>Biometric verification requires a server that is not connected.</strong>
-        For development only, you may skip this step. The session will be marked <strong>UNVERIFIED</strong>.</p>
-      <button class="btn btn--ghost btn--sm" type="button" data-skip>Skip step (mock — unverified)</button>
-    </div>
-  </template>
-
-  <script src="../../js/config.js"></script>
+  <script src="../../js/config.js?v=live-only-20261213"></script>
+  <script src="../../js/supabase-config.js"></script>
   <script src="../../js/validation.js"></script>
   <script src="../../js/services/api.js"></script>
-  <script src="../../js/mock/masterlist.js"></script>
-  <script src="../../js/mock/central-masterlist-data.js"></script>
-  <script src="../../js/shared/central-masterlist-store.js"></script>
-  <script src="../../js/services/mock-api.js"></script>
+  <script src="../../js/services/portal-identity-auth.js"></script>
+  <script src="../../js/services/student-live-auth.js"></script>
   <script src="../../js/vault/vault-api.js"></script>
-  <script src="../../js/vault/vault-mock.js"></script>
+  <script src="../../js/security/security-log.js"></script>
+  <script src="../../js/security/access-policy.js"></script>
+  <script src="../../js/security/route-guard.js"></script>
   <script src="../../js/auth.js"></script>
   <script src="../../js/ui.js"></script>
   <script src="../../js/components/otp-verifier.js"></script>
   <script src="../../js/biometrics/passkey.js"></script>
   <script src="../../js/biometrics/face.js"></script>
+  <script src="../../js/security/gateway-handoff.js"></script>
   <script src="../../js/login.js"></script>
-  <script src="../../js/mock/dev-panel.js"></script>
 </body>
 </html>

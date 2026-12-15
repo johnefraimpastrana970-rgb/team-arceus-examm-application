@@ -23,6 +23,8 @@
   var el = CUI.el;
   var cfg = ExamApp.config.exams;
   var routes = ExamApp.config.routes;
+  var L = ExamApp.examLockdown;     // secure mode (full screen, no copy/paste, warnings)
+  var lockdown = null;
 
   var examId = new URLSearchParams(window.location.search).get("exam");
   var gate = document.getElementById("gate");
@@ -54,6 +56,7 @@
   var conflicts = {};              // qid -> conflict awaiting the student's choice
   var inflight = null, inflightPromise = null, submitKey = null;
   var closed = false, submitting = false, passive = false, tab = null;
+  var ended = false, leaving = false;  // session refused by the server (E7) / navigating away on purpose
   var skew = 0, tickTimer = null, saveTimer = null, retryTimer = null, retryDelay = 0, heartbeatTimer = null;
   var warned = {};
   var lastSavedAt = null;
@@ -133,10 +136,33 @@
       "Answers save automatically. When time runs out, your saved answers are submitted.</p>";
     card.appendChild(rules);
 
+    // Secure mode: what is enforced, and whether this device can do it.
+    var problems = L ? L.preflight() : ["Secure examination mode could not be loaded. Reload the page."];
+    var secure = el("div", "notice cut-frame exam-secure-rules");
+    var sp = el("p");
+    sp.appendChild(el("strong", null, "Secure examination mode. "));
+    sp.appendChild(document.createTextNode("The examination opens in full screen and stays locked to it:"));
+    secure.appendChild(sp);
+    var sl = el("ul");
+    ["Stay in full screen. Leaving it, switching tabs or apps (Alt+Tab), splitting the screen or moving the mouse off the examination locks the questions until you return.",
+     "Copy, cut, paste, right-click and printing are turned off.",
+     "Screenshots are not allowed. Screenshot keys lock the examination.",
+     "Use one display only.",
+     "Each of these counts as a security warning. Your instructor sees the count, and the timer keeps running while the examination is locked."]
+      .forEach(function (s) { sl.appendChild(el("li", null, s)); });
+    secure.appendChild(sl);
+    problems.forEach(function (p) { secure.appendChild(el("p", "exam-secure-rules__block", p)); });
+    card.appendChild(secure);
+
     var actions = el("div", "form-actions");
     actions.appendChild(link("Back to Examinations", routes.exams));
-    if (x.canStart) {
-      var start = el("button", "btn btn--primary", x.status === "in-progress" ? "Resume examination" : x.verificationRequired ? "Verify and start" : "Start examination");
+    if (x.canStart && problems.length) {
+      var recheck = el("button", "btn btn--primary", "Check again");
+      recheck.type = "button";
+      recheck.addEventListener("click", function () { renderIntro(x); });
+      actions.appendChild(recheck);
+    } else if (x.canStart) {
+      var start = el("button", "btn btn--primary", x.status === "in-progress" ? "Resume in full screen" : x.verificationRequired ? "Verify and start in full screen" : "Start in full screen");
       start.type = "button";
       start.addEventListener("click", function () { begin(start); });
       actions.appendChild(start);
@@ -155,6 +181,7 @@
 
   function renderDone(r) {
     stopTimers();
+    stopSecureMode();
     gate.hidden = false;
     examRoot.hidden = true;
     gateBox.innerHTML = "";
@@ -221,11 +248,92 @@
     return go();
   }
 
+  /* Code-protected examination: ask for the code the teacher shared, unlock
+     it on the server (wrong guesses are limited there), then start. */
+  function askExamCode() {
+    var live = ExamApp.portalAcademicApi && ExamApp.portalAcademicApi.student;
+    if (!live || typeof live.unlockExam !== "function") {
+      return Promise.reject(new ExamApp.ApiError("EXAM_CODE_REQUIRED", "This examination needs a code from your teacher."));
+    }
+    var old = document.getElementById("exam-code-form");
+    if (old) old.remove();
+    return new Promise(function (resolve, reject) {
+      var form = document.createElement("form");
+      form.id = "exam-code-form";
+      form.className = "stack";
+      form.noValidate = true;
+      var lab = document.createElement("label");
+      lab.className = "field__label";
+      lab.htmlFor = "exam-code-input";
+      lab.textContent = "Examination code";
+      var input = document.createElement("input");
+      input.id = "exam-code-input";
+      input.className = "input";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.maxLength = 12;
+      input.placeholder = "XXXX-XXXX";
+      var hint = document.createElement("p");
+      hint.className = "field__hint";
+      hint.textContent = "Your teacher shares this code. Your time does not start until the code is accepted.";
+      var msg = document.createElement("p");
+      msg.className = "field__error";
+      msg.setAttribute("role", "alert");
+      var row = document.createElement("div");
+      row.className = "t-row-actions";
+      var ok = document.createElement("button");
+      ok.type = "submit"; ok.className = "btn btn--primary btn--sm"; ok.textContent = "Unlock and start";
+      var cancel = document.createElement("button");
+      cancel.type = "button"; cancel.className = "btn btn--ghost btn--sm"; cancel.textContent = "Cancel";
+      row.appendChild(ok); row.appendChild(cancel);
+      [lab, input, hint, msg, row].forEach(function (n) { form.appendChild(n); });
+      gateAlert.parentNode.insertBefore(form, gateAlert.nextSibling);
+      input.focus();
+      cancel.addEventListener("click", function () {
+        form.remove();
+        reject(new ExamApp.ApiError("EXAM_CODE_CANCELLED", "The examination has not started."));
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        msg.textContent = "";
+        if (!input.value.replace(/[^A-Za-z0-9]/g, "")) { msg.textContent = "Enter the code."; input.focus(); return; }
+        ui.setBusy(ok, true, "Checking code");
+        live.unlockExam(examId, input.value).then(function () {
+          form.remove();
+          resolve();
+        }, function (err) {
+          ui.setBusy(ok, false);
+          msg.textContent = ui.errorMessage(err);
+          input.select();
+        });
+      });
+    });
+  }
+
   function begin(btn) {
     ui.hideAlert(gateAlert);
+    if (!L) {
+      ui.showAlert(gateAlert, { title: "Unable to start", message: "Secure examination mode could not be loaded. Reload the page." });
+      return;
+    }
+    var problems = L.preflight();
+    if (problems.length) {
+      ui.showAlert(gateAlert, { title: "This device can't start the examination", message: problems.join(" ") });
+      return;
+    }
+    // Full screen must be requested inside this click (browser rule), before anything else.
+    var fullscreen = L.enterFullscreen();
     ui.setBusy(btn, true, "Preparing examination");
     var waitMsg = function (n) { ui.setBusy(btn, false); ui.setBusy(btn, true, "Reconnecting (" + n + ")…"); };
-    startWithRetry(waitMsg).catch(function (err) {
+    fullscreen.then(function () { return startWithRetry(waitMsg); }).catch(function (err) {
+      if (!err || err.code !== "EXAM_CODE_REQUIRED") throw err;
+      ui.setBusy(btn, false);
+      clearStartKey();                       // the refused start saved nothing; use a fresh key after unlocking
+      return askExamCode().then(function () {
+        ui.setBusy(btn, true, "Preparing examination");
+        return startWithRetry(waitMsg);
+      });
+    }).catch(function (err) {
       if (!err || err.code !== "STEP_UP_REQUIRED") throw err;
       ui.setBusy(btn, false);
       return ExamApp.stepUp.confirm(session, {
@@ -237,6 +345,15 @@
       });
     }).then(enter).catch(function (err) {
       if (btn.isConnected) ui.setBusy(btn, false);
+      if (!lockdown) L.exitFullscreen();         // not started: give the screen back
+      if (err && (err.code === "FULLSCREEN_REFUSED" || err.code === "FULLSCREEN_UNAVAILABLE")) {
+        ui.showAlert(gateAlert, { title: "Full screen is required", message: err.message + " The examination has not started." });
+        return;
+      }
+      if (err && err.code === "EXAM_CODE_CANCELLED") {
+        ui.showAlert(gateAlert, { tone: "info", title: "Not started", message: "The examination has not started. Start again when you have the code." });
+        return;
+      }
       if (err && err.code === "STEP_UP_CANCELLED") {
         ui.showAlert(gateAlert, { tone: "info", title: "Not started", message: "The identity check was cancelled. The examination has not started." });
         return;
@@ -267,16 +384,61 @@
       buildGrid();
       gate.hidden = true;
       examRoot.hidden = false;
+      startSecureMode(att);
       var firstOpen = att.questions.findIndex(function (q) { return !answered(q); });
-      show(firstOpen === -1 ? 0 : firstOpen, true);
+      show(firstOpen === -1 ? 0 : firstOpen, !(lockdown && lockdown.shielded()));
       tick();
       tickTimer = setInterval(tick, 500);
       heartbeatTimer = setInterval(heartbeat, 45000);
       tab = ExamApp.singleTab.claim(att.id, { onLost: goPassive });
       setSave(nPending() ? "pending" : "saved");
-      if (nPending()) scheduleSave(200);
+      if (nPending()) {
+        // Back after a sign-in (E7), a reload or a crash: the outbox is sent now.
+        var n = Object.keys(pending).length;
+        if (n) showBanner("Welcome back. " + n + " answer change" + (n === 1 ? "" : "s") + " kept on this device " + (n === 1 ? "is" : "are") + " being sent now.");
+        scheduleSave(200);
+      }
       if (ExamApp.telemetry) ExamApp.telemetry.event("attempt-open", { count: att.questions.length, kind: ExamApp.answerStore.kind() });
     });
+  }
+
+  /* ---- secure mode ------------------------------------------------------------
+     Full screen, no copy/paste/print, the questions hidden whenever the
+     student leaves (see js/classroom/exam-lockdown.js). Each warning is sent
+     to the server log so the instructor sees it; a failed report never
+     interrupts the examination (the count is also kept on this device). */
+
+  var warnEl = document.querySelector("[data-warnings]");
+
+  function startSecureMode(att) {
+    if (!L) return;
+    var who = session ? [session.fullName || session.name, session.studentId].filter(Boolean).join(" · ") : "";
+    examRoot.classList.add("is-secure");
+    lockdown = L.start({
+      root: examRoot,
+      attemptId: att.id,
+      watermark: who,
+      isActive: function () { return !closed && !leaving && !ended; },
+      onChange: function (n) {
+        if (!warnEl) return;
+        warnEl.hidden = !n;
+        warnEl.textContent = n + (n === 1 ? " security warning" : " security warnings");
+      },
+      onReturn: function () {
+        var h = qBox.querySelector(".exam-q__num");
+        if (h) h.focus();
+      },
+      report: function (kind, count) {
+        if (typeof C.reportIntegrity !== "function") return;
+        C.reportIntegrity(token, att.id, { kind: kind, count: count, idempotencyKey: C.idempotencyKey("sec") })
+          .catch(function () { /* kept on this device; the exam goes on */ });
+      },
+    });
+  }
+
+  function stopSecureMode() {
+    if (lockdown) { lockdown.release(); lockdown = null; }
+    examRoot.classList.remove("is-secure", "is-shielded");
   }
 
   /* ---- outbox (IndexedDB): unsent answers survive reloads and crashes ----- */
@@ -325,9 +487,11 @@
     failed:       function () { return "Save failed — answers kept on this device"; },
     conflict:     function () { return "An answer needs your attention"; },
     passive:      function () { return "Open in another tab — not saving here"; },
+    signedout:    function () { return "Signed out — answers kept on this device"; },
   };
 
   function setSave(state) {
+    if (ended && !closed) state = "signedout";   // nothing is sent until the student signs in again
     saveBox.setAttribute("data-save-state", state);
     saveText.textContent = SAVE_TEXT[state]();
   }
@@ -341,7 +505,7 @@
   }
 
   function scheduleSave(ms) {
-    if (closed || passive) return;
+    if (closed || passive || ended) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, ms == null ? cfg.autosaveDelayMs : ms);
   }
@@ -357,7 +521,7 @@
   }
 
   function save() {
-    if (closed || passive) return Promise.resolve();
+    if (closed || passive || ended) return Promise.resolve();
     if (inflight) return inflightPromise || Promise.resolve();
     var batch = buildBatch();
     var fl = pendingFlags;
@@ -402,9 +566,12 @@
       .catch(function (err) {
         inflightPromise = null;
         if (err && err.code === "ATTEMPT_CLOSED") { closeOut(err); return; }
-        if (err && err.code === "SESSION_INVALID") {
-          setSave("failed");
-          showBanner("Your session ended. Your answers are kept on this device — sign in again in another tab, then reload this page.");
+        if (ExamApp.auth.isAuthError(err)) {
+          // The batch was not applied: put it back in the outbox and stop sending.
+          Object.keys(inflight.answers).forEach(function (k) { pending[k] = true; });
+          Object.keys(inflight.flags).forEach(function (k) { if (!(k in pendingFlags)) pendingFlags[k] = inflight.flags[k]; });
+          inflight = null;
+          sessionEnded(err);
           return;
         }
         if (C.isRetryable(err)) {
@@ -439,7 +606,7 @@
   function flush(deadlineMs) {
     var end = Date.now() + (deadlineMs || 20000);
     function step() {
-      if (closed || passive) return Promise.resolve(false);
+      if (closed || passive || ended) return Promise.resolve(false);
       if (Object.keys(conflicts).length) return Promise.resolve(false);
       if (!nPending()) return Promise.resolve(true);
       if (Date.now() > end) return Promise.resolve(false);
@@ -451,6 +618,53 @@
 
   function showBanner(msg) { offlineEl.hidden = false; offlineEl.textContent = msg; }
 
+  /* ---- session ended mid-exam (E7) -----------------------------------------
+     The server refused the session (expired / signed out elsewhere, or the
+     account was restricted). Nothing more is sent with it. The student can
+     keep answering: every change stays in the on-device outbox. "Sign in
+     again" stores the outbox, remembers this page as the return-to, ends the
+     session and opens sign-in; after sign-in the student comes back here,
+     presses Resume, and the outbox is sent against the server's versions
+     (conflicts are shown, never silently overwritten). The timer is the
+     server's and keeps running throughout.                                   */
+
+  function sessionEnded(err) {
+    var reason = ExamApp.guard ? ExamApp.guard.reasonFor(err) : "expired";
+    if (!ended && ExamApp.securityLog) ExamApp.securityLog.record("session.invalid", { env: "student", reason: reason || "expired", code: err && err.code });
+    ended = true;
+    clearTimeout(saveTimer); clearTimeout(retryTimer); clearInterval(heartbeatTimer);
+    persist();
+    if (!closed) setSave("signedout");
+    offlineEl.hidden = false;
+    offlineEl.innerHTML = "";
+    if (reason === "restricted") {
+      offlineEl.appendChild(document.createTextNode("Your account is currently restricted, so answers can't be sent. They are kept on this device. Please contact the appropriate administrator."));
+      announce("Your account is restricted. Your answers are kept on this device.");
+      return;
+    }
+    offlineEl.appendChild(document.createTextNode(closed
+      ? "Time is up, and your session has ended, so the final submission couldn't be confirmed from this page. The server closes the attempt with the answers it received. Sign in again to check. "
+      : "Your session has ended. Your answers are kept on this device and you can keep working. Sign in again to send them — you'll come back to this examination. The timer keeps running. "));
+    var btn = el("button", "btn btn--primary btn--sm exam-offline__action", "Sign in again");
+    btn.type = "button";
+    btn.addEventListener("click", function () { reauthenticate(btn); });
+    offlineEl.appendChild(btn);
+    announce("Your session has ended. Your answers are kept on this device. Sign in again to continue.");
+  }
+
+  function reauthenticate(btn) {
+    ui.setBusy(btn, true, "Keeping your answers");
+    var rec = attempt ? { attemptId: attempt.id, answers: answers, flags: flags, versions: versions, pending: pending,
+      pendingFlags: pendingFlags, inflight: inflight, submitKey: submitKey, final: false } : null;
+    Promise.resolve(rec ? ExamApp.answerStore.put(rec) : null).catch(function () { /* the in-memory/localStorage copy remains */ }).then(function () {
+      leaving = true;
+      stopSecureMode();
+      if (tab) tab.release();
+      if (ExamApp.guard) ExamApp.guard.rememberReturn("student");
+      ExamApp.auth.signOut();
+    });
+  }
+
   window.addEventListener("online", function () {
     if (closed || passive) return;
     if (inflight) { clearTimeout(retryTimer); sendInflight(); } else save();
@@ -461,8 +675,9 @@
     showBanner("Your device is offline. Answers are kept on this device until the connection returns.");
   });
   window.addEventListener("beforeunload", function (e) {
-    if (closed || passive || !attempt) return;
-    if (nPending()) { e.preventDefault(); e.returnValue = ""; }
+    if (closed || passive || leaving || !attempt) return;
+    // In secure mode, closing or reloading always asks first (it also counts as a warning).
+    if (nPending() || (lockdown && lockdown.active())) { e.preventDefault(); e.returnValue = ""; }
   });
 
   function setAnswer(q, v) {
@@ -605,12 +820,15 @@
   }
 
   function heartbeat() {
-    if (closed || passive || document.visibilityState === "hidden") return;
+    if (closed || passive || ended || document.visibilityState === "hidden") return;
     C.getAttemptStatus(token, attempt.id).then(function (s) {
       skew = Date.parse(s.serverNow) - Date.now();
       if (s.status !== "in-progress") { closeOut({ details: s }); return; }
       applyEndsAt(s.endsAt);
-    }).catch(function () { /* the save path reports connection problems */ });
+    }).catch(function (err) {
+      if (ExamApp.auth.isAuthError(err)) sessionEnded(err);
+      /* other failures: the save path reports connection problems */
+    });
   }
 
   /* ---- timer ------------------------------------------------------------------- */
@@ -724,6 +942,13 @@
         return;
       }
       if (ExamApp.telemetry) ExamApp.telemetry.event("submit-unconfirmed", { reason: reason, code: err && err.code });
+      if (ExamApp.auth.isAuthError(err)) {
+        // Not submitted from here: say so plainly and offer sign-in (E7).
+        if (submitDialog && submitDialog.open) submitDialog.close();
+        if (reason === "timeout") saveText.textContent = "Not confirmed — sign in again to check";
+        sessionEnded(err);
+        return;
+      }
       if (reason === "timeout") {
         // Do not claim it was submitted; the server closes it with what it has.
         offlineEl.hidden = false;
@@ -767,6 +992,12 @@
   var submitDialog = null;
   function openSubmit(trigger) {
     if (closed || passive) return;
+    if (ended) {   // can't submit with an ended session: point to the sign-in button
+      var again = offlineEl.querySelector(".exam-offline__action");
+      if (again) again.focus();
+      announce("Your session has ended. Sign in again before submitting. Your answers are kept on this device.");
+      return;
+    }
     if (!submitDialog) {
       submitDialog = CUI.makeDialog("exam-submit-dialog", "exam-submit-title");
       CUI.wireReturnFocus(submitDialog);
@@ -861,7 +1092,7 @@
     CUI.confirm({ title: "Leave the examination?", text: "Your answers are saved first. The timer keeps running while you are away, and the attempt is submitted automatically when time ends.", confirmLabel: "Save and leave" }, e.currentTarget)
       .then(function (yes) {
         if (!yes) return;
-        flush(8000).then(function () { closed = true; window.location.href = href; });
+        flush(8000).then(function () { closed = true; leaving = true; stopSecureMode(); window.location.href = href; });
       });
   });
 
@@ -1136,6 +1367,7 @@
     }).catch(function (err) {
       var code = err && err.code;
       if (code === "NOT_ENROLLED" || code === "EXAM_NOT_FOUND" || code === "CLASS_NOT_FOUND") {
+        if (ExamApp.securityLog) ExamApp.securityLog.record("permission.denied", { env: "student", reason: code === "NOT_ENROLLED" ? "class" : "resource", code: code });
         gateState({ tone: "warning", title: code === "NOT_ENROLLED" ? "Not available to you" : "Examination not found", text: err.message },
           [link("Go to Examinations", routes.exams, true), link("My Classes", routes.classes)]);
         return;

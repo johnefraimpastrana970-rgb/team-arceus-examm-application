@@ -777,6 +777,12 @@
       return delay(classSummary(ctx.me, CLASSES[classId], m));
     }),
 
+    /* Secure-mode warning. The demo keeps no server log; the count stays on
+       the device (exam-lockdown.js). */
+    reportIntegrity: guard(function () {
+      return delay({ recorded: false, demo: true });
+    }),
+
     startAttempt: guard(function (ctx, examId, opts) {
       var key = opts && opts.idempotencyKey;
       var fp = fingerprint({ examId: examId });

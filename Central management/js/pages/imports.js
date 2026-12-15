@@ -60,7 +60,10 @@
       [T.btn("Download template", { onClick: function () {
         var k = KINDS[kind];
         S.download(kind + "-masterlist-template.csv", CSV.toCsv(k.template[0], [k.template[1]]));
-      } })]));
+      } }),
+       T.btn("Import academic assignments", { onClick: function () {
+         window.location.href = acfg.routes.academic + "?action=import";
+       } })]));
 
     ctx.root.appendChild(T.chips([["student", "Student masterlist"], ["teacher", "Teacher masterlist"]], kind, function (k) {
       kind = k; T.setParam("kind", k); T.setParam("batch", ""); start();

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Math editor test bench · ICCT Engineering Online Examination</title>
+  <script src="../../js/preferences.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="../../teacher%20access/student%20access/css/tokens.css">
+  <link rel="stylesheet" href="../../teacher%20access/student%20access/css/base.css">
+  <link rel="stylesheet" href="../../teacher%20access/student%20access/css/components.css">
+  <link rel="stylesheet" href="../../teacher%20access/student%20access/css/flows.css">
+  <link rel="stylesheet" href="../../teacher%20access/student%20access/css/math-editor.css">
+  <link rel="stylesheet" href="math-editor-bench.css">
+</head>
+<body>
+  <main class="bench" id="main">
+    <header class="bench__head">
+      <p class="bench__eyebrow">Developer test bench &middot; not part of the student portal</p>
+      <h1 class="bench__title">Mathematical solution editor</h1>
+      <p class="text-muted">Phase 2 standalone component. Nothing here is saved to any server; &ldquo;Save&rdquo; keeps the answer in this browser only, to test restoring.</p>
+    </header>
+
+    <section class="bench__card" aria-labelledby="t-assess">
+      <h2 class="bench__h" id="t-assess">1 &middot; Assessment details (teacher)</h2>
+      <form id="topic-form" class="bench__grid" novalidate>
+        <label class="bench__f">Subject <input class="input" name="subject" value="Physics for Engineers"></label>
+        <label class="bench__f">Academic level
+          <select class="input input--select" name="level">
+            <option>1st year</option><option selected>2nd year</option><option>3rd year</option><option>4th year</option>
+          </select>
+        </label>
+        <label class="bench__f">Topics (comma separated) <input class="input" name="topics" value="Kinematics, Newton's laws"></label>
+        <label class="bench__f">Subtopics <input class="input" name="subtopics" value="Projectile motion, free-body diagrams"></label>
+        <label class="bench__f bench__f--wide">What is this assessment about? <input class="input" name="about" value="Forces and motion of particles"></label>
+        <label class="bench__f bench__f--wide">Question text <input class="input" name="question" value="A 5 kg block accelerates at 4.9 m/s². Find the net force."></label>
+        <div class="bench__actions bench__f--wide"><button class="btn btn--primary btn--sm" type="submit">Recommend symbols</button></div>
+      </form>
+      <div id="reco" class="bench__reco" aria-live="polite"></div>
+    </section>
+
+    <section class="bench__card" aria-labelledby="t-q">
+      <h2 class="bench__h" id="t-q">2 &middot; Question settings</h2>
+      <div class="bench__grid">
+        <label class="bench__f">Solution
+          <select class="input input--select" id="opt-solution"><option value="required">Required</option><option value="optional">Optional</option><option value="off">Off</option></select>
+        </label>
+        <label class="bench__f">Final answer
+          <select class="input input--select" id="opt-final"><option value="required">Required</option><option value="optional">Optional</option><option value="off">Off</option></select>
+        </label>
+        <label class="bench__f">Expected unit (shown to the student) <input class="input" id="opt-unit" value="N"></label>
+        <div class="bench__actions"><button class="btn btn--ghost btn--sm" type="button" id="remount">Apply settings</button></div>
+      </div>
+    </section>
+
+    <section class="bench__card" aria-labelledby="t-ed">
+      <h2 class="bench__h" id="t-ed">3 &middot; Student view</h2>
+      <p class="bench__prompt" id="q-prompt"></p>
+      <div id="editor"></div>
+      <div class="bench__actions">
+        <button class="btn btn--ghost btn--sm" type="button" id="save">Save in this browser</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="restore">Restore saved</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="clear">Clear</button>
+        <span class="text-muted" id="save-state" role="status"></span>
+      </div>
+    </section>
+
+    <section class="bench__card" aria-labelledby="t-chk">
+      <h2 class="bench__h" id="t-chk">4 &middot; Final answer check (teacher key)</h2>
+      <form id="key-form" class="bench__grid" novalidate>
+        <label class="bench__f">Expected answer (LaTeX) <input class="input" name="answer" value="24.5"></label>
+        <label class="bench__f">Accepted variants (one per line) <textarea class="input input--textarea" name="variants" rows="2">\frac{49}{2}</textarea></label>
+        <label class="bench__f">Unit <input class="input" name="unit" value="N"></label>
+        <label class="bench__f">Tolerance (%) <input class="input" name="tol" value="1" inputmode="decimal"></label>
+        <label class="bench__f bench__check"><input type="checkbox" name="unitRequired" checked> Unit required</label>
+        <label class="bench__f">Significant figures (0 = ignore) <input class="input" name="sig" value="0" inputmode="numeric"></label>
+        <div class="bench__actions bench__f--wide"><button class="btn btn--primary btn--sm" type="submit">Check the student's final answer</button></div>
+      </form>
+      <div id="check-out" class="bench__out" aria-live="polite"></div>
+    </section>
+
+    <section class="bench__card" aria-labelledby="t-val">
+      <h2 class="bench__h" id="t-val">5 &middot; Stored value (what would be saved)</h2>
+      <p id="valid" class="text-muted"></p>
+      <pre class="bench__pre" id="json" tabindex="0"></pre>
+    </section>
+  </main>
+
+  <script src="../../js/vendor/mathlive/mathlive.min.js"></script>
+  <script src="../../js/math/symbol-catalog.js"></script>
+  <script src="../../js/math/topic-symbols.js"></script>
+  <script src="../../js/math/math-answer.js"></script>
+  <script src="../../js/math/math-check.js"></script>
+  <script src="../../js/math/math-render.js"></script>
+  <script src="../../js/math/math-editor.js"></script>
+  <script src="math-editor-bench.js"></script>
+</body>
+</html>

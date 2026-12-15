@@ -22,6 +22,9 @@
     create: document.getElementById("create-alert"), recovery: document.getElementById("recovery-alert") };
   var current = "";
 
+  // Unified gateway (index.html) hand-off: pre-fills the Gmail only.
+  if (!recoveryToken && ExamApp.gatewayHandoff) email.value = ExamApp.gatewayHandoff.take("admin") || email.value;
+
   function showStep(name) {
     Object.keys(alerts).forEach(function (k) { ui.hideAlert(alerts[k]); });
     ui.showStep(root, name);
@@ -39,7 +42,8 @@
     try { ExamApp.adminAuth.startSession(res.session); }
     catch (err) { ui.showAlert(alertEl, { title: "Unable to sign in", message: ui.errorMessage(err) }); return; }
     showStep("finishing");
-    window.location.replace(acfg.routes.dashboard);
+    // Back to the page that asked for sign-in, if it is safe (route guard).
+    window.location.replace(ExamApp.guard ? ExamApp.guard.takeReturn("admin") : acfg.routes.dashboard);
   }
 
   var emailFields = [{ input: email, check: function (v) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v || "").trim()) ? "" : "Enter a valid Gmail address."; } }];

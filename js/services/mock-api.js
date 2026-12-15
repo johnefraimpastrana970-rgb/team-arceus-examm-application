@@ -8,8 +8,8 @@
    • State lives in this browser's localStorage under MOCK_KEY. It is not a
      database and is not shared with anyone. "Reset mock data" in the dev
      panel restores the seed.
-   • No e-mail or SMS is sent. OTP codes are written to a MOCK INBOX that
-     the dev panel displays.
+   • Demo flows do not send e-mail or SMS; their OTP codes are written to a
+     MOCK INBOX. Database-backed students use the shared Supabase OTP flow.
    • Biometric verification is NEVER reported as successful here: passkey
      signatures and face matching require server-side verification, so the
      mock answers SERVER_VERIFICATION_UNAVAILABLE. A developer may
@@ -119,6 +119,10 @@
   }
 
   var memoryState = null;
+  var LIVE_LOGIN_PREFIX = "live_student_";
+  var LIVE_CHALLENGE_PREFIX = "live_student_challenge_";
+  var liveLogins = Object.create(null);
+  var liveChallenges = Object.create(null);
 
   function load() {
     try {
@@ -267,10 +271,36 @@
     };
   }
 
+  function liveLoginView(login) {
+    return {
+      loginId: login.id,
+      studentId: login.studentId,
+      firstSignIn: false,
+      maskedEmail: "your registered institutional Gmail",
+      hasRecoveryEmail: false,
+      maskedRecoveryEmail: null,
+      hasPasskey: false,
+      steps: [{ factor: "email-otp", status: "pending", method: null }],
+      complete: false,
+      expiresAt: login.expiresAt,
+    };
+  }
+
   function getSession(state, token) {
     var s = state.sessions && state.sessions[token];
-    if (!s || now() > s.expiresAt || !state.registrations[s.studentId]) {
+    if (!s || now() > s.expiresAt || (!s.identityProfile && !state.registrations[s.studentId])) {
       throw new ApiError("SESSION_INVALID", "Your session has ended. Please sign in again.");
+    }
+    if (s.identityProfile) return s;
+    /* Account status is re-checked on EVERY request, not only at sign-in:
+       a student who is no longer enrolled on the registrar's masterlist
+       (inactive, on leave, graduated, removed) loses the session at once.
+       Every request with that token keeps getting the SAME answer (the
+       session is refused, not deleted), so parallel requests on a page
+       can't turn "restricted" into "session ended". */
+    var rec = findMaster(s.studentId);
+    if (!rec || rec.status !== "enrolled") {
+      throw new ApiError("ACCOUNT_RESTRICTED", "Your account is currently restricted. Please contact the appropriate administrator.");
     }
     return s;
   }
@@ -355,6 +385,32 @@
     /* OTP --------------------------------------------------------------- */
 
     verifyOtp: function (challengeId, code) {
+      if (typeof challengeId === "string" && challengeId.indexOf(LIVE_CHALLENGE_PREFIX) === 0) {
+        var liveLoginId = liveChallenges[challengeId];
+        var liveLogin = liveLoginId && liveLogins[liveLoginId];
+        if (!liveLogin || now() > liveLogin.expiresAt) {
+          return fail("LOGIN_EXPIRED", "This sign-in attempt expired. Please start again.");
+        }
+        return ExamApp.studentIdentityAuth.verify(challengeId.slice(LIVE_CHALLENGE_PREFIX.length), code).then(function (verified) {
+          if (verified.externalId !== liveLogin.studentId || verified.portal !== "student") {
+            throw new ApiError("BAD_RESPONSE", "The verified account did not match this Student ID. Start sign-in again.");
+          }
+          liveLogin.verified = verified;
+          delete liveChallenges[challengeId];
+          return delay({
+            purpose: "login",
+            login: {
+              loginId: liveLoginId,
+              studentId: liveLogin.studentId,
+              maskedEmail: verified.maskedEmail,
+              hasRecoveryEmail: false,
+              steps: [{ factor: "email-otp", status: "verified", method: "gclass-email" }],
+              complete: true,
+              expiresAt: liveLogin.expiresAt,
+            },
+          });
+        });
+      }
       var state = load();
       var ch = state.challenges[challengeId];
       if (!ch) return fail("CHALLENGE_NOT_FOUND", "This code request was not found. Please request a new code.");
@@ -431,6 +487,19 @@
     },
 
     resendOtp: function (challengeId) {
+      if (typeof challengeId === "string" && challengeId.indexOf(LIVE_CHALLENGE_PREFIX) === 0) {
+        var liveLoginId = liveChallenges[challengeId];
+        var liveLogin = liveLoginId && liveLogins[liveLoginId];
+        if (!liveLogin || now() > liveLogin.expiresAt) {
+          return fail("LOGIN_EXPIRED", "This sign-in attempt expired. Please start again.");
+        }
+        return ExamApp.studentIdentityAuth.resend(challengeId.slice(LIVE_CHALLENGE_PREFIX.length)).then(function (challenge) {
+          liveChallenges[LIVE_CHALLENGE_PREFIX + challenge.challengeId] = liveLoginId;
+          delete liveChallenges[challengeId];
+          challenge.challengeId = LIVE_CHALLENGE_PREFIX + challenge.challengeId;
+          return challenge;
+        });
+      }
       var state = load();
       var ch = state.challenges[challengeId];
       if (!ch) return fail("CHALLENGE_NOT_FOUND", "This code request was not found.");
@@ -456,9 +525,19 @@
     /* Login ------------------------------------------------------------- */
 
     startLogin: function (studentId) {
+      var idError = V.studentId(studentId);
+      if (idError) return fail("INVALID_STUDENT_ID", idError);
       var state = load();
       var rec = findMaster(studentId);
-      if (!rec) return fail("NOT_IN_MASTERLIST", "This Student ID is not on the ICCT Engineering masterlist.");
+      if (!rec) {
+        var liveLogin = {
+          id: LIVE_LOGIN_PREFIX + randomId(20),
+          studentId: V.normalizeStudentId(studentId),
+          expiresAt: now() + LOGIN_TTL_MS,
+        };
+        liveLogins[liveLogin.id] = liveLogin;
+        return delay(liveLoginView(liveLogin));
+      }
       if (rec.status !== "enrolled") return fail("NOT_ELIGIBLE", "This Student ID is not currently eligible. Please contact the registrar.");
       if (!state.registrations[rec.studentId]) {
         /* First sign-in: no registration needed. The code goes to the Gmail
@@ -481,6 +560,18 @@
     },
 
     sendLoginOtp: function (loginId, channel) {
+      var liveLogin = liveLogins[loginId];
+      if (liveLogin) {
+        if (now() > liveLogin.expiresAt) return fail("LOGIN_EXPIRED", "This sign-in attempt expired. Please start again.");
+        if (!ExamApp.studentIdentityAuth) {
+          return fail("SERVICE_UNAVAILABLE", "Student email sign-in is not configured. Contact the administrator.");
+        }
+        return ExamApp.studentIdentityAuth.start(liveLogin.studentId).then(function (challenge) {
+          var challengeId = LIVE_CHALLENGE_PREFIX + challenge.challengeId;
+          liveChallenges[challengeId] = loginId;
+          return Object.assign({}, challenge, { challengeId: challengeId });
+        });
+      }
       var state = load();
       try {
         var login = getLogin(state, loginId);
@@ -571,6 +662,55 @@
     },
 
     completeLogin: function (loginId) {
+      var liveLogin = liveLogins[loginId];
+      if (liveLogin) {
+        if (!liveLogin.verified || now() > liveLogin.expiresAt) {
+          return fail("LOGIN_INCOMPLETE", "Verify the code before continuing.");
+        }
+        var verified = liveLogin.verified;
+        var attrs = verified.attributes || {};
+        var issuedAt = iso(now());
+        var token = "live_student_" + randomId(32);
+        var profile = {
+          studentId: liveLogin.studentId,
+          fullName: verified.displayName || liveLogin.studentId,
+          program: attrs.program || "",
+          yearLevel: attrs.yearLevel || "",
+          section: attrs.section || null,
+          academicYear: attrs.academicYear || cfg.academicTerm.academicYear,
+          semester: attrs.semester || cfg.academicTerm.semester,
+          enrollmentStatus: attrs.status || "enrolled",
+          gclassEmail: verified.maskedEmail,
+          recoveryEmail: null,
+          recoveryEmailVerified: false,
+          phoneMasked: null,
+          phoneVerified: false,
+          passkeyCount: 0,
+          registeredAt: "",
+          sessionIssuedAt: issuedAt,
+        };
+        var state = load();
+        state.sessions = state.sessions || {};
+        state.sessions[token] = {
+          studentId: liveLogin.studentId,
+          issuedAt: issuedAt,
+          expiresAt: now() + SESSION_TTL_MS,
+          identityProfile: profile,
+        };
+        save(state);
+        delete liveLogins[loginId];
+        return delay({
+          studentId: liveLogin.studentId,
+          maskedEmail: verified.maskedEmail,
+          factors: [{ factor: "email-otp", method: "gclass-email", status: "verified" }],
+          assurance: "verified",
+          token: token,
+          issuedAt: issuedAt,
+          identityUserId: verified.authUserId,
+          identitySession: verified.session,
+          identityProfile: profile,
+        });
+      }
       var state = load();
       try { var login = getLogin(state, loginId); } catch (e) { return delay().then(function () { throw e; }); }
       if (currentStep(login)) return fail("LOGIN_INCOMPLETE", "Complete every verification step first.");
@@ -622,6 +762,7 @@
     getProfile: function (token) {
       var state = load();
       try { var s = getSession(state, token); } catch (e) { return delay().then(function () { throw e; }); }
+      if (s.identityProfile) return delay(s.identityProfile);
       var rec = findMaster(s.studentId);
       var reg = state.registrations[s.studentId];
       return delay({

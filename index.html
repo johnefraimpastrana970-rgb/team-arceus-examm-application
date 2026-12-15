@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="referrer" content="no-referrer">
+  <title>Sign In · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="teacher%20access/student%20access/img/engineering-logo.png" type="image/png">
+  <script src="js/preferences.js"></script>
+
+  <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see css/tokens.css -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="teacher%20access/student%20access/css/tokens.css">
+  <link rel="stylesheet" href="teacher%20access/student%20access/css/base.css">
+  <link rel="stylesheet" href="teacher%20access/student%20access/css/components.css">
+  <link rel="stylesheet" href="teacher%20access/student%20access/css/layouts.css">
+  <link rel="stylesheet" href="teacher%20access/student%20access/css/flows.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to sign-in</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="shard shard--1"></span>
+    <span class="shard shard--2"></span>
+    <span class="shard shard--3"></span>
+    <span class="shard shard--4"></span>
+    <span class="shard shard--5"></span>
+    <span class="shard shard--6"></span>
+    <span class="shard shard--7"></span>
+    <span class="shard shard--line shard--line-a"></span>
+    <span class="shard shard--line shard--line-b"></span>
+  </div>
+
+  <main class="auth-layout" id="main">
+    <div class="auth-layout__inner">
+
+      <header class="brand">
+        <div class="crest">
+          <img class="crest__img" src="teacher%20access/student%20access/img/engineering-logo.png" alt="" width="120" height="120">
+        </div>
+        <p class="brand__eyebrow">ICCT Engineering</p>
+        <h1 class="brand__title">Online <span class="brand__title-accent">Examination</span></h1>
+        <span class="brand__rule" aria-hidden="true"></span>
+      </header>
+
+      <section class="panel cut-frame" aria-labelledby="gateway-title" id="gateway-root">
+
+        <!-- Already signed in on this tab (the portal re-checks with its server) -->
+        <div class="stack" id="gateway-sessions" style="margin-bottom:var(--space-5)" hidden>
+          <p class="text-muted">You are already signed in on this tab.</p>
+          <ul class="stack" style="list-style:none;padding:0;margin:0"></ul>
+        </div>
+
+        <!-- STEP 1 — one identifier for everyone -->
+        <div data-step="id">
+          <div class="panel__header">
+            <h2 class="panel__title" id="gateway-title">Sign In</h2>
+            <p class="panel__subtitle">Enter your Student ID or Employee ID. If the ID could belong to either portal, you can choose where to continue.</p>
+          </div>
+
+          <div class="alert cut-frame" id="gateway-alert" role="alert" tabindex="-1" hidden></div>
+
+          <form id="gateway-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="account-id">Student ID or Employee ID</label>
+              <p class="field__hint" id="account-id-hint">Super Admins: enter your Gmail.</p>
+              <div class="field__glow">
+                <div class="input-frame cut-frame cut-frame--sm">
+                  <input class="input" id="account-id" name="identifier" type="text"
+                         autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="120"
+                         required aria-describedby="account-id-hint account-id-error">
+                </div>
+              </div>
+              <p class="field__error" id="account-id-error" hidden></p>
+            </div>
+
+            <button class="btn btn--primary btn--block auth-form__submit" type="submit">Continue</button>
+          </form>
+
+        </div>
+
+        <!-- STEP 1b — a Gmail was entered: Central Management only -->
+        <div data-step="email-confirm" hidden>
+          <div class="state-card state-card--warning cut-frame">
+            <svg class="state-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6Z"/><path d="M12 9v4M12 16v.5"/></svg>
+            <div>
+              <h2 class="state-card__title" data-step-focus tabindex="-1">Gmail sign-in is for Super Admins</h2>
+              <p class="state-card__text">Only Central Management uses a Gmail and password. Students and teachers sign in with their ID instead.</p>
+              <p class="state-card__text">Signing in as <strong id="confirm-email"></strong></p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--primary" type="button" id="confirm-admin">Continue to Central Management</button>
+            <button class="btn btn--ghost" type="button" id="use-id">Use my ID instead</button>
+          </div>
+        </div>
+
+        <!-- STEP 1c — overlapping Student / Employee ID formats -->
+        <div data-step="portal-choice" hidden>
+          <div class="state-card state-card--warning cut-frame">
+            <div>
+              <h2 class="state-card__title" data-step-focus tabindex="-1">Choose your sign-in</h2>
+              <p class="state-card__text">The ID <strong id="confirm-id"></strong> could be a Student ID or Employee ID. Choose the portal for your account.</p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--primary" type="button" id="choose-student">Student sign-in</button>
+            <button class="btn btn--primary" type="button" id="choose-teacher">Teacher sign-in</button>
+            <button class="btn btn--ghost" type="button" id="back-to-id">Use a different ID</button>
+          </div>
+        </div>
+
+        <!-- STEP 2 — leaving for the portal's own sign-in -->
+        <div data-step="routing" hidden>
+          <div class="state-card state-card--busy cut-frame" role="status">
+            <svg class="state-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            <div>
+              <h2 class="state-card__title" data-step-focus tabindex="-1">Opening sign-in</h2>
+              <p class="state-card__text">Opening <span id="routing-target">your sign-in</span>…</p>
+            </div>
+          </div>
+        </div>
+
+        <noscript>
+          <p class="text-muted">JavaScript is turned off. Choose your sign-in:</p>
+          <p><a href="teacher%20access/student%20access/main.html">Student sign-in</a> ·
+             <a href="teacher%20access/main.html">Teacher sign-in</a> ·
+             <a href="Central%20management/main.html">Central Management sign-in</a></p>
+        </noscript>
+      </section>
+
+      <nav class="auth-links" aria-label="Account help">
+        <a href="teacher%20access/student%20access/recovery.html">Student account recovery</a>
+        <a href="teacher%20access/student%20access/appeal.html">Email change appeal</a>
+      </nav>
+    </div>
+  </main>
+
+  <script src="js/config.js?v=live-only-20261213"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="teacher%20access/js/teacher-config.js"></script>
+  <script src="Central%20management/js/admin-config.js?v=live-only-20261213"></script>
+  <script src="js/security/gateway-handoff.js"></script>
+  <script src="js/security/portals.js"></script>
+  <script src="js/security/gateway.js"></script>
+</body>
+</html>

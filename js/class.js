@@ -29,7 +29,11 @@
 
   function region(name) { return document.querySelector('[data-region="' + name + '"]'); }
 
-  function failed(box, err, retry) {
+  function failed(box, err, retry, unavailableText) {
+    if (err && err.code === "FEATURE_UNAVAILABLE") {
+      ui.renderState(box, { tone: "info", title: "Not available yet", text: unavailableText || "This part of the class is not connected to the database yet." });
+      return;
+    }
     ui.renderState(box, { tone: "error", title: "Unable to load", text: ui.errorMessage(err) });
     var b = el("button", "btn btn--ghost btn--sm cr-retry", "Try again");
     b.type = "button";
@@ -65,6 +69,7 @@
     join.addEventListener("click", function () {
       CUI.openJoin(token, { onJoined: function (s) { if (s.id === classId) start(); } }, join);
     });
+    if (ExamApp.securityLog) ExamApp.securityLog.record("permission.denied", { env: "student", reason: err.code === "NOT_ENROLLED" ? "class" : "resource", code: err.code });
     var title = err.code === "NOT_ENROLLED" ? "You are not in this class" : "Class not found";
     showState({ tone: err.code === "NOT_ENROLLED" ? "warning" : "error", title: title, text: err.message },
       [err.code === "NOT_ENROLLED" ? join : null, linkBtn("Back to My Classes", routes.classes)].filter(Boolean));
@@ -85,6 +90,7 @@
     h.tabIndex = -1;
     text.appendChild(h);
     text.appendChild(el("p", "cr-hero__sub", cls.subjectCode + " · " + cls.section));
+    if (cls.tagline) text.appendChild(el("p", "cr-hero__tagline", cls.tagline));
     text.appendChild(el("p", "cr-hero__inst", cls.instructor.name));
     b.appendChild(text);
     hero.appendChild(b);
@@ -102,7 +108,9 @@
       hero.appendChild(note);
     }
 
-    document.querySelector("[data-class-code]").textContent = cls.code;
+    // Live classes do not send the join code to students (only the teacher can reveal it).
+    document.querySelector("[data-class-code]").textContent = cls.code || "Ask your instructor";
+    document.querySelector("[data-copy-code]").hidden = !cls.code;
     document.title = cls.title + " · ICCT Engineering Online Examination";
   }
 
@@ -174,7 +182,9 @@
         var ul = el("ul", "cr-feed");
         posts.forEach(function (p) { ul.appendChild(CUI.postItem(p, { onViewExam: viewExam })); });
         feed.appendChild(ul);
-      }).catch(function (err) { failed(feed, err, LOAD.stream); });
+      }).catch(function (err) {
+        failed(feed, err, LOAD.stream, "Class announcements are not available yet. This class's examinations are under Classwork.");
+      });
 
       getClasswork().then(function (list) {
         side.innerHTML = "";
@@ -212,7 +222,7 @@
       C.getPeople(token, classId).then(function (p) {
         loaded.people = true;
         renderPeople(box, p);
-      }).catch(function (err) { failed(box, err, LOAD.people); });
+      }).catch(function (err) { failed(box, err, LOAD.people, "The class member list is not available yet."); });
     },
 
     about: function () {
@@ -293,18 +303,24 @@
     p.instructors.forEach(function (i) {
       var card = el("div", "cr-instructor cut-frame");
       var ul = el("ul", "cr-people-list");
-      ul.appendChild(person(i.name, i.role + " · " + i.department));
+      ul.appendChild(person(i.name, [i.role, i.department].filter(Boolean).join(" · ")));
       card.appendChild(ul);
-      var kv = el("dl", "cr-exam__meta");
-      kv.appendChild(el("dt", null, "E-mail"));
-      var dd = el("dd");
-      var mail = el("a", null, i.email);
-      mail.href = "mailto:" + i.email;
-      dd.appendChild(mail);
-      kv.appendChild(dd);
-      kv.appendChild(el("dt", null, "Consultation"));
-      kv.appendChild(el("dd", null, i.officeHours));
-      card.appendChild(kv);
+      if (i.email || i.officeHours) {
+        var kv = el("dl", "cr-exam__meta");
+        if (i.email) {
+          kv.appendChild(el("dt", null, "E-mail"));
+          var dd = el("dd");
+          var mail = el("a", null, i.email);
+          mail.href = "mailto:" + i.email;
+          dd.appendChild(mail);
+          kv.appendChild(dd);
+        }
+        if (i.officeHours) {
+          kv.appendChild(el("dt", null, "Consultation"));
+          kv.appendChild(el("dd", null, i.officeHours));
+        }
+        card.appendChild(kv);
+      }
       teach.appendChild(card);
     });
     box.appendChild(teach);
@@ -322,7 +338,7 @@
     var mem = el("section", "cr-people-section");
     mem.appendChild(el("h3", "cr-people-title", "Your membership"));
     var kv = el("dl", "kv cut-frame");
-    [["Role", cls.membership.role], ["Joined", ui.formatDate(cls.membership.joinedAt)], ["Joined via", cls.membership.via],
+    [["Role", cls.membership.role || "Student"], ["Joined", cls.membership.joinedAt ? ui.formatDate(cls.membership.joinedAt) : "—"], ["Joined via", cls.membership.via || "—"],
      ["Status", cls.membership.archived ? "Archived (hidden from My Classes)" : "Active"], ["Class size", p.total + " students"]]
       .forEach(function (r) { kv.appendChild(el("dt", null, r[0])); kv.appendChild(el("dd", null, r[1])); });
     mem.appendChild(kv);
@@ -342,29 +358,41 @@
     function row(k, v) { kv.appendChild(el("dt", null, k)); var dd = el("dd"); if (typeof v === "string") dd.textContent = v; else dd.appendChild(v); kv.appendChild(dd); }
     row("Course title", cls.title);
     row("Subject code", cls.subjectCode);
-    var codeWrap = el("span", "cr-inline");
-    codeWrap.appendChild(el("code", "cr-code cr-code--sm", cls.code));
-    var copy = el("button", "link-btn", "Copy");
-    copy.type = "button";
-    copy.setAttribute("aria-label", "Copy class code " + cls.code);
-    copy.addEventListener("click", function () { copyCode(copy); });
-    codeWrap.appendChild(copy);
-    row("Class code", codeWrap);
+    if (cls.code) {
+      var codeWrap = el("span", "cr-inline");
+      codeWrap.appendChild(el("code", "cr-code cr-code--sm", cls.code));
+      var copy = el("button", "link-btn", "Copy");
+      copy.type = "button";
+      copy.setAttribute("aria-label", "Copy class code " + cls.code);
+      copy.addEventListener("click", function () { copyCode(copy); });
+      codeWrap.appendChild(copy);
+      row("Class code", codeWrap);
+    } else {
+      row("Class code", "Ask your instructor");
+    }
     row("Instructor", cls.instructor.name);
     row("Section", cls.section);
     if (cls.units) row("Units", String(cls.units));
     row("Term", cls.term);
-    row("Schedule", cls.schedule);
-    row("Room", cls.room);
+    if (cls.schedule) row("Schedule", cls.schedule);
+    if (cls.room) row("Room", cls.room);
     card.appendChild(kv);
-    card.appendChild(el("h3", "section-title cr-info-desc-title", "Course description"));
-    card.appendChild(el("p", "cr-info-desc", cls.description));
+    if (cls.description) {
+      card.appendChild(el("h3", "section-title cr-info-desc-title", "Course description"));
+      card.appendChild(el("p", "cr-info-desc", cls.description));
+    }
     if (cls.demo) {
       var n = el("div", "notice notice--mock cut-frame cr-info-demo");
       n.innerHTML = '<p><span class="badge badge--mock">Demo class</span> Sample content for testing. Announcements, exams, dates and classmates are not real.</p>';
       card.appendChild(n);
     }
     grid.appendChild(card);
+
+    // Archive / leave are not part of the live database yet.
+    if (cls.live) {
+      box.appendChild(grid);
+      return;
+    }
 
     var actions = el("section", "card cut-frame");
     actions.appendChild(el("h3", "card__title", "Manage membership"));

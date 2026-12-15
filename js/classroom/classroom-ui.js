@@ -140,6 +140,8 @@
       next.appendChild(el("strong", null, lbl + ": "));
       next.appendChild(document.createTextNode(c.nextExam.title));
       foot.appendChild(next);
+    } else if (!c.archived && c.academicOnly) {
+      foot.appendChild(el("p", "cr-card__next text-muted", "Open the class to see its examinations."));
     } else if (!c.archived) {
       foot.appendChild(el("p", "cr-card__next text-muted", "No open examinations."));
     }
@@ -210,6 +212,29 @@
 
   function examTakeUrl(examId) { return routes.examTake + "?exam=" + encodeURIComponent(examId); }
 
+  /* ---- loading placeholder (student pages only) -------------------------
+     Replaces the box's content with grey placeholder shapes. The wrapper is
+     the live status (aria-busy + hidden label), so it goes away as soon as the
+     page renders real content into the box. opts: { label, kind: "rows" | "cards", count } */
+  function skeleton(box, opts) {
+    opts = opts || {};
+    var kind = opts.kind === "cards" ? "cards" : "rows";
+    var wrap = el("div", "cr-skel cr-skel--" + kind);
+    wrap.setAttribute("role", "status");
+    wrap.setAttribute("aria-busy", "true");
+    wrap.appendChild(el("span", "visually-hidden", opts.label || "Loading…"));
+    for (var i = 0; i < (opts.count || 3); i++) {
+      var item = el("div", "cr-skel__item");
+      item.setAttribute("aria-hidden", "true");
+      item.appendChild(el("span", "cr-skel__line cr-skel__line--short"));
+      item.appendChild(el("span", "cr-skel__line"));
+      if (kind === "cards") item.appendChild(el("span", "cr-skel__line cr-skel__line--mid"));
+      wrap.appendChild(item);
+    }
+    box.innerHTML = "";
+    box.appendChild(wrap);
+  }
+
   function whenLine(x) {
     var a = x.activeAttempt;
     switch (x.status) {
@@ -221,6 +246,12 @@
       case "expired":     return "Closed " + relative(x.deadline) + " · not taken";
       default:            return "";
     }
+  }
+
+  function fileSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return Math.round(n / 1024) + " KB";
+    return (n / 1048576).toFixed(1) + " MB";
   }
 
   /* ---- stream post -------------------------------------------------------
@@ -246,9 +277,42 @@
     meta.appendChild(time);
     main.appendChild(meta);
 
+    if (p.pinned && !opts.showClass) meta.appendChild(el("span", "badge", "Pinned"));
+    if (p.read === false) meta.appendChild(el("span", "badge", "New"));
     main.appendChild(el("h3", "cr-post__title", p.title));
     main.appendChild(el("p", "cr-post__body", p.body));
     main.appendChild(el("p", "cr-post__author", p.author));
+
+    // Attachments (live announcements): each downloads through a server-checked call.
+    var files = (p.attachments || []).filter(function (f) { return f && typeof f.download === "function"; });
+    if (files.length) {
+      var list = el("ul", "cr-post__files");
+      list.setAttribute("aria-label", "Attachments");
+      files.forEach(function (f) {
+        var li = el("li");
+        var b = el("button", "link-btn", f.name + (f.size ? " (" + fileSize(f.size) + ")" : ""));
+        b.type = "button";
+        b.setAttribute("aria-label", "Download " + f.name);
+        var note = el("span", "cr-post__file-error text-muted");
+        note.setAttribute("role", "status");
+        b.addEventListener("click", function () {
+          b.disabled = true; note.textContent = "";
+          f.download().then(function (out) {
+            var url = URL.createObjectURL(out.blob);
+            var a = document.createElement("a");
+            a.href = url; a.download = out.name; a.hidden = true;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+          }, function (err) {
+            note.textContent = " " + ui.errorMessage(err);
+          }).then(function () { b.disabled = false; });
+        });
+        li.appendChild(b);
+        li.appendChild(note);
+        list.appendChild(li);
+      });
+      main.appendChild(list);
+    }
 
     if (p.examId && opts.onViewExam) {
       var btn = el("button", "link-btn cr-post__exam", "View examination");
@@ -478,7 +542,42 @@
     var joinBtn = d.querySelector("[data-join]");
     var exists = d.querySelector(".cr-join__exists");
     var alertEl = d.querySelector("#cr-join-alert");
-    var KNOWN = { CODE_FORMAT: 1, CLASS_NOT_FOUND: 1, ALREADY_ENROLLED: 1, JOIN_RATE_LIMITED: 1 };
+    var KNOWN = {
+      CODE_FORMAT: 1, CLASS_NOT_FOUND: 1, ALREADY_ENROLLED: 1, JOIN_RATE_LIMITED: 1,
+      INVALID_CLASS_CODE: 1, NOT_ELIGIBLE: 1, STUDENT_SESSION_INVALID: 1, NO_CLASS_ACCESS: 1,
+    };
+
+    /* No access: say so and let the student email the instructor to appeal. */
+    function showNoAccess(info) {
+      ui.setFieldError(input, "Sorry, you don't have access to this class.");
+      exists.innerHTML = "";
+      exists.hidden = false;
+      var email = info && typeof info.teacherEmail === "string" && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(info.teacherEmail)
+        ? info.teacherEmail : "";
+      var who = info && info.teacherName ? info.teacherName : "your instructor";
+      var cls = info && info.subjectCode ? info.subjectCode + (info.subjectName ? " – " + info.subjectName : "") + (info.section ? " (" + info.section + ")" : "") : "this class";
+      exists.appendChild(el("span", null, "You are not on the class list for " + cls + ". "));
+      if (!email) {
+        exists.appendChild(el("span", null, "Ask " + who + " to add you."));
+        return;
+      }
+      var subject = "Class access request – " + (info.subjectCode || "class") + (info.section ? " · " + info.section : "");
+      var body = "Good day, " + who + ".\n\n" +
+        "I would like to ask for access to your class " + cls + ". I could not join it with the class code because I am not on the class list.\n\n" +
+        "Student ID: " + (info.studentId || "") + "\nName: " + (info.studentName || "") + "\n\nThank you.";
+      exists.appendChild(el("span", null, "Ask " + who + " for access: "));
+      var gmail = el("a", null, "Email your instructor in Gmail");
+      gmail.href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(email) +
+        "&su=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      gmail.target = "_blank";
+      gmail.rel = "noopener noreferrer";
+      exists.appendChild(gmail);
+      exists.appendChild(el("span", null, " · "));
+      var mail = el("a", null, "use another email app");
+      mail.href = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      exists.appendChild(mail);
+      exists.appendChild(el("span", null, " (" + email + ")"));
+    }
 
     function showCodeError(message, enrolled) {
       ui.setFieldError(input, message);
@@ -494,7 +593,8 @@
 
     function handleCodeFailure(err) {
       ui.showStep(root, "code", false);
-      showCodeError(err.message, err.code === "ALREADY_ENROLLED" ? err.details : null);
+      if (err.code === "NO_CLASS_ACCESS") showNoAccess(err.details);
+      else showCodeError(err.message, err.code === "ALREADY_ENROLLED" ? err.details : null);
       input.focus();
     }
 
@@ -537,9 +637,11 @@
         ui.renderState(d.querySelector(".cr-join__done"), { tone: "success", title: "You joined " + summary.title,
           text: summary.subjectCode + " · " + summary.section + " is now on your dashboard." });
         var open = d.querySelector("[data-open-class]");
+        open.hidden = false;
         open.href = classUrl(summary.id);
         ui.showStep(root, "done", false);
-        open.focus();
+        if (open.hidden) d.querySelector("[data-close]").focus();
+        else open.focus();
         if (joinCtx.opts.onJoined) joinCtx.opts.onJoined(summary);
       }).catch(function (err) {
         if (KNOWN[err && err.code]) handleCodeFailure(err);
@@ -579,6 +681,7 @@
       .forEach(function (r) { kv.appendChild(el("dt", null, r[0])); kv.appendChild(el("dd", null, r[1])); });
     inner.appendChild(kv);
     inner.appendChild(el("p", "text-muted", p.description));
+    if (p.academicOnly) inner.appendChild(el("p", "text-muted", "Enrollment eligibility is verified against the official academic record."));
     if (p.demo) { var b = el("p"); b.appendChild(demoBadge()); inner.appendChild(b); }
     card.appendChild(inner);
     box.appendChild(card);
@@ -834,6 +937,8 @@
     openExam: openExam,
     openJoin: openJoin,
     examTakeUrl: examTakeUrl,
+    skeleton: skeleton,
+    whenLine: whenLine,
     renderBlocks: renderBlocks,
     mathNode: mathNode,
     linkFor: linkFor,

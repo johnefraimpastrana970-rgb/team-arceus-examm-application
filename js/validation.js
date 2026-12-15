@@ -75,9 +75,10 @@
     return /^\+639\d{9}$/.test(normalizePhone(v)) ? "" : "Enter a PH mobile number, e.g. 0917 123 4567.";
   }
 
-  function otp(value) {
+  function otp(value, length) {
     var v = String(value || "");
-    if (v.length !== otpRules.length) return "Enter all " + otpRules.length + " digits.";
+    var expectedLength = Number.isInteger(length) && length > 0 ? length : otpRules.length;
+    if (v.length !== expectedLength) return "Enter all " + expectedLength + " digits.";
     return /^\d+$/.test(v) ? "" : "The code contains digits only.";
   }
 

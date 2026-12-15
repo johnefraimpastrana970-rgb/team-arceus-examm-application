@@ -27,6 +27,10 @@
   var stepperEl = document.getElementById("login-stepper");
   var factorArea = document.getElementById("factor-area");
 
+  // Unified gateway (index.html) hand-off: pre-fills the field only — the
+  // student still completes every verification step below.
+  if (ExamApp.gatewayHandoff) idInput.value = ExamApp.gatewayHandoff.take("student") || idInput.value;
+
   var FACTOR_LABELS = {
     "email-otp": "E-mail code",
     "passkey": "Fingerprint",
@@ -64,28 +68,6 @@
       stepperEl.appendChild(li);
     });
     ui.setStepper(stepperEl, currentIndex());
-  }
-
-  function canBypass() {
-    return api.isMock() && cfg.auth.allowMockBiometricBypass;
-  }
-
-  function mountBypass(view, factor) {
-    var slot = view.querySelector("[data-bypass]");
-    if (!slot || !canBypass()) return;
-    var el = ui.cloneTemplate("tpl-bypass");
-    el.querySelector("[data-skip]").addEventListener("click", function (e) {
-      var btn = e.currentTarget;
-      ui.setBusy(btn, true, "Skipping");
-      api.bypassFactor(login.loginId, factor).then(function (next) {
-        login = next;
-        advance();
-      }).catch(function (err) {
-        ui.setBusy(btn, false);
-        handleFlowError(err);
-      });
-    });
-    slot.appendChild(el);
   }
 
   function showView(view) {
@@ -177,7 +159,8 @@
     ui.showStep(root, "finishing");
     api.completeLogin(login.loginId).then(function (session) {
       auth.startSession(session);
-      window.location.replace(cfg.routes.dashboard);
+      // Back to the page that asked for sign-in, if it is safe (route guard).
+      window.location.replace(ExamApp.guard ? ExamApp.guard.takeReturn("student") : cfg.routes.dashboard);
     }).catch(function (err) {
       ui.showStep(root, "verify", false);
       handleFlowError(err);
@@ -263,7 +246,6 @@
     backBtn.hidden = !canChoose;
     backBtn.addEventListener("click", renderBiometricChoice);
     showView(view);
-    mountBypass(view, "passkey");
 
     ExamApp.passkey.capability().then(function (cap) {
       if (!cap.available) {
@@ -357,7 +339,6 @@
     backBtn.hidden = !canChoose;
     backBtn.addEventListener("click", renderBiometricChoice);
     showView(view);
-    mountBypass(view, "face");
 
     function setProgress(pct, label) {
       progress.hidden = false;

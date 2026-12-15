@@ -41,7 +41,7 @@ a.app-header__brand:hover .app-header__title {
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-4) var(--space-3) var(--space-6);
-  background: rgba(14, 14, 17, 0.92);
+  background: var(--ui-glass-2);
   border-right: 1px solid var(--color-border-subtle);
   scrollbar-width: thin;
   z-index: 5;
@@ -161,7 +161,7 @@ a.app-header__brand:hover .app-header__title {
   margin-right: var(--space-2);
   padding: 0;
   border: 0;
-  background: #17171b;
+  background: var(--ui-panel-5);
   color: var(--color-gold-bright);
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
@@ -194,7 +194,7 @@ a.app-header__brand:hover .app-header__title {
     transform: translateX(-105%);
     visibility: hidden;
     transition: transform var(--dur-med) var(--ease-out), visibility 0s linear var(--dur-med);
-    background: #0e0e11;
+    background: var(--ui-base-2);
     box-shadow: 12px 0 40px rgba(0, 0, 0, 0.55);
   }
   .app-shell--drawer-open .side-nav {
@@ -233,7 +233,7 @@ a.app-header__brand:hover .app-header__title {
   min-height: 42px;
   padding: 0 var(--space-3) 0 var(--space-3);
   border: 0;
-  background: #17171b;
+  background: var(--ui-panel-5);
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
   color: var(--color-gold-bright);
   font-family: var(--font-display);
@@ -247,7 +247,7 @@ a.app-header__brand:hover .app-header__title {
 
 .menu__button:hover,
 .menu.is-open .menu__button {
-  background: #1f1d18;
+  background: var(--tint-warm-6);
   box-shadow: inset 0 0 0 1px var(--color-gold);
 }
 
@@ -279,7 +279,7 @@ a.app-header__brand:hover .app-header__title {
   z-index: 40;
   width: 260px;
   padding: var(--space-2);
-  background: #121215;
+  background: var(--ui-panel-1);
   border: 1px solid var(--color-gold);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.6);
   animation: menu-in var(--dur-fast) var(--ease-out);
@@ -345,7 +345,7 @@ a.app-header__brand:hover .app-header__title {
 .menu__item:hover,
 .menu__item:focus-visible {
   outline: none;
-  background: #1d1b17;
+  background: var(--tint-warm-5);
   color: var(--color-gold-bright);
   box-shadow: inset 3px 0 0 var(--color-orange);
 }
@@ -365,8 +365,8 @@ a.app-header__brand:hover .app-header__title {
 
 .menu__item--danger:hover,
 .menu__item--danger:focus-visible {
-  color: #ff7a70;
-  background: #24120f;
+  color: var(--color-danger-bright);
+  background: var(--tint-red-2);
 }
 
 .menu__sep {
@@ -484,6 +484,14 @@ a.app-header__brand:hover .app-header__title {
   font-size: 1.5rem;
   font-weight: var(--fw-bold);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  overflow: hidden;
+}
+
+.profile-hero__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: inherit;
 }
 
 .profile-hero__name {
@@ -566,8 +574,8 @@ a.app-header__brand:hover .app-header__title {
   min-height: 40px;
   padding: 6px 8px;
   border: 0;
-  background: #141418;
-  box-shadow: inset 0 0 0 1px #24242a;
+  background: var(--ui-panel-3);
+  box-shadow: inset 0 0 0 1px var(--ui-line-3);
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--fs-sm);
@@ -585,7 +593,7 @@ a.app-header__brand:hover .app-header__title {
 
 .cal__day.is-outside {
   color: #5c5a54;
-  background: #101013;
+  background: var(--ui-sunken-2);
 }
 
 .cal__day.is-today {
@@ -624,7 +632,7 @@ a.app-header__brand:hover .app-header__title {
 
 .cal__event {
   padding: var(--space-3);
-  background: #141418;
+  background: var(--ui-panel-3);
   box-shadow: inset 3px 0 0 var(--color-orange);
 }
 
@@ -645,7 +653,7 @@ a.app-header__brand:hover .app-header__title {
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid #222227;
+  border-bottom: 1px solid var(--ui-line);
 }
 
 .setting:last-of-type {
@@ -675,7 +683,7 @@ a.app-header__brand:hover .app-header__title {
   margin: 0;
   appearance: none;
   -webkit-appearance: none;
-  background: #26262c;
+  background: var(--ui-track);
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
   cursor: pointer;
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
@@ -707,6 +715,69 @@ a.app-header__brand:hover .app-header__title {
   box-shadow: inset 0 0 0 2px var(--color-text);
 }
 
+/* Theme picker: two radio buttons styled as a segmented control */
+.setting.setting--fieldset {   /* beats .setting:last-of-type (only fieldset) */
+  flex-wrap: wrap;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+  min-inline-size: 0;
+}
+
+.setting--fieldset > legend {
+  float: left;          /* lets the legend sit in the flex row */
+  padding: 0;
+}
+
+.theme-choice {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: 3px;
+  background: var(--ui-track);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.theme-choice__opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.theme-choice__opt input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.theme-choice__opt:has(input:checked) {
+  background: linear-gradient(90deg, var(--color-orange), var(--color-gold));
+  color: var(--color-text-on-accent);
+}
+
+.theme-choice__opt:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.theme-choice__swatch {
+  width: 14px;
+  height: 14px;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.6);
+}
+
+.theme-choice__swatch--dark  { background: #0b0b0d; }
+.theme-choice__swatch--light { background: #f3f0ea; }
+
 .btn--danger {
   background: transparent;
   color: var(--color-danger);
@@ -714,7 +785,7 @@ a.app-header__brand:hover .app-header__title {
 }
 
 .btn--danger:hover {
-  background: #24120f;
+  background: var(--tint-red-2);
   box-shadow: inset 0 0 0 1px var(--color-danger);
 }
 

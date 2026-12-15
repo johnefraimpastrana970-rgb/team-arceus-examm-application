@@ -21,8 +21,10 @@
       masterlist: "masterlist.html",              // masterlist.html?q=<search>&id=<studentId>
       teachers: "teachers.html",                  // teachers.html?q=<search>&id=<employeeId>
       imports: "imports.html",                    // imports.html?kind=student|teacher&batch=<batchId>
+      academic: "academic.html",
       classMasterlists: "class-masterlists.html",
       activity: "activity.html",
+      requests: "appeals.html",                   // appeals.html?status=open&ref=<reference>
     }),
 
     /* Super Admins sign in with their Gmail and a password they create. */

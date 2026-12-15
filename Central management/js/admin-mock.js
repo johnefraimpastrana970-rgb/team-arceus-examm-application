@@ -549,12 +549,12 @@
   var HONORIFICS = ["", "Engr.", "Dr.", "Prof.", "Mr.", "Ms.", "Mrs.", "Arch."];
   var NAME_RE = /^[\p{L}][\p{L} .'-]*$/u;
 
-  function teacherIdPattern() { var t = ExamApp.teacherConfig; return t && t.employeeIdPattern ? t.employeeIdPattern : /^T-\d{4}-\d{4}$/; }
+  function teacherIdPattern() { var t = ExamApp.teacherConfig; return t && t.employeeIdPattern ? t.employeeIdPattern : /^[A-Z0-9][A-Z0-9-]{3,19}$/; }
 
   function validateTeacher(input) {
     var p = [];
     var id = CM.normId(input.employeeId);
-    if (!teacherIdPattern().test(id)) p.push("Employee ID must look like T-2026-0001.");
+    if (!teacherIdPattern().test(id)) p.push("Employee ID must be 4-20 letters, numbers or hyphens.");
     var hon = str(input.honorific, 10);
     if (HONORIFICS.indexOf(hon) === -1) p.push("Honorific must be blank or one of: " + HONORIFICS.slice(1).join(", ") + ".");
     var last = str(input.lastName, 60), first = str(input.firstName, 60);
@@ -713,6 +713,26 @@
       return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Masterlist imports need the live database."));
     };
   });
+
+  ["listAcademicAssignments", "saveAcademicAssignment", "setAcademicAssignmentStatus",
+   "retryAcademicProvisioning", "previewAcademicAssignments", "importAcademicAssignments"].forEach(function (name) {
+    A[name] = function () {
+      return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Academic assignment provisioning requires the live database."));
+    };
+  });
+
+  ["listTeacherAppeals", "getTeacherAppeal", "reviewTeacherAppeal"].forEach(function (name) {
+    A[name] = function () {
+      return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Teacher appeal review requires the live database."));
+    };
+  });
+
+  A.listExamReviews = function () {
+    return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Examination review requires the live database."));
+  };
+  A.decideExam = function () {
+    return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Examination review requires the live database."));
+  };
 
   ExamApp.adminApi.registerAdapter("mock", A);
 

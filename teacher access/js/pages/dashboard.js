@@ -145,7 +145,7 @@
       render(d);
     }).catch(function (err) {
       if (mine !== requestNo) return;
-      if (err && (err.code === "SESSION_INVALID" || err.code === "ACCOUNT_INACTIVE")) { ExamApp.teacherAuth.signOut(); return; }
+      if (ExamApp.teacherAuth.isAuthError(err)) { ExamApp.teacherAuth.signOut(err); return; }
       var forged = err && err.code === "NOT_FOUND";
       REGIONS.forEach(function (r) {
         ui.renderState(region(r), { tone: forged ? "warning" : "error", title: forged ? "Not available" : "Unable to load", text: ui.errorMessage(err) });

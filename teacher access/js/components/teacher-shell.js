@@ -6,7 +6,7 @@
    (js/components/app-shell.js) is untouched.
 
    Usage:  ExamApp.teacherShell.init("dashboard").then(function (ctx) {
-             ctx.session  // from sessionStorage (token + employee ID only)
+             ctx.session  // local session plus optional tab-scoped Supabase identity
              ctx.profile  // from teacherApi.getProfile — server-checked role,
                           // status and permissions
            });
@@ -82,18 +82,18 @@
   /* ---- header -------------------------------------------------------------- */
 
   function renderHeader(el, page, session) {
+    var profileRoute = routes.profile || "profile.html";
     el.innerHTML =
       '<div class="app-header__inner">' +
         '<button class="app-header__nav-toggle" type="button" aria-controls="side-nav" aria-expanded="false" data-nav-toggle>' +
           icon("burger", "app-header__nav-icon") + '<span class="visually-hidden">Open navigation</span></button>' +
         '<a class="app-header__brand" href="' + routes.dashboard + '"' + (page === "dashboard" ? ' aria-current="page"' : "") + ">" +
-          '<div class="crest crest--sm"><img class="crest__img" src="' + tcfg.imageBase + 'crest-placeholder.svg" alt="" width="40" height="40"></div>' +
+          '<div class="crest crest--sm"><img class="crest__img" src="' + tcfg.imageBase + 'engineering-logo.png" alt="" width="40" height="40"></div>' +
           '<div class="app-header__titles">' +
             '<span class="app-header__eyebrow">ICCT Engineering · Teacher Portal</span>' +
             '<span class="app-header__title">Online Examination</span>' +
           "</div><span class=\"visually-hidden\">— Teacher dashboard</span></a>" +
         '<div class="app-header__actions">' +
-          (api.isMock() ? '<span class="badge badge--mock t-mock-flag" title="Simulated data stored only in this browser">Mock data</span>' : "") +
           '<div class="app-header__user"><span class="visually-hidden">Signed in as</span>' +
             '<span class="app-header__user-id">' + esc(session.employeeId) + "</span>" +
             '<span class="app-header__user-email">' + esc(session.maskedEmail || "") + "</span></div>" +
@@ -104,6 +104,7 @@
             '<div class="menu__panel" id="account-menu" hidden>' +
               '<p class="menu__who"><span>Signed in as</span><strong data-who>' + esc(session.employeeId) + "</strong><span data-who-dept></span></p>" +
               '<ul class="menu__list" role="menu" aria-label="Account menu">' +
+                '<li role="none"><a class="menu__item" role="menuitem" href="' + profileRoute + '">' + icon("profile") + "<span>Profile viewer</span></a></li>" +
                 '<li role="none"><button class="menu__item menu__item--danger" role="menuitem" type="button" data-logout>' + icon("logout") + "<span>Log out</span></button></li>" +
               "</ul></div></div></div></div>";
   }
@@ -274,13 +275,15 @@
     renderReturnNav(page);
 
     return api.getProfile(session.token).then(function (profile) {
+      // Server profile must be an active teacher (route guard, deny by default).
+      if (ExamApp.guard && !ExamApp.guard.admit("teacher", profile)) return new Promise(function () {});
       var dept = document.querySelector("[data-who-dept]");
       if (dept) dept.textContent = profile.fullName;
       document.documentElement.removeAttribute("data-auth-pending");
       return { session: session, profile: profile };
     }, function (err) {
-      if (err && (err.code === "SESSION_INVALID" || err.code === "ACCOUNT_INACTIVE")) {
-        ExamApp.teacherAuth.signOut();
+      if (ExamApp.teacherAuth.isAuthError(err)) {
+        ExamApp.teacherAuth.signOut(err);
         return new Promise(function () {});
       }
       document.documentElement.removeAttribute("data-auth-pending");

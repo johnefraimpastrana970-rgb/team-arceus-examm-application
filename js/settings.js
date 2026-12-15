@@ -10,9 +10,11 @@
   var motion = document.getElementById("pref-motion");
   var text = document.getElementById("pref-text");
   var status = document.getElementById("settings-status");
+  var themes = document.querySelectorAll('input[name="pref-theme"]');
 
   function sync() {
     var p = prefs.get();
+    Array.prototype.forEach.call(themes, function (r) { r.checked = r.value === p.theme; });
     motion.checked = p.motion === "reduce";
     text.checked = p.textSize === "large";
   }
@@ -21,6 +23,14 @@
     status.textContent = "";
     setTimeout(function () { status.textContent = msg; }, 50);
   }
+
+  Array.prototype.forEach.call(themes, function (r) {
+    r.addEventListener("change", function () {
+      if (!r.checked) return;
+      prefs.set("theme", r.value);
+      announce((r.value === "light" ? "Light" : "Dark") + " mode on. Saved.");
+    });
+  });
 
   motion.addEventListener("change", function () {
     prefs.set("motion", motion.checked ? "reduce" : "system");

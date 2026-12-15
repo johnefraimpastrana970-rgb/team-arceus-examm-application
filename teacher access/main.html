@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Teacher Sign In · ICCT Engineering Online Examination</title>
-  <link rel="icon" href="student%20access/img/crest-placeholder.svg" type="image/svg+xml">
+  <link rel="icon" href="student%20access/img/engineering-logo.png" type="image/png">
   <script src="../js/preferences.js"></script>
 
   <!-- PROVISIONAL fonts (reference typeface not yet supplied) — see student access/css/tokens.css -->
@@ -35,7 +36,7 @@
     <div class="auth-layout__inner">
 
       <header class="brand">
-        <div class="crest"><img class="crest__img" src="student%20access/img/crest-placeholder.svg" alt="" width="120" height="120"></div>
+        <div class="crest"><img class="crest__img" src="student%20access/img/engineering-logo.png" alt="" width="120" height="120"></div>
         <p class="brand__eyebrow">ICCT Engineering · Teacher Portal</p>
         <h1 class="brand__title">Online <span class="brand__title-accent">Examination</span></h1>
         <span class="brand__rule" aria-hidden="true"></span>
@@ -47,7 +48,7 @@
         <div data-step="id">
           <div class="panel__header">
             <h2 class="panel__title" id="signin-title">Teacher Sign In</h2>
-            <p class="panel__subtitle">Enter your Employee ID. We'll send a one-time code to your institutional Gmail.</p>
+            <p class="panel__subtitle">Enter your Employee ID. Active database-backed teachers receive a one-time code at their registered Gmail.</p>
           </div>
 
           <div class="alert cut-frame" id="signin-alert" role="alert" tabindex="-1" hidden></div>
@@ -59,10 +60,10 @@
                 <div class="input-frame cut-frame cut-frame--sm">
                   <input class="input" id="employee-id" name="employeeId" type="text"
                          autocomplete="username" autocapitalize="characters" spellcheck="false"
-                         placeholder="T-2026-0001" required aria-describedby="employee-id-hint employee-id-error">
+                         placeholder="Enter your Employee ID" required aria-describedby="employee-id-hint employee-id-error">
                 </div>
               </div>
-              <p class="field__hint" id="employee-id-hint">Only teachers with an active institutional account can sign in.</p>
+              <p class="field__hint" id="employee-id-hint">Enter your 4-20 character Employee ID. Only active teachers can sign in.</p>
               <p class="field__error" id="employee-id-error" hidden></p>
             </div>
 
@@ -96,14 +97,16 @@
         </div>
       </section>
 
-      <p class="t-sign-in-note">Students sign in through the Student Portal.</p>
+      <p class="t-sign-in-note">Students sign in through the Student Portal. <a href="../index.html">All sign-in options</a></p>
     </div>
   </main>
 
   <!-- Shared core -->
-  <script src="../js/config.js"></script>
+  <script src="../js/config.js?v=live-only-20261213"></script>
+  <script src="../js/supabase-config.js"></script>
   <script src="../js/validation.js"></script>
   <script src="../js/services/api.js"></script>
+  <script src="../js/services/portal-identity-auth.js"></script>
   <script src="../js/ui.js"></script>
   <script src="../js/components/otp-verifier.js"></script>
   <!-- Teacher Portal -->
@@ -111,21 +114,12 @@
   <script src="js/permissions/policy.js"></script>
   <script src="js/components/teacher-ui.js"></script>
   <script src="js/services/teacher-api.js"></script>
-  <!-- MOCK ONLY: remove when a live adapter is registered -->
-  <script src="../js/classroom/classroom-demo-data.js"></script>
-  <script src="js/mock/teacher-mock-data.js"></script>
-  <script src="../js/mock/central-masterlist-data.js"></script>
-  <script src="../js/shared/central-masterlist-store.js"></script>
-  <script src="../js/shared/posted-exam-store.js"></script>
-  <script src="js/services/teacher-mock.js"></script>
-  <script src="js/services/teacher-mock-academic.js"></script>
-  <script src="js/services/teacher-mock-exams.js"></script>
-  <script src="js/services/teacher-mock-grading.js"></script>
-  <script src="js/services/teacher-mock-masterlist.js"></script>
-  <script src="js/services/teacher-mock-posts.js"></script>
-  <script src="js/services/teacher-mock-support.js"></script>
+  <script src="../js/security/security-log.js"></script>
+  <script src="../js/security/access-policy.js"></script>
+  <script src="../js/security/route-guard.js"></script>
   <script src="js/teacher-auth.js"></script>
+  <script src="js/services/teacher-live-auth.js"></script>
+  <script src="../js/security/gateway-handoff.js"></script>
   <script src="js/pages/sign-in.js"></script>
-  <script src="js/mock/teacher-dev-panel.js"></script>
 </body>
 </html>

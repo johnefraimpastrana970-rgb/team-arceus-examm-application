@@ -1,10 +1,8 @@
 /* ==========================================================================
    TEACHER ACCESS — Examination Management Center.
-   Lifecycle: Draft → (Submit) → Pending approval → Approved → Published
-                                 ↘ Returned → edit → Draft …    → Archived
-   Formal examinations (Prelim / Midterm / Final / Special) always need
-   department approval; the server derives that from the type. Every button
-   is a request — the server decides, and its answer is shown.
+   Lifecycle: Draft → (Submit) → Ready → Published → Archived
+   No examination type needs department approval. Every button is a
+   request — the server decides, and its answer is shown.
    ========================================================================== */
 (function (ExamApp) {
   "use strict";
@@ -17,7 +15,16 @@
     var can = function (a) { return ExamApp.teacherPolicy.can(ctx.profile, a); };
     var status = T.param("status");
     var q = "";
-    ctx.root.appendChild(T.pageHead("Examination Center", "Create, submit for approval, publish and manage your examinations.", [
+    var X = ctx.session && ctx.session.identitySession ? ExamApp.teacherTransfer : null;   // live sign-in
+    ctx.root.appendChild(T.pageHead("Examination Center", "Create, post and manage your examinations. No approval is needed.", X ? [
+      T.btn("New examination", { primary: true, onClick: newExam }),
+      T.btn("Import examination", { onClick: function () {
+        X.importExam(ctx, { classId: T.param("class") || undefined, onDone: function (exam) {
+          window.location.href = R.examEditor + "?id=" + encodeURIComponent(exam.id);
+        } });
+      } }),
+      h("a", { class: "btn btn--ghost btn--sm", href: R.examPosts }, "Post an Exam"),
+    ] : [
       T.btn("New examination", { primary: true, onClick: newExam }),
       can("upload.manage") && can("exam.code") ? h("a", { class: "btn btn--ghost btn--sm", href: R.examPosts + "?new=1" }, "Post an exam (file + code)") : null,
       can("exam.code") ? h("a", { class: "btn btn--ghost btn--sm", href: R.examCodes }, "Exam codes") : null,
@@ -47,9 +54,9 @@
         { label: "Examination", render: function (e) {
           return h("div", null, [h("a", { href: R.examPreview + "?id=" + encodeURIComponent(e.id) }, e.title),
             e.reviewNote && e.status === "returned" ? h("p", { class: "t-cell-note t-cell-note--warn" }, "Returned: " + e.reviewNote) : null,
-            e.demoShared ? h("p", { class: "t-cell-note" }, "Shared with the Student Portal demo class") : null]);
+          ]);
         } },
-        { label: "Type", render: function (e) { return e.type + (e.requiresApproval ? " · approval required" : ""); } },
+        { label: "Type", render: function (e) { return e.type; } },
         { label: "Class", render: function (e) { return h("a", { href: T.links.cls(e.classId) }, e.subjectCode + " · " + e.section); } },
         { label: "Opens", render: function (e) { return e.availableAt ? T.dayTime(e.availableAt) : "Not set"; } },
         { label: "Items", num: true, render: function (e) { return e.questionCount + " / " + e.totalPoints + " pts"; } },
@@ -59,6 +66,7 @@
     }
 
     function actions(e) {
+      if (X) return liveActions(e);
       var a = [];
       var editable = e.status === "draft" || e.status === "returned";
       if (editable && !e.classArchived) a.push(h("a", { class: "btn btn--ghost btn--sm", href: R.examEditor + "?id=" + encodeURIComponent(e.id) }, "Edit"));
@@ -73,6 +81,26 @@
       return h("div", { class: "t-row-actions" }, a);
     }
 
+    /* Live database: only what the database supports (no file uploads / exam codes yet). */
+    function liveActions(e) {
+      var a = [];
+      var editable = e.status === "draft" || e.status === "returned";
+      var step = X.postStep(e);
+      if (editable && !e.classArchived) a.push(h("a", { class: "btn btn--ghost btn--sm", href: R.examEditor + "?id=" + encodeURIComponent(e.id) }, "Edit"));
+      a.push(h("a", { class: "btn btn--ghost btn--sm", href: R.examPreview + "?id=" + encodeURIComponent(e.id) }, "Preview"));
+      if (step) a.push(T.btn(step.label, { primary: true, onClick: function () {
+        X.postExam(ctx, e).then(function (res) { if (res) reload(); }, function (err) {
+          T.showError(ctx.alert, err, { title: "Not posted" });
+          if (err && (err.code === "VERSION_CONFLICT" || err.code === "APPROVAL_REQUIRED")) reload();
+        });
+      } }));
+      if (e.status === "published" || e.status === "archived") a.push(h("a", { class: "btn btn--ghost btn--sm", href: R.grades + "?exam=" + encodeURIComponent(e.id) }, "Grades"));
+      a.push(T.btn("Export", { onClick: function () { X.exportExam(ctx, e.id).catch(function (err) { T.showError(ctx.alert, err); }); }, aria: "Export " + e.title }));
+      a.push(T.btn("Duplicate", { onClick: function () { duplicate(e); } }));
+      if (e.status !== "archived" && e.status !== "pending") a.push(T.btn("Archive", { danger: true, onClick: function () { archive(e); } }));
+      return h("div", { class: "t-row-actions" }, a);
+    }
+
     function run(method, e, okMsg) {
       return api[method](ctx.token, e.id, { baseVersion: e.version }).then(function () { T.announce(okMsg); reload(); },
         function (err) { T.showError(ctx.alert, err); if (err.code === "VERSION_CONFLICT") reload(); });
@@ -80,8 +108,7 @@
 
     function publish(e) {
       T.confirm({ title: "Publish " + e.title + "?", confirmLabel: "Publish",
-        message: "Students in " + e.subjectCode + " · " + e.section + " will see it and can start it when it opens (" + (e.availableAt ? T.dayTime(e.availableAt) : "not set") + ")." +
-          (ExamApp.teacherApi.isMock() ? " Mock mode: this only changes the Teacher Portal mock store — the Student Portal mock is not updated." : "") })
+        message: "Students in " + e.subjectCode + " · " + e.section + " will see it and can start it when it opens (" + (e.availableAt ? T.dayTime(e.availableAt) : "not set") + ")." })
         .then(function (y) { if (y) run("publishExam", e, "Published."); });
     }
 
@@ -99,6 +126,8 @@
 
     function newExam() {
       api.listClasses(ctx.token).then(function (cls) {
+        // Live: only provisioned, active classes can hold examinations.
+        if (X) cls = cls.filter(function (c) { return c.classId && c.classStatus === "active" && c.assignmentStatus === "active"; });
         if (!cls.length) return T.showError(ctx.alert, { message: "You need an active class before creating an examination." }, { title: "No classes" });
         var f = T.field({ label: "Class", type: "select", options: cls.map(function (c) { return [c.id, c.subjectCode + " · " + c.section + " — " + c.subjectTitle]; }), value: T.param("class") || undefined });
         T.dialog({ title: "New examination", eyebrow: "Examination Center", body: f.wrap,

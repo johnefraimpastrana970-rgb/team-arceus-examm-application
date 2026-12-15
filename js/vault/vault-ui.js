@@ -196,7 +196,7 @@
           });
         }).catch(function (err) {
           ui.setBusy(sendBtn, false);
-          if (err && err.code === "SESSION_INVALID") { finish(false, err); return; }
+          if (ExamApp.auth.isAuthError(err)) { finish(false, err); return; }
           ui.showAlert(alertEl, { title: "Unable to send code", message: ui.errorMessage(err) });
         });
       });
@@ -309,7 +309,7 @@
 
   /* Session errors on vault pages send the student back to sign-in. */
   function handleSessionError(err) {
-    if (err && err.code === "SESSION_INVALID") { ExamApp.auth.signOut(); return true; }
+    if (ExamApp.auth.isAuthError(err)) { ExamApp.auth.signOut(err); return true; }
     return false;
   }
 

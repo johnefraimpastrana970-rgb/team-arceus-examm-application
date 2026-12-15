@@ -29,8 +29,17 @@
     if (type === "identification") q.answer = [];
     if (type === "enumeration") q.answer = { count: 2, items: [] };
     if (type === "essay") { q.answer = null; q.guide = ""; q.points = 10; }
+    if (type === "math") {
+      q.points = 10; q.solution = "required"; q.final = "required"; q.grading = "manual";
+      q.answer = { answers: [], unit: "", unitRequired: false, showUnit: false, tolerance: {}, sigFigs: 0 };
+      q.rubric = []; q.symbols = { add: [], remove: [] }; q.guide = "";
+    }
     return q;
   }
+
+  function blankInfo() { return { about: "", description: "", objectives: "", level: "", topics: [], subtopics: [], gradingMethod: "manual" }; }
+  function listText(a) { return (a || []).join(", "); }
+  function textToList(s) { return String(s || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean); }
 
   T.page("exams", function (ctx) {
     var examId = T.param("id"), classId = T.param("class");
@@ -68,7 +77,8 @@
           }
           exam = { classId: classId, title: "", type: "Quiz", examType: "mixed", instructions: "", availableAt: "", deadline: "",
             durationMinutes: 60, attemptsAllowed: 1, settings: { shuffleQuestions: true, shuffleChoices: true, tools: [] },
-            sections: [{ id: rid("sec-"), title: "Part I", questions: [] }] };
+            sections: [{ id: rid("sec-"), title: "Part I", questions: [] }],
+            info: blankInfo(), math: { groups: [], approved: false }, codeRequired: false };
           version = null; serverIssues = [];
           render();
           offerRecovery(null);
@@ -80,6 +90,7 @@
       exam = { id: e.id, classId: e.classId, title: e.title, type: e.type, examType: e.examType, instructions: e.instructions,
         availableAt: e.availableAt, deadline: e.deadline, durationMinutes: e.durationMinutes, attemptsAllowed: e.attemptsAllowed,
         settings: e.settings || { tools: [] }, sections: e.sections.length ? e.sections : [{ id: rid("sec-"), title: "Part I", questions: [] }],
+        info: Object.assign(blankInfo(), e.info || {}), math: e.math || { groups: [], approved: false }, codeRequired: !!e.codeRequired,
         status: e.status, reviewNote: e.reviewNote, history: e.history };
       version = e.version; serverIssues = e.issues || [];
       dirty = false;
@@ -105,6 +116,8 @@
           { label: "Restore my changes", primary: true, onClick: function () {
             var keep = { id: exam.id, status: exam.status, reviewNote: exam.reviewNote, history: exam.history };
             exam = Object.assign(local.data, keep);
+            exam.info = Object.assign(blankInfo(), exam.info || {});
+            exam.math = exam.math || { groups: [], approved: false };
             if (local.baseVersion != null) version = local.baseVersion;
             dirty = true; render(); statusLine.textContent = "Restored unsaved changes · not saved yet";
           } }] });
@@ -116,6 +129,7 @@
       clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(writeLocal, X.draftAutosaveMs);
       summary();
+      queueSymbols();
     }
 
     /* ---- render ----------------------------------------------------------------- */
@@ -123,6 +137,7 @@
       head.innerHTML = "";
       form.innerHTML = "";
       var cls = classes.filter(function (c) { return c.id === exam.classId; })[0];
+      mathClass = isMathClass(cls);
       head.appendChild(T.pageHead(exam.id ? "Edit examination" : "New examination", cls ? cls.subjectCode + " · " + cls.section + " — " + cls.subjectTitle : "", [
         h("a", { class: "btn btn--ghost btn--sm", href: R.exams }, "Examination Center"),
         exam.id ? h("a", { class: "btn btn--ghost btn--sm", href: R.examPreview + "?id=" + encodeURIComponent(exam.id) }, "Preview") : null,
@@ -137,7 +152,8 @@
       var f = {
         title: T.field({ label: "Title", value: exam.title, maxlength: 160, required: true }),
         type: T.field({ label: "Examination type", type: "select", options: X.types.map(function (t) { return [t, t]; }), value: exam.type }),
-        examType: T.field({ label: "Format", type: "select", options: Object.keys(X.formats).map(function (k) { return [k, X.formats[k]]; }), value: exam.examType }),
+        examType: T.field({ label: "Format", type: "select", options: Object.keys(X.formats).filter(function (k) { return k !== "math" || mathClass || exam.examType === "math"; })
+          .map(function (k) { return [k, X.formats[k]]; }), value: exam.examType }),
         classId: T.field({ label: "Class", type: "select", options: classes.map(function (c) { return [c.id, c.subjectCode + " · " + c.section]; }), value: exam.classId }),
         availableAt: T.field({ label: "Opens", type: "datetime-local", value: T.toLocalInput(exam.availableAt), cls: "t-field--half" }),
         deadline: T.field({ label: "Closes", type: "datetime-local", value: T.toLocalInput(exam.deadline), cls: "t-field--half" }),
@@ -146,7 +162,20 @@
         instructions: T.field({ label: "Instructions for students", type: "textarea", rows: 3, value: exam.instructions, maxlength: 4000 }),
       };
       var approvalNote = h("p", { class: "t-cell-note" });
-      function syncApproval() { approvalNote.textContent = X.approvalTypes.indexOf(exam.type) !== -1 ? "Department approval is required before publishing (Prelim, Midterm, Final and Special examinations)." : "No department approval is needed for this type."; }
+      var code = T.field({ label: "Students must enter an examination code to start", type: "checkbox", value: !!exam.codeRequired });
+      code.input.addEventListener("change", function () { exam.codeRequired = code.input.checked; syncApproval(); changed(); });
+      function syncApproval() {
+        var quiz = X.quizTypes.indexOf(exam.type) !== -1;
+        var practice = X.practiceTypes.indexOf(exam.type) !== -1;
+        approvalNote.textContent = quiz
+          ? (practice ? "Practice quiz (not counted toward the grade). " : "Graded quiz. ") +
+            "Students open it from their class during the schedule you set — no examination code, no department approval."
+          : "Formal examination. No approval needed — post it to the class when it is ready." +
+            (exam.codeRequired ? " Students must also enter the examination code you share; the code never replaces sign-in or enrollment checks."
+              : " Tick the box below if students must enter an examination code.");
+        code.wrap.hidden = quiz;
+        if (quiz) exam.codeRequired = false;
+      }
       syncApproval();
       Object.keys(f).forEach(function (k) {
         f[k].input.addEventListener(f[k].input.tagName === "SELECT" ? "change" : "input", function () {
@@ -155,6 +184,8 @@
           if (k === "durationMinutes" || k === "attemptsAllowed") v = +v;
           exam[k] = v;
           if (k === "type") syncApproval();
+          // Math symbols follow the class: switching between a math and a non-math subject redraws the editor.
+          if (k === "classId" && isMathClass(classes.filter(function (c) { return c.id === v; })[0]) !== mathClass) { changed(); render(); return; }
           if (k === "examType" && v !== "mixed") renderQuestions();
           changed();
         });
@@ -171,10 +202,23 @@
       }); });
 
       form.appendChild(T.section("Details", h("div", { class: "t-grid-2" }, [
-        h("div", { class: "stack" }, [f.title.wrap, f.type.wrap, approvalNote, f.examType.wrap, f.classId.wrap]),
+        h("div", { class: "stack" }, [f.title.wrap, f.type.wrap, approvalNote, code.wrap, f.examType.wrap, f.classId.wrap]),
         h("div", { class: "stack" }, [h("div", { class: "t-row" }, [f.availableAt.wrap, f.deadline.wrap]), h("div", { class: "t-row" }, [f.durationMinutes.wrap, f.attemptsAllowed.wrap]), f.instructions.wrap]),
       ])));
+      form.appendChild(T.section("About this assessment", aboutFields(cls)));
       form.appendChild(T.section("Settings", h("div", { class: "t-grid-2" }, [sq.wrap, sc.wrap, calc.wrap, form2.wrap])));
+      // Math symbols only in math subjects, so other classes never show them.
+      if (mathClass) {
+        symbolsBox = h("div", { class: "t-symbols" });
+        form.appendChild(T.section("Math symbols for students", symbolsBox));
+        drawSymbols();
+      } else {
+        symbolsBox = null;
+        if (hasMath()) {
+          form.appendChild(T.section("Math symbols for students", h("p", { class: "t-cell-note" },
+            "Math symbols are only available in math subjects. This class is not a math subject, so remove the Math solution questions or move the examination to a math class.")));
+        }
+      }
 
       qBox = h("div", { class: "t-qbuilder" });
       form.appendChild(T.section("Questions", qBox, { actions: [T.btn("Add section", { onClick: function () {
@@ -185,14 +229,120 @@
       summaryBox = h("div", { class: "t-summary" });
       form.appendChild(h("div", { class: "t-editor__bar cut-frame" }, [summaryBox, statusLine, h("div", { class: "t-row-actions" }, [
         T.btn("Save draft", { primary: true, submit: true, small: false }),
-        T.btn("Save & submit", { small: false, onClick: submit, title: "Save, then send for approval (or mark ready when no approval is needed)" }),
+        T.btn("Save & mark ready", { small: false, onClick: submit, title: "Save, then mark it ready to post (no approval needed)" }),
       ])]));
       form.appendChild(issuesBox);
       summary();
       showIssues(serverIssues, false);
     }
 
-    var qBox, summaryBox;
+    var qBox, summaryBox, symbolsBox, symbolsTimer, mathClass = false;
+
+    function isMathClass(cls) {
+      return !!(cls && ExamApp.mathSubject && ExamApp.mathSubject.is(cls.subjectCode, cls.subjectTitle));
+    }
+
+    /* ---- about this assessment ---------------------------------------------------- */
+    function aboutFields(cls) {
+      var info = exam.info, IL = X.infoLimits;
+      var about = T.field({ label: "What is this assessment about?", type: "textarea", rows: 2, value: info.about, maxlength: IL.about, required: true,
+        hint: "In a sentence or two. This is used to choose the math symbols students get." });
+      var topics = T.field({ label: "Topics covered", value: listText(info.topics), maxlength: 1200, required: true, hint: "Separate with commas, e.g. Derivatives, Chain rule" });
+      var subtopics = T.field({ label: "Subtopics (optional)", value: listText(info.subtopics), maxlength: 2400, hint: "Separate with commas." });
+      var level = T.field({ label: "Academic level", type: "select", options: [["", "Choose…"]].concat(X.levels.map(function (l) { return [l, l]; })), value: info.level });
+      var grading = T.field({ label: "Grading method (default for new math questions)", type: "select",
+        options: Object.keys(X.gradingMethods).map(function (k) { return [k, X.gradingMethods[k]]; }), value: info.gradingMethod });
+      var desc = T.field({ label: "Description (optional)", type: "textarea", rows: 2, value: info.description, maxlength: IL.description });
+      var obj = T.field({ label: "Learning objectives (optional)", type: "textarea", rows: 2, value: info.objectives, maxlength: IL.objectives });
+      var subject = h("p", { class: "t-cell-note" }, cls ? "Subject: " + cls.subjectCode + " — " + cls.subjectTitle + " (from the class)" : "");
+      function bind(fl, key, list) {
+        fl.input.addEventListener(fl.input.tagName === "SELECT" ? "change" : "input", function () {
+          info[key] = list ? textToList(fl.input.value) : fl.input.value;
+          changed();
+          queueSymbols();
+        });
+      }
+      bind(about, "about"); bind(topics, "topics", true); bind(subtopics, "subtopics", true); bind(level, "level");
+      bind(grading, "gradingMethod"); bind(desc, "description"); bind(obj, "objectives");
+      return h("div", { class: "t-grid-2" }, [
+        h("div", { class: "stack" }, [subject, about.wrap, topics.wrap, subtopics.wrap]),
+        h("div", { class: "stack" }, [h("div", { class: "t-row" }, [level.wrap, grading.wrap]), desc.wrap, obj.wrap]),
+      ]);
+    }
+
+    /* ---- math symbols: recommended from the details, approved by the teacher ------------ */
+    function recoInput() {
+      var cls = classes.filter(function (c) { return c.id === exam.classId; })[0];
+      var prompts = [];
+      exam.sections.forEach(function (s) { s.questions.forEach(function (q) { if (q.prompt) prompts.push(q.prompt); }); });
+      return { subject: cls ? cls.subjectTitle + " " + cls.subjectCode : "", level: exam.info.level, topics: exam.info.topics,
+        subtopics: exam.info.subtopics, about: exam.info.about, description: exam.info.description, questions: prompts };
+    }
+
+    function queueSymbols() { clearTimeout(symbolsTimer); symbolsTimer = setTimeout(drawSymbols, 400); }
+
+    function hasMath() { return exam.sections.some(function (s) { return s.questions.some(function (q) { return q.type === "math"; }); }); }
+
+    function drawSymbols() {
+      if (!symbolsBox) return;
+      var CAT = ExamApp.mathCatalog, TOP = ExamApp.mathTopics;
+      symbolsBox.innerHTML = "";
+      if (!CAT || !TOP) { symbolsBox.appendChild(h("p", { class: "text-muted" }, "The symbol catalog could not load. Reload the page.")); return; }
+      var focusedId = document.activeElement && document.activeElement.id;
+      var reco = TOP.recommend(recoInput());
+      var m = exam.math;
+      var chosen = CAT.normalizeGroups(m.groups.length || m.approved ? m.groups : reco.groups);
+      symbolsBox.appendChild(h("p", { class: "t-cell-note" }, "Students only see the symbol groups you approve here, in Math solution questions. " +
+        "Recommendations come from the subject, topics, subtopics, the “about” text and the question text; each question can add or remove groups."));
+      var state = !hasMath() ? ["info", "No Math solution questions yet. You can still prepare the symbols now."]
+        : m.approved ? ["ok", "Approved. Students will see the ticked groups."]
+        : ["warn", "Not approved yet. Review the ticked groups, then approve them."];
+      symbolsBox.appendChild(h("p", { class: "t-symbols__state t-symbols__state--" + state[0], role: "status" }, state[1]));
+      var added = reco.groups.filter(function (g) { return chosen.indexOf(g) === -1; });
+      var extra = chosen.filter(function (g) { return reco.groups.indexOf(g) === -1; });
+      if (m.approved && (added.length || extra.length)) {
+        symbolsBox.appendChild(h("div", { class: "t-symbols__diff" }, [
+          h("span", null, "Your details now suggest " + [added.length ? "adding " + added.map(function (g) { return CAT.group(g).label; }).join(", ") : "",
+            extra.length ? "removing " + extra.map(function (g) { return CAT.group(g).label; }).join(", ") : ""].filter(Boolean).join(" and ") + "."),
+          T.btn("Use the recommendation", { onClick: function () { m.groups = reco.groups.slice(); m.approved = false; changed(); drawSymbols(); } }),
+        ]));
+      }
+      var list = h("ul", { class: "t-symbols__list" });
+      CAT.groups.forEach(function (g) {
+        var id = "symgrp-" + g.id;
+        var cb = h("input", { type: "checkbox", id: id, value: g.id });
+        cb.checked = chosen.indexOf(g.id) !== -1;
+        cb.disabled = !!g.always;
+        cb.addEventListener("change", function () {
+          var now = Array.prototype.slice.call(list.querySelectorAll("input:checked")).map(function (x) { return x.value; });
+          m.groups = CAT.normalizeGroups(now);
+          m.approved = false;
+          changed();
+          drawSymbols();
+        });
+        var why = reco.reasons[g.id];
+        list.appendChild(h("li", { class: "t-symbols__item" + (reco.groups.indexOf(g.id) !== -1 ? " is-reco" : "") }, [
+          cb,
+          h("label", { for: id, class: "t-symbols__label" }, [
+            h("span", { class: "t-symbols__name" }, g.label),
+            reco.groups.indexOf(g.id) !== -1 && !g.always ? h("span", { class: "badge badge--info t-symbols__badge" }, "Recommended") : null,
+            h("span", { class: "t-symbols__sample", "aria-hidden": "true" }, g.symbols.slice(0, 6).map(function (s) { return s.label; }).join("  ")),
+            h("span", { class: "t-symbols__why" }, why && !g.always ? why.join(" · ") : g.desc),
+          ]),
+        ]));
+      });
+      symbolsBox.appendChild(list);
+      symbolsBox.appendChild(h("div", { class: "t-row-actions" }, [
+        T.btn(m.approved ? "Approved" : "Approve these symbol groups", { primary: !m.approved, disabled: m.approved, onClick: function () {
+          m.groups = chosen.slice();
+          m.approved = true;
+          changed();
+          drawSymbols();
+          T.announce("Math symbols approved: " + chosen.map(function (g) { return CAT.group(g).label; }).join(", ") + ".");
+        } }),
+      ]));
+      if (focusedId) { var back = document.getElementById(focusedId); if (back && symbolsBox.contains(back)) back.focus(); }
+    }
 
     function summary() {
       if (!summaryBox) return;
@@ -222,7 +372,8 @@
         title.input.addEventListener("input", function () { sec.title = title.input.value; changed(); });
         var list = h("ol", { class: "t-qlist", start: String(number + 1) });
         sec.questions.forEach(function (q, qi) { number++; list.appendChild(questionCard(sec, q, qi, number)); });
-        var typeSel = T.field({ label: "Question type", type: "select", options: Object.keys(X.questionTypes).map(function (k) { return [k, X.questionTypes[k]]; }),
+        var typeSel = T.field({ label: "Question type", type: "select", options: Object.keys(X.questionTypes).filter(function (k) { return k !== "math" || mathClass; })
+          .map(function (k) { return [k, X.questionTypes[k]]; }),
           value: exam.examType === "mixed" ? "mcq" : exam.examType });
         if (exam.examType !== "mixed") typeSel.input.disabled = true;
         qBox.appendChild(h("fieldset", { class: "t-qsection cut-frame" }, [
@@ -238,7 +389,9 @@
           ])]),
           sec.questions.length ? list : h("p", { class: "text-muted" }, "No questions in this section yet."),
           h("div", { class: "t-qsection__add" }, [typeSel.wrap, T.btn("Add question", { onClick: function () {
-            var q = blankQuestion(typeSel.input.value); sec.questions.push(q); renderQuestions(); changed();
+            var q = blankQuestion(typeSel.input.value);
+            if (q.type === "math") q.grading = exam.info.gradingMethod || "manual";
+            sec.questions.push(q); renderQuestions(); changed();
             var el = document.getElementById("prompt-" + q.id); if (el) el.focus();
           } })]),
         ]));
@@ -342,12 +495,194 @@
           changed();
         });
         box.appendChild(h("div", { class: "stack" }, [cnt.wrap, items.wrap]));
+      } else if (q.type === "math") {
+        box.appendChild(mathSettings(q, function () { box.replaceWith(answerEditor(q)); }));
       } else {
         var g = T.field({ label: "Grading guide (only you see this)", type: "textarea", rows: 2, value: q.guide || "", maxlength: 2000, hint: "Essays are graded by you in Grades & Results." });
         g.input.addEventListener("input", function () { q.guide = g.input.value; changed(); });
         box.appendChild(g.wrap);
       }
       return box;
+    }
+
+    /* ---- Math solution question settings ----------------------------------------- */
+
+    /* A math input for the teacher: MathLive when available, LaTeX text otherwise.
+       Teachers are not limited to the students' symbol set. */
+    function mathInput(value, label, onInput) {
+      var f;
+      if (window.MathfieldElement && window.customElements && window.customElements.get("math-field")) {
+        f = document.createElement("math-field");
+        f.className = "t-mf";
+        f.setAttribute("aria-label", label);
+        var ready = false;
+        setTimeout(function () {
+          try { f.mathVirtualKeyboardPolicy = "manual"; f.popoverPolicy = "off"; } catch (e) { /* defaults are fine */ }
+          f.value = value || "";
+          ready = true;
+        }, 0);
+        f.addEventListener("input", function () { if (ready) onInput(f.value); });
+      } else {
+        f = h("input", { class: "input t-mf-text", value: value || "", "aria-label": label + " (LaTeX)", maxlength: 500, spellcheck: "false" });
+        f.addEventListener("input", function () { onInput(f.value); });
+      }
+      return f;
+    }
+
+    function mathSettings(q, redraw) {
+      var MX = X.math, a = q.answer, box = h("div", { class: "t-math" });
+      function sel(label, key, options, hint) {
+        var fl = T.field({ label: label, type: "select", options: options, value: q[key], hint: hint });
+        fl.input.addEventListener("change", function () { q[key] = fl.input.value; changed(); redraw(); });
+        return fl.wrap;
+      }
+      var modes = Object.keys(MX.modes).map(function (k) { return [k, MX.modes[k]]; });
+      var gm = Object.keys(X.gradingMethods).map(function (k) { return [k, X.gradingMethods[k]]; });
+      var gradingHint = {
+        final: "Scored automatically from the final answer (mathematically equivalent forms count). You can override any score.",
+        manual: "You grade the whole solution. The final-answer check is shown to you only as a suggestion.",
+        partial: "You award points per step below. A correct method with an arithmetic slip can still earn credit.",
+      }[q.grading];
+      box.appendChild(h("div", { class: "t-row" }, [
+        sel("Solution (working)", "solution", modes),
+        sel("Final answer", "final", modes),
+        sel("Grading", "grading", gm),
+      ]));
+      box.appendChild(h("p", { class: "t-cell-note" }, gradingHint));
+      if (q.solution === "off" && q.final === "off") box.appendChild(h("p", { class: "t-cell-note t-cell-note--warn" }, "Turn on the solution, the final answer, or both."));
+
+      /* answer key */
+      if (q.final !== "off") {
+        var key = h("fieldset", { class: "t-math__key" }, [h("legend", { class: "field__label" }, "Final answer key (only you see this)")]);
+        var answers = a.answers.length ? a.answers : [""];
+        answers.forEach(function (val, i) {
+          var row = h("div", { class: "t-math__ans" }, [
+            h("span", { class: "t-math__ans-label" }, i === 0 ? "Expected" : "Variant " + i),
+            mathInput(val, i === 0 ? "Expected final answer" : "Accepted variant " + i, function (v) {
+              a.answers[i] = v;
+              a.answers = a.answers.slice(0, MX.maxAnswers);
+              changed();
+            }),
+            i > 0 ? T.btn("Remove", { aria: "Remove variant " + i, onClick: function () { a.answers.splice(i, 1); changed(); redraw(); } }) : null,
+          ]);
+          key.appendChild(row);
+        });
+        if (!a.answers.length) a.answers = [""];
+        key.appendChild(T.btn("Add accepted variant", { disabled: a.answers.length >= MX.maxAnswers, onClick: function () {
+          a.answers.push(""); changed(); redraw();
+        } }));
+        var unit = T.field({ label: "Expected unit", value: a.unit, maxlength: 40, placeholder: "e.g. N, m/s^2, kΩ", cls: "t-field--half" });
+        unit.input.addEventListener("input", function () { a.unit = unit.input.value.trim(); changed(); });
+        var tol = T.field({ label: "Tolerance (%)", type: "number", min: 0, max: MX.maxTolerancePct, step: 0.1,
+          value: a.tolerance && a.tolerance.rel ? Math.round(a.tolerance.rel * 10000) / 100 : 0, cls: "t-field--points", hint: "0 = exact" });
+        tol.input.addEventListener("input", function () { var v = +tol.input.value; a.tolerance = v > 0 ? { rel: Math.min(v, MX.maxTolerancePct) / 100 } : {}; changed(); });
+        var sig = T.field({ label: "Significant figures", type: "number", min: 0, max: 10, value: a.sigFigs || 0, cls: "t-field--points", hint: "0 = ignore" });
+        sig.input.addEventListener("input", function () { a.sigFigs = Math.max(0, Math.min(10, Math.round(+sig.input.value || 0))); changed(); });
+        var req = T.field({ label: "A unit is required", type: "checkbox", value: !!a.unitRequired });
+        req.input.addEventListener("change", function () { a.unitRequired = req.input.checked; changed(); });
+        var show = T.field({ label: "Tell students the expected unit", type: "checkbox", value: !!a.showUnit });
+        show.input.addEventListener("change", function () { a.showUnit = show.input.checked; changed(); });
+        key.appendChild(h("div", { class: "t-row" }, [unit.wrap, tol.wrap, sig.wrap]));
+        key.appendChild(h("div", { class: "t-row" }, [req.wrap, show.wrap]));
+        key.appendChild(answerTester(q));
+        box.appendChild(key);
+      }
+
+      /* partial credit steps */
+      if (q.grading === "partial") {
+        q.rubric = q.rubric || [];
+        var rub = h("fieldset", { class: "t-math__rubric" }, [h("legend", { class: "field__label" }, "Partial-credit steps")]);
+        var total = h("p", { class: "t-cell-note" });
+        function sumNote() {
+          var s = Math.round(q.rubric.reduce(function (t, r) { return t + (+r.points || 0); }, 0) * 100) / 100;
+          total.textContent = "Steps total " + s + " of " + q.points + " point" + (q.points === 1 ? "" : "s") + (s === q.points ? "." : " — they must add up to the question's points.");
+          total.className = "t-cell-note" + (s === q.points ? "" : " t-cell-note--warn");
+        }
+        q.rubric.forEach(function (r, i) {
+          var lab = h("input", { class: "input", value: r.label, maxlength: 200, "aria-label": "Step " + (i + 1) + " description", placeholder: "e.g. Correct formula F = ma" });
+          lab.addEventListener("input", function () { r.label = lab.value; changed(); });
+          var pts = h("input", { class: "input t-math__pts", type: "number", min: 0, step: 0.5, value: r.points, "aria-label": "Step " + (i + 1) + " points" });
+          pts.addEventListener("input", function () { r.points = +pts.value || 0; changed(); sumNote(); });
+          rub.appendChild(h("div", { class: "t-math__step" }, [
+            h("span", { class: "t-math__step-no" }, String(i + 1)),
+            h("div", { class: "input-frame cut-frame cut-frame--sm t-math__step-label" }, lab),
+            h("div", { class: "input-frame cut-frame cut-frame--sm" }, pts),
+            T.btn("Remove", { aria: "Remove step " + (i + 1), onClick: function () { q.rubric.splice(i, 1); changed(); redraw(); } }),
+          ]));
+        });
+        rub.appendChild(T.btn("Add step", { disabled: q.rubric.length >= MX.maxRubric, onClick: function () {
+          q.rubric.push({ id: rid("r-"), label: "", points: 0 }); changed(); redraw();
+        } }));
+        sumNote();
+        rub.appendChild(total);
+        box.appendChild(rub);
+      }
+
+      if (mathClass) box.appendChild(questionSymbols(q));
+      var guide = T.field({ label: "Grading instructions (only you see this)", type: "textarea", rows: 2, value: q.guide || "", maxlength: 2000,
+        hint: "What to look for in the solution, common mistakes, how to treat units." });
+      guide.input.addEventListener("input", function () { q.guide = guide.input.value; changed(); });
+      box.appendChild(guide.wrap);
+      return box;
+    }
+
+    /* Try a student answer against the key, with the same checker the grading uses. */
+    function answerTester(q) {
+      var wrap = h("div", { class: "t-math__test" });
+      var out = h("div", { class: "t-math__test-out", "aria-live": "polite" });
+      var val = "";
+      var input = mathInput("", "Sample student answer", function (v) { val = v; });
+      var unit = h("input", { class: "input", maxlength: 40, placeholder: "unit", "aria-label": "Sample answer unit" });
+      wrap.appendChild(h("p", { class: "field__label" }, "Answer tester"));
+      wrap.appendChild(h("div", { class: "t-math__test-row" }, [input, h("div", { class: "input-frame cut-frame cut-frame--sm t-math__test-unit" }, unit),
+        T.btn("Check", { onClick: function () {
+          var C = ExamApp.mathCheck;
+          out.innerHTML = "";
+          if (!C) { out.appendChild(h("p", { class: "text-muted" }, "The checker could not load.")); return; }
+          var key = Object.assign({}, q.answer, { answers: q.answer.answers.filter(function (s) { return String(s || "").trim(); }) });
+          var r = C.checkFinal({ latex: val, unit: unit.value.trim() }, key);
+          var label = { correct: "Correct", incorrect: "Incorrect", review: "Needs your review", blank: "Blank" }[r.status];
+          out.appendChild(h("p", null, [h("span", { class: "t-math__verdict t-math__verdict--" + r.status }, label),
+            q.grading !== "final" ? h("span", { class: "text-muted" }, " (a suggestion only — this question is graded by you)") : null]));
+          out.appendChild(h("ul", { class: "t-math__reasons" }, r.reasons.map(function (t) { return h("li", null, t); })));
+        } })]));
+      wrap.appendChild(out);
+      return wrap;
+    }
+
+    /* Question-level refinement of the approved symbol groups. */
+    function questionSymbols(q) {
+      var CAT = ExamApp.mathCatalog, TOP = ExamApp.mathTopics;
+      var fs = h("fieldset", { class: "t-math__sym" }, [h("legend", { class: "field__label" }, "Symbols for this question")]);
+      if (!CAT || !TOP) return fs;
+      q.symbols = q.symbols || { add: [], remove: [] };
+      var base = CAT.normalizeGroups(exam.math.groups);
+      var resolved = TOP.resolve(base, q.symbols);
+      var sugg = TOP.recommend({ questions: [q.prompt] }).groups.filter(function (g) { return resolved.indexOf(g) === -1; });
+      fs.appendChild(h("p", { class: "t-cell-note" }, "Students see: " + resolved.map(function (g) { return CAT.group(g).label; }).join(", ") + "." +
+        (exam.math.approved ? "" : " (The assessment's symbols are not approved yet.)")));
+      if (sugg.length) fs.appendChild(h("p", { class: "t-cell-note t-cell-note--warn" }, "This question's text suggests also: " + sugg.map(function (g) { return CAT.group(g).label; }).join(", ") + "."));
+      var list = h("div", { class: "t-math__sym-list" });
+      CAT.groups.forEach(function (g) {
+        if (g.always) return;
+        var on = resolved.indexOf(g.id) !== -1;
+        var inBase = base.indexOf(g.id) !== -1;
+        var cb = h("input", { type: "checkbox", id: "qs-" + q.id + "-" + g.id });
+        cb.checked = on;
+        cb.addEventListener("change", function () {
+          var add = q.symbols.add.filter(function (x) { return x !== g.id; });
+          var rem = q.symbols.remove.filter(function (x) { return x !== g.id; });
+          if (cb.checked && !inBase) add.push(g.id);
+          if (!cb.checked && inBase) rem.push(g.id);
+          q.symbols = { add: add, remove: rem };
+          changed();
+          fs.replaceWith(questionSymbols(q));
+          var back = document.getElementById(cb.id); if (back) back.focus();
+        });
+        list.appendChild(h("label", { class: "check t-math__sym-item" + (inBase ? "" : " is-extra") }, [cb, h("span", null, g.label + (inBase ? "" : " (extra)"))]));
+      });
+      fs.appendChild(list);
+      return fs;
     }
 
     /* ---- save / submit ------------------------------------------------------------ */

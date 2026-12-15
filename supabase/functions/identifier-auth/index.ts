@@ -1,4 +1,82 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
+import { buildOtpEmail } from "./otp-email.mjs";
+
+const OTP_LENGTH = 8;
+const AUTH_USER_PAGE_SIZE = 1000;
+
+/* Sign-in codes are emailed by THIS function through the app's own Gmail
+   (SMTP_* secrets), never by Supabase Auth, so no Supabase email template —
+   and no sign-in link — is ever involved. Supabase only creates the code
+   (admin generateLink, which sends nothing) and later verifies it. */
+class SignInEmailError extends Error {}
+
+function smtpTransport() {
+  const user = (Deno.env.get("SMTP_USER") ?? "").trim();
+  // Gmail shows app passwords in groups ("abcd efgh ijkl mnop"); spaces are not part of it.
+  const pass = (Deno.env.get("SMTP_PASS") ?? "").replace(/\s+/g, "");
+  if (!user || !pass) {
+    throw new SignInEmailError("Missing SMTP_USER / SMTP_PASS Edge Function secrets.");
+  }
+  const host = Deno.env.get("SMTP_HOST") || "smtp.gmail.com";
+  const port = Number(Deno.env.get("SMTP_PORT") || "465");
+  const from = Deno.env.get("SMTP_FROM") || `ICCT Online Exam <${user}>`;
+  const transport = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+  return { transport, from };
+}
+
+async function sendSignInCode(
+  service: ReturnType<typeof createClient>,
+  email: string,
+  expiresAtIso: string,
+) {
+  // Fail on missing Gmail settings before Supabase creates (and replaces) a code.
+  const { transport, from } = smtpTransport();
+  // generateLink only CREATES the code for this user; it sends no email.
+  const { data, error } = await service.auth.admin.generateLink({ type: "magiclink", email });
+  if (error) throw new SignInEmailError(`Supabase Auth could not create a sign-in code (${error.code ?? error.name}).`);
+  const code = data?.properties?.email_otp;
+  if (typeof code !== "string" || !/^\d+$/.test(code)) {
+    throw new SignInEmailError("Supabase Auth did not return a numeric sign-in code.");
+  }
+  if (code.length !== OTP_LENGTH) {
+    throw new SignInEmailError(
+      `Supabase Auth created a ${code.length}-digit code; set Authentication → Email → Email OTP Length to ${OTP_LENGTH}.`,
+    );
+  }
+  const minutes = Math.max(1, Math.round((Date.parse(expiresAtIso) - Date.now()) / 60000));
+  const message = buildOtpEmail({ code, minutes });
+  try {
+    await transport.sendMail({
+      from,
+      to: email,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      attachments: message.attachments,
+    });
+  } catch (sendError) {
+    const detail = (sendError instanceof Error ? sendError.message : "unknown SMTP error")
+      .replace(/[^\s<>@]+@[^\s<>@]+/g, "<address>");
+    throw new SignInEmailError(`Gmail SMTP could not send the sign-in code: ${detail}`);
+  } finally {
+    transport.close();
+  }
+}
+
+function logSendFailure(stage: string, error: unknown) {
+  // Never logs the code, the address or the SMTP password.
+  const reason = error instanceof SignInEmailError ? error.message : error instanceof Error ? error.name : "UnknownError";
+  console.error(`identifier-auth ${stage}: ${reason}`);
+}
 
 function requiredEnv(name: string) {
   const value = Deno.env.get(name);
@@ -17,6 +95,43 @@ function normalizeIdentifier(value: unknown) {
 
 function isExistingAuthUser(error: { code?: string } | null) {
   return !!error && (error.code === "email_exists" || error.code === "user_already_exists");
+}
+
+async function ensureConfirmedAuthUser(service: ReturnType<typeof createClient>, email: string) {
+  const { data, error } = await service.auth.admin.createUser({
+    email,
+    email_confirm: true,
+  });
+  if (!error) {
+    if (!data.user) throw new Error("Supabase Auth did not return the provisioned user.");
+    return data.user.id;
+  }
+  if (!isExistingAuthUser(error)) throw error;
+
+  for (let page = 1; ; page += 1) {
+    const { data: userPage, error: listError } = await service.auth.admin.listUsers({
+      page,
+      perPage: AUTH_USER_PAGE_SIZE,
+    });
+    if (listError) throw listError;
+
+    const users = userPage.users;
+    const existing = users.find((user) =>
+      typeof user.email === "string" && user.email.toLowerCase() === email.toLowerCase()
+    );
+    if (existing) {
+      if (!existing.email_confirmed_at) {
+        const { error: updateError } = await service.auth.admin.updateUserById(existing.id, {
+          email_confirm: true,
+        });
+        if (updateError) throw updateError;
+      }
+      return existing.id;
+    }
+    if (users.length < AUTH_USER_PAGE_SIZE) break;
+  }
+
+  throw new Error("The existing Supabase Auth user could not be matched to the approved portal identity.");
 }
 
 async function identifierHash(portal: string, identifier: string, secret: string) {
@@ -42,7 +157,7 @@ function challengeView(
     challengeId: challenge.id,
     purpose: "portal-sign-in",
     maskedDestination: "your registered institutional email",
-    length: 6,
+    length: OTP_LENGTH,
     expiresAt: Date.parse(challenge.expires_at),
     resendAvailableAt: Date.parse(challenge.last_sent_at) + 60 * 1000,
     resendsLeft: Math.max(0, 3 - challenge.resends),
@@ -118,7 +233,7 @@ Deno.serve(async (request) => {
 
       const { data: identity, error: identityError } = await service
         .from("portal_identities")
-        .select("id, email")
+        .select("id, email, auth_user_id")
         .eq("portal", portal)
         .eq("external_id", identifier)
         .eq("active", true)
@@ -133,24 +248,31 @@ Deno.serve(async (request) => {
       if (challengeError) throw challengeError;
 
       if (identity) {
-        const { error: provisionError } = await service.auth.admin.createUser({
-          email: identity.email,
-          email_confirm: false,
-        });
-        if (provisionError && !isExistingAuthUser(provisionError)) {
-          await service.from("auth_challenges").delete().eq("id", challenge.id);
-          console.error("Supabase Auth could not provision an approved identity.");
-          return respond({ error: "Sign-in could not be started. Please try again later." }, 503);
+        if (!identity.auth_user_id) {
+          let authUserId: string;
+          try {
+            authUserId = await ensureConfirmedAuthUser(service, identity.email);
+          } catch (provisionError) {
+            await service.from("auth_challenges").delete().eq("id", challenge.id);
+            console.error("Supabase Auth could not provision an approved identity.");
+            return respond({ error: "Sign-in could not be started. Please try again later." }, 503);
+          }
+          const { error: linkError } = await service
+            .from("portal_identities")
+            .update({ auth_user_id: authUserId, updated_at: new Date().toISOString() })
+            .eq("id", identity.id);
+          if (linkError) {
+            await service.from("auth_challenges").delete().eq("id", challenge.id);
+            throw linkError;
+          }
         }
 
-        const { error: otpError } = await authClient.auth.signInWithOtp({
-          email: identity.email,
-          options: { shouldCreateUser: false },
-        });
-        if (otpError) {
+        try {
+          await sendSignInCode(service, identity.email, challenge.expires_at);
+        } catch (sendError) {
           await service.from("auth_challenges").delete().eq("id", challenge.id);
-          console.error("Supabase Auth could not send a sign-in code.");
-          return respond({ error: "Sign-in could not be started. Please try again later." }, 503);
+          logSendFailure("start", sendError);
+          return respond({ error: "The sign-in code could not be emailed. Please try again later." }, 503);
         }
       } else {
         await new Promise((resolve) => setTimeout(resolve, 250));
@@ -170,20 +292,25 @@ Deno.serve(async (request) => {
 
       const { data: identity, error: identityError } = await service
         .from("portal_identities")
-        .select("email")
+        .select("id, email, auth_user_id")
         .eq("id", identityId)
         .eq("active", true)
         .maybeSingle();
       if (identityError) throw identityError;
       if (!identity) return respond({ error: "This account cannot sign in. Contact your administrator." }, 403);
 
-      const { error: otpError } = await authClient.auth.signInWithOtp({
-        email: identity.email,
-        options: { shouldCreateUser: false },
-      });
-      if (otpError) {
-        console.error("Supabase Auth could not resend a sign-in code.");
-        return respond({ error: "The code could not be resent. Please try again later." }, 503);
+      if (!identity.auth_user_id) {
+        try {
+          const authUserId = await ensureConfirmedAuthUser(service, identity.email);
+          const { error: linkError } = await service
+            .from("portal_identities")
+            .update({ auth_user_id: authUserId, updated_at: new Date().toISOString() })
+            .eq("id", identity.id);
+          if (linkError) throw linkError;
+        } catch (provisionError) {
+          console.error("Supabase Auth could not prepare an approved identity for OTP sign-in.");
+          return respond({ error: "The code could not be resent. Please try again later." }, 503);
+        }
       }
 
       const { data: challenge, error: updatedChallengeError } = await service
@@ -193,13 +320,22 @@ Deno.serve(async (request) => {
         .eq("portal", portal)
         .single();
       if (updatedChallengeError) throw updatedChallengeError;
+
+      try {
+        await sendSignInCode(service, identity.email, challenge.expires_at);
+      } catch (sendError) {
+        logSendFailure("resend", sendError);
+        return respond({ error: "The code could not be resent. Please try again later." }, 503);
+      }
       return respond({ challenge: challengeView(challenge) });
     }
 
     if (action === "verify") {
       const challengeId = typeof body?.challengeId === "string" ? body.challengeId : "";
       const code = typeof body?.code === "string" ? body.code.trim() : "";
-      if (!/^\d{6}$/.test(code)) return respond({ error: "Enter the 6-digit code." }, 400);
+      if (code.length !== OTP_LENGTH || !/^\d+$/.test(code)) {
+        return respond({ error: `Enter the ${OTP_LENGTH}-digit code.` }, 400);
+      }
 
       const { data: allowed, error: attemptError } = await service.rpc(
         "consume_identifier_auth_attempt",
@@ -261,8 +397,10 @@ Deno.serve(async (request) => {
       return respond({
         portal,
         externalId: identity.external_id,
+        authUserId: authData.user.id,
         displayName: identity.display_name,
         maskedEmail: maskEmail(identity.email),
+        attributes: identity.attributes,
         session: authData.session,
       });
     }

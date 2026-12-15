@@ -123,7 +123,7 @@
   classSel.addEventListener("change", function () { if (exams) render(); });
 
   function load() {
-    ui.renderState(box, { tone: "busy", title: "Loading examinations", text: "One moment…" });
+    CUI.skeleton(box, { kind: "cards", label: "Loading examinations…" });
     C.listExams(token, { scope: "all" }).then(function (list) {
       exams = list;
       var seen = {};

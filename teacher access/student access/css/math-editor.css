@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Mathematical solution editor (js/math/math-editor.js) and read-only
+   solution view (js/math/math-render.js). Uses the student tokens only;
+   no new colours. Load after components.css.
+   ========================================================================== */
+
+.mx { display: grid; gap: var(--space-4); }
+
+.mx__fallback {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--tint-orange);
+  color: var(--color-warning-text);
+  box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+/* ---- toolbar ---- */
+.mx__toolbar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--ui-panel-2);
+  box-shadow: inset 0 0 0 1px var(--ui-line-3);
+}
+
+.mx__toolbar-top { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; }
+
+.mx__groups { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.mx__group {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: var(--ui-chip);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.mx__group:hover { color: var(--color-text); }
+.mx__group[aria-pressed="true"] { background: var(--tint-gold); color: var(--color-gold-bright); box-shadow: inset 0 -2px 0 var(--color-gold); }
+
+.mx__search.input {
+  width: auto;
+  flex: 0 1 220px;
+  min-width: 140px;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  background: var(--color-bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--ui-track-3);
+  font-size: var(--fs-sm);
+}
+
+.mx__symbols { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.mx__sym {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: var(--ui-control);
+  color: var(--color-text);
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  font-size: 1.0625rem;
+  box-shadow: inset 0 0 0 1px var(--ui-track-3);
+  cursor: pointer;
+}
+.mx__sym:hover,
+.mx__sym:focus-visible { box-shadow: inset 0 0 0 1px var(--color-gold); color: var(--color-gold-bright); }
+.mx__sym:focus-visible,
+.mx__group:focus-visible,
+.mx__tool:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.mx__tip, .mx__none { margin: 0; min-height: 1.4em; font-size: var(--fs-xs); color: var(--color-text-muted); }
+
+/* ---- sections ---- */
+.mx__head { display: flex; align-items: center; gap: var(--space-2); }
+.mx__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+.mx__badge {
+  padding: 2px 8px;
+  font-size: 0.6875rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-muted);
+  background: var(--ui-chip);
+}
+.mx__badge--req { color: var(--color-gold-bright); background: var(--tint-gold); }
+.mx__hint { margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--color-text-muted); }
+
+/* ---- solution lines ---- */
+.mx__lines { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+
+.mx__line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-areas: "num field tools" ". err err";
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+.mx__num { grid-area: num; text-align: right; font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.mx__field { grid-area: field; min-width: 0; }
+.mx__line-tools { grid-area: tools; display: flex; gap: 2px; }
+.mx__line-error { grid-area: err; margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--color-danger-soft); }
+.mx__final .mx__line-error { margin-top: var(--space-2); }
+
+.mx__tool {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.mx__tool:hover:not(:disabled) { color: var(--color-text); background: var(--ui-chip); }
+.mx__tool:disabled { opacity: 0.35; cursor: default; }
+.mx__tool--del:hover:not(:disabled) { color: var(--color-danger); }
+
+.mx__line--text .mx__num::after { content: " \2022"; color: var(--color-gold-dim); }
+
+/* MathLive fields */
+math-field.mx__mf,
+math-field.mx__final-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px var(--space-3);
+  background: var(--color-bg-sunken);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  box-shadow: inset 0 0 0 1px var(--ui-track-3);
+  border: 0;
+  border-radius: 0;
+  --caret-color: var(--color-orange);
+  --primary-color: var(--color-orange);
+  --selection-background-color: rgba(255, 106, 19, 0.32);
+  --selection-color: var(--color-text);
+  --placeholder-color: var(--color-gold);
+  --smart-fence-color: var(--color-text-muted);
+  --contains-highlight-background-color: rgba(217, 165, 33, 0.12);
+}
+math-field.mx__mf:focus-within,
+math-field.mx__final-input:focus-within { box-shadow: inset 0 0 0 1px var(--color-gold), 0 0 0 2px rgba(255, 106, 19, 0.35); outline: none; }
+math-field::part(virtual-keyboard-toggle),
+math-field::part(menu-toggle) { display: none; }
+
+/* plain-text lines */
+.mx__ta.input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px var(--space-3);
+  resize: none;
+  background: var(--color-bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--ui-track-3);
+  line-height: 1.4;
+  font-size: var(--fs-md);
+}
+.mx__ta.input:focus-visible { box-shadow: inset 0 0 0 1px var(--color-gold); outline: 2px solid var(--color-focus); outline-offset: 0; }
+.mx__ta--latex.input { font-family: Consolas, "Courier New", monospace; font-size: var(--fs-sm); }
+
+.mx__add { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); padding-left: calc(2rem + var(--space-2)); }
+
+.mx__undo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--ui-panel-4);
+  font-size: var(--fs-sm);
+  color: var(--color-text-soft);
+}
+.mx__undo[hidden] { display: none; }
+
+/* ---- final answer: visibly separate from the working ---- */
+.mx__final {
+  padding: var(--space-4);
+  background: var(--tint-gold-2);
+  box-shadow: inset 3px 0 0 var(--color-gold), inset 0 0 0 1px var(--color-border-subtle);
+}
+.mx__final-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 180px); gap: var(--space-3); align-items: end; margin-top: var(--space-3); }
+.mx__unit { display: grid; gap: 4px; }
+.mx__unit-label { font-size: var(--fs-xs); color: var(--color-text-muted); }
+.mx__unit-input.input {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--color-bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--ui-track-3);
+}
+
+/* ---- preview ---- */
+.mx__preview { background: var(--ui-panel-1); box-shadow: inset 0 0 0 1px var(--ui-line-3); }
+.mx__preview-title {
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-soft);
+}
+.mx__preview-title:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.mx__preview-body { padding: 0 var(--space-4) var(--space-4); }
+
+/* ---- read-only solution (preview, teacher review) ---- */
+.mx-view {
+  padding: var(--space-3) var(--space-4);
+  background: #f6f2ea;
+  color: #1d1d1f;
+  overflow-x: auto;
+}
+.mx-view__lines { margin: 0; padding-left: 2.2em; display: grid; gap: var(--space-2); }
+.mx-view__line::marker { color: #6b665c; font-size: 0.8125rem; }
+.mx-view__text { margin: 0; font-family: var(--font-body); font-size: var(--fs-md); white-space: pre-wrap; }
+.mx-view__problem { margin: 2px 0 0; font-family: var(--font-body); font-size: var(--fs-xs); color: #a0281d; }
+.mx-view__empty { margin: 0; font-family: var(--font-body); font-size: var(--fs-sm); color: #6b665c; }
+.mx-view__final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid #d9cfbd;
+}
+.mx-view__final-label { font-family: var(--font-display); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: #6b665c; }
+.mx-view__final-value { font-size: 1.25rem; }
+.mx-view__unit { margin-left: 0.35em; font-family: "Cambria Math", "Times New Roman", serif; }
+
+.mx-math { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 1.1875rem; }
+.mx-math--block { display: block; }
+/* solution steps read top-to-bottom: left-aligned, but full-size fractions */
+.mx-math--block math { display: inline math; math-style: normal; }
+.mx-math--raw { font-family: Consolas, "Courier New", monospace; font-size: var(--fs-sm); }
+.mx-math math { font-size: inherit; }
+
+.mx__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- small screens ---- */
+@media (max-width: 600px) {
+  .mx__toolbar-top { flex-direction: column; align-items: stretch; }
+  .mx__search.input { flex: 1 1 auto; width: 100%; }
+  .mx__line { grid-template-columns: 1.5rem minmax(0, 1fr); grid-template-areas: "num field" ". tools" ". err"; }
+  .mx__line-tools { justify-content: flex-end; }
+  .mx__add { padding-left: 0; }
+  .mx__final-row { grid-template-columns: 1fr; }
+}
+
+@media (pointer: coarse) {
+  .mx__tool { width: 44px; height: 44px; }
+  .mx__sym { min-height: 44px; }
+  .mx__group { min-height: 40px; }
+}

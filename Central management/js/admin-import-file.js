@@ -19,7 +19,10 @@
   var MAX_COLS = 200;
 
   function fail(message) { return new ExamApp.ApiError("FILE_UNREADABLE", message); }
-  function cfg() { return ExamApp.adminConfig; }
+  /* Central Management passes its limits in adminConfig; other portals (the
+     Teacher Upload Center) use these same defaults. */
+  var DEFAULT_LIMITS = Object.freeze({ importMaxBytes: 5 * 1024 * 1024, importMaxUnzippedBytes: 40 * 1024 * 1024 });
+  function cfg() { return ExamApp.adminConfig || DEFAULT_LIMITS; }
 
   /* ---- CSV -------------------------------------------------------------- */
   /* RFC 4180: quoted fields, "" escapes, commas/newlines inside quotes.

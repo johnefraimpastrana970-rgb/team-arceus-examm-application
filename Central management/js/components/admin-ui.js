@@ -2,8 +2,6 @@
    CENTRAL MANAGEMENT — Super Admin UI components.
    Builds on ExamApp.teacherUI (h, btn, …) without changing it.
 
-     demoBadge()                  "DEMO DATA" tag for anything simulated
-     demoNotice(text)             banner explaining why a section is demo
      statusPill(state, label)     ok | slow | down | unknown | maintenance
      severityChip(level)          critical | high | medium | low | info
      breadcrumbs([{label,href}])  page trail (last item = current page)
@@ -15,14 +13,6 @@
   "use strict";
 
   var T = ExamApp.teacherUI, h = T.h;
-
-  function demoBadge(text) {
-    return h("span", { class: "a-demo-badge", title: "Simulated in this browser — not real data" }, text || "Demo data");
-  }
-
-  function demoNotice(text) {
-    return h("p", { class: "notice notice--mock cut-frame a-demo-notice" }, [h("strong", null, "Demo data: "), text]);
-  }
 
   var PILL = {
     ok:          { label: "Connected", mark: "●" },
@@ -84,7 +74,6 @@
   }
 
   ExamApp.adminUI = Object.freeze({
-    demoBadge: demoBadge, demoNotice: demoNotice, statusPill: statusPill,
-    severityChip: severityChip, breadcrumbs: breadcrumbs, drawer: drawer,
+    statusPill: statusPill, severityChip: severityChip, breadcrumbs: breadcrumbs, drawer: drawer,
   });
 })(window.ExamApp);

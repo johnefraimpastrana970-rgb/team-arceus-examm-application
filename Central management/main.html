@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Super Admin Sign In · Central Management · ICCT Engineering Online Examination</title>
-  <link rel="icon" href="../teacher%20access/student%20access/img/crest-placeholder.svg" type="image/svg+xml">
+  <link rel="icon" href="../teacher%20access/student%20access/img/engineering-logo.png" type="image/png">
   <script src="../js/preferences.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,7 +36,7 @@
     <div class="auth-layout__inner">
 
       <header class="brand">
-        <div class="crest"><img class="crest__img" src="../teacher%20access/student%20access/img/crest-placeholder.svg" alt="" width="120" height="120"></div>
+        <div class="crest"><img class="crest__img" src="../teacher%20access/student%20access/img/engineering-logo.png" alt="" width="120" height="120"></div>
         <p class="brand__eyebrow">ICCT Engineering · Central Management</p>
         <h1 class="brand__title">Super <span class="brand__title-accent">Admin</span></h1>
         <span class="brand__rule" aria-hidden="true"></span>
@@ -151,12 +152,12 @@
         </div>
       </section>
 
-      <p class="t-sign-in-note">Teachers and students use their own portals. Central Management is connected to Supabase.</p>
+      <p class="t-sign-in-note">Teachers and students use their own portals. Central Management is connected to Supabase. <a href="../index.html">All sign-in options</a></p>
     </div>
   </main>
 
   <!-- Shared core -->
-  <script src="../js/config.js"></script>
+  <script src="../js/config.js?v=live-only-20261213"></script>
   <script src="../js/validation.js"></script>
   <script src="../js/services/api.js"></script>
   <script src="../js/ui.js"></script>
@@ -164,12 +165,16 @@
   <script src="../teacher%20access/js/teacher-config.js"></script>
   <script src="../teacher%20access/js/components/teacher-ui.js"></script>
   <!-- Central Management -->
-  <script src="js/admin-config.js"></script>
+  <script src="js/admin-config.js?v=live-only-20261213"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="js/admin-api.js"></script>
+  <script src="../js/security/security-log.js"></script>
+  <script src="../js/security/access-policy.js"></script>
+  <script src="../js/security/route-guard.js"></script>
   <script src="js/admin-auth.js"></script>
   <script src="js/admin-csv.js"></script>
   <script src="js/admin-live.js"></script>
+  <script src="../js/security/gateway-handoff.js"></script>
   <script src="js/pages/sign-in.js"></script>
 </body>
 </html>

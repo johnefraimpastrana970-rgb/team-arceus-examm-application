@@ -39,9 +39,20 @@
     saveTeacher:          { method: "PUT",  path: "/api/admin/teachers/:employeeId" },
     importTeachers:       { method: "POST", path: "/api/admin/teachers/import?preview=1|0" },
     exportTeachers:       { method: "GET",  path: "/api/admin/teachers/export  (audited)" },
+    listAcademicAssignments: { method: "GET", path: "/api/admin/academic-assignments?status=&q=&page=" },
+    listExamReviews:      { method: "GET", path: "/api/admin/exams/review-queue" },
+    decideExam:           { method: "POST", path: "/api/admin/exams/:examId/review" },
+    saveAcademicAssignment: { method: "POST", path: "/api/admin/academic-assignments" },
+    setAcademicAssignmentStatus: { method: "PATCH", path: "/api/admin/academic-assignments/:assignmentId/status" },
+    retryAcademicProvisioning: { method: "POST", path: "/api/admin/academic-assignments/:assignmentId/provision" },
+    previewAcademicAssignments: { method: "POST", path: "/api/admin/academic-assignments/import/preview" },
+    importAcademicAssignments: { method: "POST", path: "/api/admin/academic-assignments/import" },
     listClassMasterlists: { method: "GET",  path: "/api/admin/class-masterlists" },
     getClassMasterlist:   { method: "GET",  path: "/api/admin/class-masterlists/:classId" },
     listActivity:         { method: "GET",  path: "/api/admin/activity?page=" },
+    listTeacherAppeals:   { method: "GET",  path: "/api/admin/teacher-appeals?status=&q=&page=" },
+    getTeacherAppeal:     { method: "GET",  path: "/api/admin/teacher-appeals/:reference  (audited)" },
+    reviewTeacherAppeal:  { method: "POST", path: "/api/admin/teacher-appeals/:reference/review" },
     importPreview:        { method: "POST", path: "/api/admin/imports  (validate + stage; saves nothing)" },
     importCommit:         { method: "POST", path: "/api/admin/imports/:batchId/commit" },
     importCancel:         { method: "POST", path: "/api/admin/imports/:batchId/cancel" },
@@ -73,9 +84,21 @@
     "saveTeacher",   // (token, { create, employeeId, honorific, lastName, firstName, title, department, status, email, baseVersion }) -> { teacher, warnings }
     "importTeachers",// (token, { fileName, rows, apply, idempotencyKey }) -> { applied, added, updated, unchanged, errors, warnings }
     "exportTeachers",// (token) -> { fileName, csv }   audited
+    "listAcademicAssignments", // (token, { status?, q?, page?, pageSize? }) -> paged AcademicAssignment list
+    "listExamReviews", // (token) -> [FormalExamReview]
+    "decideExam",      // (token, { examId, decision: "approve"|"return", note? }) -> updated review
+    "saveAcademicAssignment", // (token, assignment fields) -> pending assignment
+    "setAcademicAssignmentStatus", // (token, assignmentId, status) -> status and provisioning result
+    "retryAcademicProvisioning", // (token, assignmentId) -> idempotent provisioning result
+    "previewAcademicAssignments", // (token, rows[]) -> validated rows; changes nothing
+    "importAcademicAssignments", // (token, rows[], idempotencyKey) -> imported / duplicate / invalid counts
     "listClassMasterlists", // (token) -> [ClassMasterlist]
     "getClassMasterlist",   // (token, classId) -> { masterlist, students: [{ studentId, fullName, status }] }
     "listActivity",  // (token, { page, pageSize }) -> { items, total, page, pages }
+    // Teacher appeals (Appeal Center submissions)
+    "listTeacherAppeals",  // (token, { status: ""|"open"|status, q, page, pageSize }) -> { items, total, page, pages, counts }
+    "getTeacherAppeal",    // (token, reference) -> Appeal (with teacher, history)   audited
+    "reviewTeacherAppeal", // (token, { reference, status, response, updatedAt }) -> Appeal   rejects VERSION_CONFLICT; the teacher is notified
     // Masterlist imports (two steps; preview stores a batch, commit applies it once)
     "importPreview", // (token, { kind, rows, fileName, fileSha256, mapping }) -> Batch + { warnings }
     "importCommit",  // (token, batchId) -> Batch + { alreadyCommitted }   safe to retry
@@ -88,7 +111,12 @@
   ];
 
   // Large files take longer on the server; commit is safe to retry.
-  var TIMEOUTS = { importPreview: 120000, importCommit: 120000 };
+  var TIMEOUTS = {
+    importPreview: 120000,
+    importCommit: 120000,
+    previewAcademicAssignments: 120000,
+    importAcademicAssignments: 120000,
+  };
 
   var adapters = {};
   function mode() { return ExamApp.adminConfig.mode || ExamApp.config.mode; }

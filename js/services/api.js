@@ -1,11 +1,10 @@
 /* ==========================================================================
    API facade — the ONLY entry point pages use to talk to "the server".
 
-   Pages call ExamApp.api.<method>(); the call is forwarded to the adapter
-   selected by config.mode. Today only the MOCK adapter exists
-   (js/services/mock-api.js). A live adapter must implement the same
-   methods against the approved backend and register itself with
-   ExamApp.api.registerAdapter("live", adapter).
+   Pages call ExamApp.api.<method>(); portals use the live adapter selected
+   by config.mode.
+   The live adapter is intentionally partial during migration: methods not
+   yet backed by Supabase reject instead of falling back to browser mocks.
 
    Every method returns a Promise. Failures reject with ExamApp.ApiError.
    ========================================================================== */
@@ -35,7 +34,6 @@
     "getPasskeyOptions",        // (loginId) -> { mode: "create" | "get", publicKey }
     "verifyPasskey",            // (loginId, credential) -> LoginTransaction
     "verifyFace",               // (loginId, livenessPayload) -> LoginTransaction
-    "bypassFactor",             // (loginId, factor) -> LoginTransaction   [mock only]
     "completeLogin",            // (loginId) -> Session
     // Signed-in area
     "getProfile",               // (sessionToken) -> Profile { studentId, fullName, program, yearLevel, section, academicYear, semester, enrollmentStatus, gclassEmail, … }
@@ -57,10 +55,21 @@
 
   var adapters = {};
 
-  function current() {
-    var adapter = adapters[ExamApp.config.mode];
+  function activeMode() {
+    var session = ExamApp.auth && ExamApp.auth.getSession && ExamApp.auth.getSession();
+    var cloudSession = session && (session.identitySession || session.identityUserId || session.identityProfile);
+    return ExamApp.config.mode === "live" || cloudSession ? "live" : ExamApp.config.mode;
+  }
+
+  function current(method) {
+    var mode = activeMode();
+    var adapter = adapters[mode];
     if (!adapter) {
-      throw new ApiError("NO_ADAPTER", "No API adapter registered for mode \"" + ExamApp.config.mode + "\".");
+      if (mode === "live") throw new ApiError("FEATURE_UNAVAILABLE", "This Student Portal feature has not been migrated to Supabase yet.", { method: method });
+      throw new ApiError("NO_ADAPTER", "No API adapter registered for mode \"" + mode + "\".");
+    }
+    if (typeof adapter[method] !== "function") {
+      throw new ApiError("FEATURE_UNAVAILABLE", "This Student Portal feature has not been migrated to Supabase yet.", { method: method });
     }
     return adapter;
   }
@@ -72,8 +81,19 @@
       });
       adapters[mode] = adapter;
     },
+    registerPartialAdapter: function (mode, adapter) {
+      if (mode !== "live" || !adapter || typeof adapter !== "object") {
+        throw new Error("Partial adapters may only be registered for live mode.");
+      }
+      Object.keys(adapter).forEach(function (name) {
+        if (METHODS.indexOf(name) === -1 || typeof adapter[name] !== "function") {
+          throw new Error("Invalid partial API adapter method: " + name);
+        }
+      });
+      adapters[mode] = Object.assign({}, adapters[mode] || {}, adapter);
+    },
     isMock: function () {
-      return ExamApp.config.mode === "mock";
+      return activeMode() === "mock";
     },
   };
 
@@ -81,7 +101,7 @@
     api[name] = function () {
       var args = arguments;
       return Promise.resolve().then(function () {
-        var adapter = current();
+        var adapter = current(name);
         return adapter[name].apply(adapter, args);
       });
     };

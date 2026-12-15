@@ -35,7 +35,6 @@
     ctx.root.appendChild(h("div", { class: "t-toolbar" }, [h("div", { class: "t-filter__wide" }, pick.wrap)]));
     var box = h("div");
     ctx.root.appendChild(box);
-    if (api.isMock()) ctx.root.appendChild(joinSimulator());
     var exams = [];
 
     api.listExams(ctx.token).then(function (list) {
@@ -64,6 +63,7 @@
       box.appendChild(T.kv([["Examination", e.title], ["Class", e.subjectCode + " · " + e.section], ["Status", T.statusChip(e.status)],
         ["Opens", ui.formatDate(e.availableAt)], ["Closes", ui.formatDate(e.deadline)]]));
       if (e.status === "approved") box.appendChild(h("p", { class: "text-muted t-note" }, "Students can join only after the examination is published and open."));
+      if (e.codeRequired === false) box.appendChild(h("p", { class: "text-muted t-note" }, "This examination does not ask for a code, so students can start it without one. To require a code, tick “Students must enter an examination code to start” in the examination editor (formal examinations only)."));
       box.appendChild(T.section("Codes", codes.length ? T.table([
         { label: "Code", render: function (c) { return h("code", { class: "t-code--masked" }, c.masked); } },
         { label: "Status", render: function (c) { return T.statusChip(c.status); } },
@@ -116,24 +116,5 @@
         .then(function (y) { if (y) api.revokeExamCode(ctx.token, c.id).then(function () { T.announce("Code revoked."); load(); }, function (err) { T.showError(ctx.alert, err); }); });
     }
 
-    /* MOCK ONLY — stands in for a student typing a code in the Student Portal. */
-    function joinSimulator() {
-      var tools = ExamApp.mockTeacherTools;
-      var codeF = T.field({ label: "Code", placeholder: "ABCD-2345" });
-      var stuF = T.field({ label: "Student number", placeholder: "24-10001" });
-      var out = h("p", { class: "t-sim-result", role: "status", "aria-live": "polite" });
-      return h("section", { class: "cr-block t-section t-sim cut-frame" }, [
-        h("div", { class: "cr-block__head" }, h("h2", { class: "cr-block__title" }, "Join simulator (mock only)")),
-        T.mockNote("tests the server's join rules as if a student entered the code. In the live system this happens in the Student Portal."),
-        h("div", { class: "t-row" }, [codeF.wrap, stuF.wrap]),
-        T.btn("Try to join", { onClick: function () {
-          var r = tools.simulateStudentJoin(codeF.input.value, stuF.input.value);
-          out.textContent = (r.ok ? "✓ " : "✗ ") + r.code + " — " + r.message + (r.failuresLeft != null && !r.ok ? " (" + r.failuresLeft + " tries left before a temporary block)" : "");
-          out.className = "t-sim-result " + (r.ok ? "is-ok" : "is-bad");
-          load();
-        } }),
-        out,
-      ]);
-    }
   });
 })(window.ExamApp);

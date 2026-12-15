@@ -26,6 +26,8 @@
   function fullView(st, e) {
     return Object.assign(H.examView(st, e), {
       instructions: e.instructions || "",
+      info: cleanInfo(e.info),
+      math: H.clone(e.math || { groups: [], approved: false, approvedAt: null }),
       settings: H.clone(e.settings || {}),
       sections: H.clone(e.sections || []),
       history: H.clone(e.history || []).reverse(),
@@ -37,6 +39,75 @@
 
   var QTYPES = Object.keys(X.questionTypes);
   function safeId(v, prefix) { return /^[\w-]{1,40}$/.test(String(v || "")) ? String(v) : prefix + H.randomId(6).toLowerCase(); }
+
+  /* ---- assessment details + math configuration ------------------------------- */
+  var IL = X.infoLimits, XM = X.math;
+  var UNIT_RE = /^[A-Za-z0-9°Ωμµ\/·*^\s.()\-]*$/;
+
+  function textList(v, max, len) {
+    var seen = {};
+    return (Array.isArray(v) ? v : String(v || "").split(","))
+      .map(function (s) { return H.str(s, len); }).filter(function (s) {
+        var k = s.toLowerCase();
+        if (!s || seen[k]) return false;
+        seen[k] = true;
+        return true;
+      }).slice(0, max);
+  }
+
+  /* Symbol group ids: only ones the catalog knows (when it is loaded). */
+  function groupIds(v) {
+    var cat = ExamApp.mathCatalog;
+    var ids = (Array.isArray(v) ? v : []).map(String).filter(function (g) { return /^[a-z]{2,20}$/.test(g); }).slice(0, 30);
+    if (cat) ids = ids.filter(function (g) { return !!cat.group(g); });
+    return ids.filter(function (g, i) { return ids.indexOf(g) === i; });
+  }
+
+  function cleanInfo(i) {
+    i = i || {};
+    return {
+      about: H.str(i.about, IL.about),
+      description: H.str(i.description, IL.description),
+      objectives: H.str(i.objectives, IL.objectives),
+      level: X.levels.indexOf(i.level) !== -1 ? i.level : "",
+      topics: textList(i.topics, IL.topics, IL.topicLength),
+      subtopics: textList(i.subtopics, IL.subtopics, IL.topicLength),
+      gradingMethod: X.gradingMethods[i.gradingMethod] ? i.gradingMethod : "manual",
+    };
+  }
+
+  function cleanMathQuestion(q, out) {
+    var modes = XM.modes;
+    out.solution = modes[q.solution] ? q.solution : "required";
+    out.final = modes[q.final] ? q.final : "required";
+    out.grading = X.gradingMethods[q.grading] ? q.grading : "manual";
+    var a = q.answer && typeof q.answer === "object" ? q.answer : {};
+    var rel = a.tolerance && +a.tolerance.rel;
+    var unit = H.str(a.unit, 40);
+    out.answer = {
+      answers: (Array.isArray(a.answers) ? a.answers : []).map(function (x) { return H.str(x, 500); }).filter(Boolean).slice(0, XM.maxAnswers),
+      unit: UNIT_RE.test(unit) ? unit : "",
+      unitRequired: !!a.unitRequired,
+      showUnit: !!a.showUnit,
+      tolerance: rel > 0 ? { rel: Math.min(rel, XM.maxTolerancePct / 100) } : {},
+      sigFigs: Math.max(0, Math.min(10, Math.round(+a.sigFigs || 0))),
+    };
+    out.rubric = (Array.isArray(q.rubric) ? q.rubric : []).slice(0, XM.maxRubric).map(function (r) {
+      return { id: safeId(r && r.id, "r-"), label: H.str(r && r.label, 200), points: Math.max(0, Math.min(1000, +(r && r.points) || 0)) };
+    }).filter(function (r) { return r.label || r.points; });
+    var sym = q.symbols || {};
+    out.symbols = { add: groupIds(sym.add), remove: groupIds(sym.remove).filter(function (g) { return g !== "basic"; }) };
+    out.guide = H.str(q.guide, 2000);
+    return out;
+  }
+
+  /* An expected answer the checker can't read can't be graded automatically. */
+  function keyProblem(latex) {
+    var c = ExamApp.mathCheck;
+    if (!c) return "";
+    try { c.parse(c.stripAssignment(latex).latex); return ""; }
+    catch (e) { return e && (e.code === "UNSUPPORTED" || e.code === "RELATION") ? "unsupported" : "unreadable"; }
+  }
 
   /* Keep only known fields of known shapes (the browser's copy is untrusted). */
   function cleanSections(sections) {
@@ -58,7 +129,8 @@
             var a = q.answer || {};
             out.answer = { count: Math.max(1, Math.min(20, +a.count || 1)),
               items: (Array.isArray(a.items) ? a.items : []).slice(0, 30).map(function (v) { return (Array.isArray(v) ? v : [v]).map(function (x) { return H.str(x, 200); }).filter(Boolean).slice(0, 6); }).filter(function (v) { return v.length; }) };
-          } else { out.answer = null; out.guide = H.str(q.guide, 2000); }
+          } else if (type === "math") cleanMathQuestion(q, out);
+          else { out.answer = null; out.guide = H.str(q.guide, 2000); }
           return out;
         }),
       };
@@ -79,8 +151,14 @@
     }
     if (!(e.durationMinutes >= 5 && e.durationMinutes <= X.maxDurationMinutes)) add("durationMinutes", "Duration must be 5–" + X.maxDurationMinutes + " minutes.");
     if (!(e.attemptsAllowed >= 1 && e.attemptsAllowed <= X.maxAttempts)) add("attemptsAllowed", "Attempts must be 1–" + X.maxAttempts + ".");
+    var info = e.info || {};
+    if (!info.about || info.about.length < IL.aboutMin) add("about", "Describe what this assessment is about (at least " + IL.aboutMin + " characters).");
+    if (!(info.topics && info.topics.length)) add("topics", "Add at least one topic covered.");
     var qs = H.allQuestions(e);
     if (!qs.length) add("questions", "Add at least one question.");
+    if (qs.some(function (q) { return q.type === "math"; }) && !(e.math && e.math.approved)) {
+      add("math", "Review and approve the math symbols students will see.");
+    }
     (e.sections || []).forEach(function (s) { if (!s.questions.length) add("section:" + s.id, "\"" + s.title + "\" has no questions."); });
     qs.forEach(function (q, i) {
       var p = "q:" + q.id, n = "Question " + (i + 1);
@@ -95,10 +173,37 @@
       if (q.type === "tf" && typeof q.answer !== "boolean") add(p, n + " needs True or False marked as correct.");
       if (q.type === "identification" && !(q.answer && q.answer.length)) add(p, n + " needs at least one accepted answer.");
       if (q.type === "enumeration" && !(q.answer && q.answer.items.length >= q.answer.count)) add(p, n + " needs at least " + ((q.answer && q.answer.count) || 1) + " accepted items.");
+      if (q.type === "math") validateMath(q, n, p, add);
     });
     return issues;
   }
   H.validateExam = validateExam;
+
+  function validateMath(q, n, p, add) {
+    var a = q.answer || {};
+    var answers = a.answers || [];
+    if (q.solution === "off" && q.final === "off") add(p, n + " needs a solution area, a final answer, or both.");
+    if (q.grading === "final") {
+      if (q.final === "off") add(p, n + " is graded on the final answer, but the final answer field is off.");
+      else if (!answers.length) add(p, n + " needs an expected final answer.");
+    }
+    if (q.grading === "partial") {
+      var rubric = q.rubric || [];
+      if (!rubric.length) add(p, n + " uses partial credit, so add at least one step with points.");
+      else {
+        var sum = Math.round(rubric.reduce(function (s, r) { return s + r.points; }, 0) * 100) / 100;
+        if (sum !== q.points) add(p, n + ": the partial-credit steps add up to " + sum + " point" + (sum === 1 ? "" : "s") + ", but the question is worth " + q.points + ".");
+        if (rubric.some(function (r) { return !r.label; })) add(p, n + " has a partial-credit step without a description.");
+      }
+    }
+    if (a.unitRequired && !a.unit) add(p, n + " requires a unit, but no expected unit is set.");
+    answers.forEach(function (ans, i) {
+      var problem = keyProblem(ans);
+      var label = i === 0 ? "expected answer" : "accepted variant " + i;
+      if (problem === "unreadable") add(p, n + ": the " + label + " can't be read. Check it in the answer tester.");
+      else if (problem === "unsupported" && q.grading === "final") add(p, n + ": the " + label + " can't be checked automatically (inequality, ± or similar). Choose “Teacher reviews the solution” instead.");
+    });
+  }
 
   function history(e, status, by, note) { (e.history = e.history || []).push({ at: H.iso(H.now()), status: status, by: by, note: note }); }
 
@@ -117,7 +222,17 @@
         tools: (Array.isArray(s.tools) ? s.tools : []).filter(function (t) { return t === "calculator" || t === "formulas"; }) };
     }
     if (input.sections) e.sections = cleanSections(input.sections);
+    if (input.info) e.info = cleanInfo(input.info);
+    if (input.math) {
+      var groups = groupIds(input.math.groups);
+      var before = e.math || {};
+      var approved = !!input.math.approved;
+      var same = before.approved && JSON.stringify(before.groups || []) === JSON.stringify(groups);
+      e.math = { groups: groups, approved: approved, approvedAt: approved ? (same ? before.approvedAt : H.iso(H.now())) : null };
+    }
+    if (input.codeRequired != null) e.codeRequired = !!input.codeRequired;
     e.requiresApproval = X.approvalTypes.indexOf(e.type) !== -1;     // server-derived
+    if (H.examKind(e.type) === "quiz") e.codeRequired = false;        // quizzes are opened from the class
   }
 
   function editable(e) {
@@ -164,7 +279,8 @@
         var c = H.requireClass(ctx, input.classId, { active: true });
         e = { id: "exm-" + H.randomId(10).toLowerCase(), classId: c.id, status: "draft", version: 1, createdBy: ctx.me,
           title: "", type: "Quiz", examType: "mixed", instructions: "", availableAt: "", deadline: "", durationMinutes: 60,
-          attemptsAllowed: 1, settings: { shuffleQuestions: true, shuffleChoices: true, tools: [] }, sections: [], history: [] };
+          attemptsAllowed: 1, settings: { shuffleQuestions: true, shuffleChoices: true, tools: [] }, sections: [], history: [],
+          info: cleanInfo({}), math: { groups: [], approved: false, approvedAt: null }, codeRequired: false };
         applyInput(e, input);
         e.updatedAt = t;
         history(e, "draft", "You", "Created.");

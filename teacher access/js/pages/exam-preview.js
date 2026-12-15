@@ -48,7 +48,22 @@
         ["Duration", e.durationMinutes + " minutes"], ["Attempts", String(e.attemptsAllowed)], ["Questions", e.questionCount + " · " + e.totalPoints + " points"],
         ["Shuffling", [e.settings.shuffleQuestions ? "questions" : null, e.settings.shuffleChoices ? "choices" : null].filter(Boolean).join(" and ") || "Off"],
         ["Tools", (e.settings.tools || []).map(function (t) { return t === "calculator" ? "Calculator" : "Formula sheet"; }).join(", ") || "None"],
-        ["Approval", e.requiresApproval ? "Required (department)" : "Not required"]]));
+        ["Kind", e.kind === "quiz" ? (e.practice ? "Practice quiz (not graded)" : "Graded quiz") + " · opened from the class" : "Formal examination"],
+        e.kind === "formal" ? ["Examination code", e.codeRequired ? "Students must enter a code" : "Not required"] : null].filter(Boolean)));
+
+      var info = e.info || {};
+      var CAT = ExamApp.mathCatalog;
+      box.appendChild(T.section("About this assessment", T.kv([
+        ["About", info.about || "Not written yet"],
+        ["Topics", (info.topics || []).join(", ") || "None"],
+        ["Subtopics", (info.subtopics || []).join(", ") || "None"],
+        ["Level", info.level || "Not set"],
+        ["Grading", X.gradingMethods[info.gradingMethod] || "—"],
+        info.description ? ["Description", info.description] : null,
+        info.objectives ? ["Objectives", info.objectives] : null,
+        ["Math symbols", CAT && e.math ? (CAT.normalizeGroups(e.math.groups).map(function (g) { return CAT.group(g).label; }).join(", ") +
+          (e.math.approved ? " (approved)" : " (not approved yet)")) : "—"],
+      ].filter(Boolean))));
 
       if (e.instructions) box.appendChild(T.section("Instructions", h("ul", { class: "cr-list" }, e.instructions.split("\n").filter(Boolean).map(function (l) { return h("li", null, l); }))));
 
@@ -68,7 +83,7 @@
     function question(q) {
       var li = h("li", { class: "t-preview-q cut-frame" }, [
         h("p", { class: "t-preview-q__meta" }, X.questionTypes[q.type] + " · " + q.points + " pt" + (q.points === 1 ? "" : "s")),
-        h("p", { class: "t-preview-q__prompt" }, q.prompt || "(no question text)"),
+        h("p", { class: "t-preview-q__prompt", id: "pv-prompt-" + q.id }, q.prompt || "(no question text)"),
         q.image ? h("img", { class: "t-q__img", src: q.image.dataUrl, alt: q.image.alt || "" }) : null,
       ]);
       if (q.type === "mcq") li.appendChild(h("ol", { class: "t-preview-choices", type: "A" }, q.options.map(function (o) {
@@ -76,11 +91,55 @@
       })));
       else if (q.type === "tf") li.appendChild(h("p", { class: "text-muted" }, showKey ? "Answer: " + (q.answer === true ? "True" : q.answer === false ? "False" : "not set") : "True / False"));
       else if (q.type === "identification") li.appendChild(h("p", { class: "text-muted" }, showKey ? "Accepted: " + ((q.answer || []).join(", ") || "none set") : "Short answer"));
+      else if (q.type === "math") li.appendChild(mathQuestion(q));
       else if (q.type === "enumeration") li.appendChild(h("p", { class: "text-muted" }, showKey
         ? "Give " + q.answer.count + " of: " + (q.answer.items.map(function (v) { return v.join(" / "); }).join("; ") || "none set")
         : "List " + q.answer.count + " item" + (q.answer.count > 1 ? "s" : "")));
       else li.appendChild(h("p", { class: "text-muted" }, showKey && q.guide ? "Grading guide: " + q.guide : "Essay answer"));
       return li;
+    }
+
+    /* The student's solution editor with this question's symbols — a sandbox:
+       nothing typed here is saved. With the key on, the grading setup too. */
+    function mathQuestion(q) {
+      var wrap = h("div", { class: "t-preview-math" });
+      var modes = X.math.modes;
+      wrap.appendChild(h("p", { class: "text-muted" }, "Solution: " + modes[q.solution] + " · Final answer: " + modes[q.final] +
+        (q.answer && q.answer.showUnit && q.answer.unit ? " · Unit shown to students: " + q.answer.unit : "")));
+      var ME = ExamApp.mathEditor, TOP = ExamApp.mathTopics;
+      if (ME && TOP) {
+        var holder = h("div");
+        wrap.appendChild(h("p", { class: "t-preview-math__try" }, "Try it as a student. Nothing you type here is saved."));
+        wrap.appendChild(holder);
+        var promptId = "pv-prompt-" + q.id;
+        ME.mount(holder, {
+          idPrefix: "pv-" + q.id,
+          groups: TOP.resolve((exam.math && exam.math.groups) || [], q.symbols),
+          solution: q.solution, final: q.final,
+          unitHint: q.answer && q.answer.showUnit ? q.answer.unit : "",
+          describedBy: promptId,
+        });
+      }
+      if (showKey) {
+        var R = ExamApp.mathRender, a = q.answer || {};
+        var key = h("div", { class: "t-preview-key" }, [h("p", null, [h("strong", null, "Grading: "), X.gradingMethods[q.grading] || q.grading])]);
+        if (q.final !== "off") {
+          key.appendChild(h("p", null, [h("strong", null, "Expected: ")].concat((a.answers || []).length
+            ? a.answers.map(function (s, i) { return h("span", null, [i ? " or " : "", R ? R.math(s) : s]); })
+            : ["not set"])));
+          key.appendChild(h("p", { class: "text-muted" }, [
+            a.unit ? "Unit " + a.unit + (a.unitRequired ? " (required)" : " (optional)") : "No unit",
+            a.tolerance && a.tolerance.rel ? " · tolerance " + Math.round(a.tolerance.rel * 10000) / 100 + " %" : " · exact",
+            a.sigFigs ? " · " + a.sigFigs + " significant figures" : "",
+          ].join("")));
+        }
+        if (q.grading === "partial" && q.rubric && q.rubric.length) {
+          key.appendChild(h("ol", { class: "cr-list" }, q.rubric.map(function (r) { return h("li", null, r.label + " — " + r.points + " pt" + (r.points === 1 ? "" : "s")); })));
+        }
+        if (q.guide) key.appendChild(h("p", null, [h("strong", null, "Grading instructions: "), q.guide]));
+        wrap.appendChild(key);
+      }
+      return wrap;
     }
   });
 })(window.ExamApp);

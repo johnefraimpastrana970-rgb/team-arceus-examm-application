@@ -22,6 +22,8 @@
     "teachers.preview": "Checked a teacher masterlist file",
     "teachers.export": "Exported teacher masterlist",
     "teacher.view": "Viewed teacher record",
+    "appeal.view": "Opened a teacher appeal",
+    "appeal.review": "Reviewed a teacher appeal",
     "class-masterlist.view": "Viewed class masterlist",
     "import.cancel": "Cancelled a masterlist import",
     "import.template-save": "Saved a column mapping",
@@ -304,7 +306,13 @@
       return rpc("admin_get_teacher", { p_employee_id: employeeId }, token);
     },
     saveTeacher: function (token, input) {
-      return rpc("admin_save_teacher", { p: input }, token);
+      var expectedEmployeeId = String(input.employeeId || "").replace(/\s/g, "").toUpperCase();
+      return rpc("admin_save_teacher", { p: input }, token).then(function (result) {
+        if (!result || !result.teacher || result.teacher.employeeId !== expectedEmployeeId) {
+          throw error("SAVE_NOT_CONFIRMED", "Supabase did not confirm that the teacher record was saved.");
+        }
+        return result;
+      });
     },
     importTeachers: function (token, input) {
       return rpc("admin_import_teachers", {
@@ -319,6 +327,51 @@
         return exportFile("teacher-masterlist", rows, ExamApp.adminConfig.teacherCsvColumns);
       });
     },
+    listAcademicAssignments: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_academic_assignments", {
+        p_status: options.status || null,
+        p_q: options.q || null,
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
+      }, token);
+    },
+    listExamReviews: function (token) {
+      return rpc("admin_list_exam_reviews", {}, token).then(function (reviews) {
+        if (!Array.isArray(reviews)) throw error("INVALID_RESPONSE", "Supabase returned an invalid examination review queue.");
+        return reviews;
+      });
+    },
+    decideExam: function (token, input) {
+      if (!input || typeof input.examId !== "string" ||
+          (input.decision !== "approve" && input.decision !== "return")) {
+        return Promise.reject(error("VALIDATION", "Choose an examination and a review decision."));
+      }
+      return rpc("admin_decide_exam", {
+        p_exam_id: input.examId,
+        p_decision: input.decision,
+        p_note: input.note || null,
+      }, token);
+    },
+    saveAcademicAssignment: function (token, input) {
+      return rpc("admin_save_academic_assignment", { p: input }, token);
+    },
+    setAcademicAssignmentStatus: function (token, input) {
+      return rpc("admin_set_academic_assignment_status", { p_assignment_id: input.assignmentId, p_status: input.status }, token);
+    },
+    retryAcademicProvisioning: function (token, assignmentId) {
+      return rpc("admin_retry_academic_provisioning", { p_assignment_id: assignmentId }, token);
+    },
+    previewAcademicAssignments: function (token, input) {
+      return rpc("admin_import_academic_assignments", { p_rows: input.rows, p_apply: false, p_idempotency_key: null }, token);
+    },
+    importAcademicAssignments: function (token, input) {
+      return rpc("admin_import_academic_assignments", {
+        p_rows: input.rows,
+        p_apply: true,
+        p_idempotency_key: input.idempotencyKey,
+      }, token);
+    },
     listClassMasterlists: function (token) {
       return rpc("admin_list_class_masterlists", {}, token);
     },
@@ -331,6 +384,30 @@
         p_page: options.page || 1,
         p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
       }, token).then(mapActivity);
+    },
+    listTeacherAppeals: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_teacher_appeals", {
+        p_status: options.status || null,
+        p_q: options.q || null,
+        p_page: options.page || 1,
+        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
+      }, token);
+    },
+    getTeacherAppeal: function (token, reference) {
+      return rpc("admin_get_teacher_appeal", { p_reference: String(reference || "") }, token);
+    },
+    reviewTeacherAppeal: function (token, input) {
+      input = input || {};
+      if (typeof input.reference !== "string" || !input.status || !input.updatedAt) {
+        return Promise.reject(error("VALIDATION", "Choose an appeal and a new status."));
+      }
+      return rpc("admin_review_teacher_appeal", {
+        p_reference: input.reference,
+        p_status: input.status,
+        p_response: input.response || null,
+        p_updated_at: input.updatedAt,
+      }, token);
     },
     importPreview: function (token, input) {
       return rpc("admin_import_preview", {

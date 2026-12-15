@@ -140,7 +140,7 @@
 .stat {
   --cut: var(--cut-sm);
   --frame-border: var(--color-border-subtle);
-  --frame-fill: #101013;
+  --frame-fill: var(--ui-sunken-2);
   display: grid;
   gap: 2px;
   padding: var(--space-3) var(--space-4);
@@ -167,7 +167,7 @@
   color: var(--color-text-muted);
 }
 
-.stat--warn .stat__value { color: #ffb257; }
+.stat--warn .stat__value { color: var(--color-warning); }
 .stat--good .stat__value { color: var(--color-success); }
 
 .alert-list {
@@ -184,12 +184,12 @@
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);
-  background: #131316;
+  background: var(--ui-panel-2);
   box-shadow: inset 3px 0 0 var(--color-gold-dim);
   font-size: var(--fs-sm);
 }
 
-.alert-list__item--warning { box-shadow: inset 3px 0 0 #ffb257; }
+.alert-list__item--warning { box-shadow: inset 3px 0 0 var(--color-warning); }
 .alert-list__item--mock    { box-shadow: inset 3px 0 0 var(--color-orange); }
 
 
@@ -253,7 +253,7 @@
 .consent-box {
   --cut: var(--cut-sm);
   --frame-border: var(--color-gold-dim);
-  --frame-fill: #141310;
+  --frame-fill: var(--tint-warm-3);
   padding: var(--space-4);
   display: grid;
   gap: var(--space-3);
@@ -287,7 +287,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  background: #121215;
+  background: var(--ui-panel-1);
   font-size: var(--fs-sm);
 }
 
@@ -315,7 +315,7 @@
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-2) var(--space-3);
-  background: #121215;
+  background: var(--ui-panel-1);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
   transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
@@ -327,7 +327,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  background: #222227;
+  background: var(--ui-line);
   font-family: var(--font-display);
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
@@ -365,7 +365,7 @@
 .flow__step.is-failed .flow__state { color: var(--color-danger); }
 
 .flow__step.is-unavailable { color: var(--color-text); box-shadow: inset 3px 0 0 var(--color-gold-dim); }
-.flow__step.is-unavailable::before { content: "\2014"; background: #3a3426; color: var(--color-gold-bright); }
+.flow__step.is-unavailable::before { content: "\2014"; background: var(--tint-gold-3); color: var(--color-gold-bright); }
 .flow__step.is-unavailable .flow__state { color: var(--color-gold-bright); }
 
 .flow__step.is-skipped { opacity: 0.55; }
@@ -390,7 +390,7 @@
 .option-card {
   --cut: var(--cut-sm);
   --frame-border: var(--color-border-subtle);
-  --frame-fill: #131316;
+  --frame-fill: var(--ui-panel-2);
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px var(--space-3);
@@ -422,7 +422,7 @@
 
 .option-card:has(input:checked) {
   --frame-border: var(--color-gold);
-  --frame-fill: #1a1813;
+  --frame-fill: var(--tint-warm-7);
 }
 
 .option-card:has(input:focus-visible) {
@@ -444,14 +444,14 @@
 .device {
   --cut: var(--cut-md);
   --frame-border: var(--color-border-subtle);
-  --frame-fill: #121215;
+  --frame-fill: var(--ui-panel-1);
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
 }
 
 .device--revoked {
-  --frame-border: #3a2420;
+  --frame-border: var(--line-red);
   opacity: 0.8;
 }
 
@@ -481,7 +481,7 @@
 }
 
 .device .kv {
-  --frame-fill: #0d0d10;
+  --frame-fill: var(--ui-base-1);
   padding: var(--space-3);
   font-size: var(--fs-sm);
 }
@@ -521,7 +521,7 @@
 
 .data-table td {
   padding: var(--space-3);
-  border-bottom: 1px solid #1f1f24;
+  border-bottom: 1px solid var(--ui-chip-2);
   vertical-align: top;
 }
 
@@ -563,7 +563,7 @@
   .data-table tr {
     margin-bottom: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    background: #121215;
+    background: var(--ui-panel-1);
   }
   .data-table tr.is-suspicious { box-shadow: inset 3px 0 0 var(--color-danger); }
   .data-table tr.is-suspicious td:first-child { box-shadow: none; }
@@ -594,7 +594,7 @@
 }
 
 .filter-bar .btn[aria-pressed="true"] {
-  background: #1f1d18;
+  background: var(--tint-warm-6);
   box-shadow: inset 0 0 0 1px var(--color-gold);
   color: var(--color-gold-bright);
 }
@@ -607,7 +607,7 @@
   max-height: calc(100vh - 32px);
   padding: 0;
   border: 1px solid var(--color-gold);
-  background: #121215;
+  background: var(--ui-panel-1);
   color: var(--color-text);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
 }
@@ -661,7 +661,7 @@
   font-size: 0.625rem;
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
-  color: var(--color-gold-bright);
+  color: #f2c443;   /* always over the dark camera tag, in both themes */
   white-space: nowrap;
 }
 

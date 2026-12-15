@@ -168,6 +168,22 @@
       if (cn) html += '<p class="text-muted">' + cn + "</p>";
     }
 
+    if (ExamApp.securityLog) {
+      var events = ExamApp.securityLog.list().slice(-8).reverse();
+      html += "<h3>Security events (this tab, no personal data)</h3>" +
+        '<p class="text-muted">Client buffer for review only; the user can edit it, so nothing relies on it. The real log is server-side.</p>';
+      if (!events.length) html += '<p class="text-muted">No events recorded.</p>';
+      else {
+        html += "<table><thead><tr><th>Time</th><th>Event</th><th>Reason / code</th><th>Page</th></tr></thead><tbody>";
+        events.forEach(function (ev) {
+          html += "<tr><td>" + esc(time(ev.at)) + "</td><td>" + esc(ev.event) + (ev.env ? '<br><span class="text-muted">' + esc(ev.env) + "</span>" : "") +
+            "</td><td>" + esc(ev.reason || "–") + (ev.code ? "<br><code>" + esc(ev.code) + "</code>" : "") + "</td><td>" + esc(ev.path || "–") + "</td></tr>";
+        });
+        html += "</tbody></table>";
+        html += '<div class="devpanel__actions"><button type="button" class="devpanel__btn" data-clear-security>Clear security events</button></div>';
+      }
+    }
+
     html += '<div class="devpanel__actions" style="margin-top:14px">' +
       '<button type="button" class="devpanel__btn devpanel__btn--danger" data-reset>Reset mock data</button></div>';
 
@@ -191,6 +207,8 @@
         else { try { localStorage.removeItem("icct-exam.classroom.mock.v2"); localStorage.removeItem("icct-exam.classroom.mock.v1"); } catch (e2) { /* ignore */ } }
         seenCount = 0;
       }
+    } else if (btn.hasAttribute("data-clear-security")) {
+      ExamApp.securityLog.clear();
     } else if (btn.hasAttribute("data-extend")) {
       var st = panel.querySelector("[data-ext-status]");
       try {

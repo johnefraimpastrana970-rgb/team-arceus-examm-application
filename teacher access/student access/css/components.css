@@ -178,8 +178,8 @@
 
 
 /* ---- Crest ---------------------------------------------------------------
-   The image is a PLACEHOLDER (assets/img/crest-placeholder.svg).
-   Replace with the official crest file; sizing and glow stay the same.   */
+   Official ICCT Engineering logo (img/engineering-logo.png, transparent
+   cut-out of "engineering logo/"). Sizing and glow are unchanged.        */
 
 .crest {
   --crest-size: clamp(84px, 14vw, 116px);
@@ -532,7 +532,7 @@
 .alert {
   --cut: var(--cut-sm);
   --frame-border: var(--color-danger);
-  --frame-fill: #23130f;   /* must be opaque — the border colour sits behind it */
+  --frame-fill: var(--tint-red-3);   /* must be opaque — the border colour sits behind it */
   margin-bottom: var(--space-5);
   padding: var(--space-3) var(--space-4);
   font-size: var(--fs-sm);

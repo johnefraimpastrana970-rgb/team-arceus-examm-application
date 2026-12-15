@@ -2,12 +2,13 @@
    CLASSROOM — API contract (frontend facade) for the Student Panel
 
    Classes, class codes, stream posts, people, examinations, attempts,
-   results, notifications and activity. Pages talk to the future backend
-   ONLY through ExamApp.classroom.<method>(). Calls go to the adapter
-   selected by config.mode, exactly like ExamApp.api and ExamApp.vault.
+   results, notifications and activity. Pages talk to a backend ONLY through
+   ExamApp.classroom.<method>(). Verified Supabase sessions use the live
+   adapter; demo sessions use the configured mock adapter.
 
      "mock" → js/classroom/classroom-mock.js  (browser simulation, NOT secure)
-     "live" → to be written against the approved endpoints below
+     "live" → js/classroom/classroom-live-academic.js (classes and enrollment;
+              remaining methods reject until their live equivalents exist)
 
    Rules for every adapter
      • The SERVER decides membership, eligibility, exam status, timing and
@@ -77,6 +78,7 @@
                         //   -> { savedAt, endsAt, serverNow, revision, versions: {qid: n}, conflicts: [{ questionId, serverValue, serverVersion, serverSavedAt }] }
     "submitAttempt",    // (token, attemptId, { idempotencyKey, answers: {qid: {value, baseVersion}}, flags, reason: "manual" | "timeout" })
                         //   -> { submittedAt, reason, notReceived: [qid] }   manual submit rejects ANSWER_CONFLICT (details.conflicts) before finalizing
+    "reportIntegrity",  // (token, attemptId, { kind, count, idempotencyKey }) -> { recorded }   secure-mode warning (exam-lockdown.js)
     "listResults",      // (token) -> { released: [Result], pending: [Pending] }   released results only carry scores
     "listNotifications",// (token) -> [Notification]  newest first
     "markNotificationsRead", // (token, ids[] | "all") -> { unread }
@@ -122,6 +124,9 @@
   function codeError(raw) {
     var c = normalizeCode(raw);
     if (!c) return "Enter the class code from your instructor.";
+    if (!classroom.isMock()) {
+      return /^[A-HJ-NP-Z2-9]{12}$/.test(c) ? "" : "Live class codes are 12 characters and do not use ambiguous letters or digits.";
+    }
     if (!/^[A-Z0-9]+$/.test(c)) return "Class codes contain only letters and numbers.";
     if (c.length < 6 || c.length > 12) return "Class codes are 6 to 12 characters long.";
     return "";
@@ -129,9 +134,22 @@
 
   var adapters = {};
 
-  function current() {
-    var adapter = adapters[ExamApp.config.mode];
-    if (!adapter) throw new ApiError("NO_ADAPTER", "No classroom adapter registered for mode \"" + ExamApp.config.mode + "\".");
+  function activeMode() {
+    var session = ExamApp.auth && ExamApp.auth.getSession && ExamApp.auth.getSession();
+    var cloudSession = session && (session.identitySession || session.identityUserId || session.identityProfile);
+    return ExamApp.config.mode === "live" || cloudSession ? "live" : ExamApp.config.mode;
+  }
+
+  function current(method) {
+    var mode = activeMode();
+    var adapter = adapters[mode];
+    if (!adapter) {
+      if (mode === "live") throw new ApiError("FEATURE_UNAVAILABLE", "This classroom feature has not been migrated to Supabase yet.", { method: method });
+      throw new ApiError("NO_ADAPTER", "No classroom adapter registered for mode \"" + mode + "\".");
+    }
+    if (typeof adapter[method] !== "function") {
+      throw new ApiError("FEATURE_UNAVAILABLE", "This classroom feature has not been migrated to Supabase yet.", { method: method });
+    }
     return adapter;
   }
 
@@ -162,7 +180,18 @@
       });
       adapters[mode] = adapter;
     },
-    isMock: function () { return ExamApp.config.mode === "mock"; },
+    registerPartialAdapter: function (mode, adapter) {
+      if (mode !== "live" || !adapter || typeof adapter !== "object") {
+        throw new Error("Partial classroom adapters may only be registered for live mode.");
+      }
+      Object.keys(adapter).forEach(function (name) {
+        if (METHODS.indexOf(name) === -1 || typeof adapter[name] !== "function") {
+          throw new Error("Invalid partial classroom adapter method: " + name);
+        }
+      });
+      adapters[mode] = Object.assign({}, adapters[mode] || {}, adapter);
+    },
+    isMock: function () { return activeMode() === "mock"; },
   };
 
   /* Exam-attempt calls only (used by the exam-taking page) get a timeout and
@@ -177,7 +206,7 @@
       classroom[name] = function () {
         var args = arguments;
         return Promise.resolve().then(function () {
-          var adapter = current();
+          var adapter = current(name);
           return adapter[name].apply(adapter, args);
         });
       };
@@ -188,7 +217,7 @@
       var started = Date.now();
       var ms = (ExamApp.config.exams && ExamApp.config.exams.requestTimeoutMs) || 10000;
       var call = Promise.resolve().then(function () {
-        var adapter = current();
+        var adapter = current(name);
         return adapter[name].apply(adapter, args);
       });
       var timer;
