@@ -74,8 +74,10 @@ test("math symbols: only math subjects", () => {
   [["CE301", "Structural Theory"], ["OLIT01", "Introduction to Computing"], ["OLHCI1", "Human Computer Interaction"],
     ["FORMAT1", "Technical Writing"], ["OLHYD1", "Hydraulics"], ["MATSCI1", "Materials Science"]].forEach(([c, t]) => assert.equal(is(c, t), false, c + " " + t));
   const editor = read("teacher access/js/pages/exam-editor.js");
-  assert.match(editor, /if \(mathClass\) \{\s*symbolsBox = /);
-  assert.match(editor, /k !== "math" \|\| mathClass;/);
+  // 2026-12-16: math subjects offer multiple choice + typed answer; the symbol
+  // groups only appear for older "Math solution" questions.
+  assert.match(editor, /if \(mathClass && hasMath\(\)\) \{\s*symbolsBox = /);
+  assert.match(editor, /if \(mathClass && X\.mathQuestionTypes\) return X\.mathQuestionTypes\.slice\(\)/);
   assert.match(read("teacher access/exam-editor.html"), /js\/math\/math-subject\.js/);
 });
 

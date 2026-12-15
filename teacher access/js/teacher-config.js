@@ -65,6 +65,12 @@
         enumeration: "Enumeration", essay: "Essay", math: "Math Solution", mixed: "Mixed Examination" }),
       questionTypes: Object.freeze({ mcq: "Multiple Choice", tf: "True or False", identification: "Identification",
         enumeration: "Enumeration", essay: "Essay", math: "Math solution" }),
+      /* Math subjects (requested 2026-12-16): questions are multiple choice or
+         a typed answer only. "Math solution" stays readable in older exams but
+         is no longer offered for new questions. */
+      mathQuestionTypes: Object.freeze(["mcq", "identification"]),
+      mathTypeLabels: Object.freeze({ mcq: "Multiple Choice", identification: "Typed answer", mixed: "Multiple choice + typed answer" }),
+      mathSymbols: Object.freeze(["²", "³", "√", "π", "θ", "°", "±", "×", "÷", "≤", "≥", "≠", "∞", "Δ", "Σ", "∫", "^", "/"]),
 
       /* One assessment engine, two kinds. The kind follows the type (server-
          derived): quizzes are opened from the class; formal examinations may

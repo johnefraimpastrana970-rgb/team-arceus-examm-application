@@ -153,8 +153,7 @@
       var f = {
         title: T.field({ label: "Title", value: exam.title, maxlength: 160, required: true }),
         type: T.field({ label: "Examination type", type: "select", options: X.types.map(function (t) { return [t, t]; }), value: exam.type }),
-        examType: T.field({ label: "Format", type: "select", options: Object.keys(X.formats).filter(function (k) { return k !== "math" || mathClass || exam.examType === "math"; })
-          .map(function (k) { return [k, X.formats[k]]; }), value: exam.examType }),
+        examType: T.field({ label: "Format", type: "select", options: formatOptions(), value: exam.examType }),
         classId: T.field({ label: "Class", type: "select", options: classes.map(function (c) { return [c.id, c.subjectCode + " · " + c.section]; }), value: exam.classId }),
         availableAt: T.field({ label: "Opens", type: "datetime-local", value: T.toLocalInput(exam.availableAt), cls: "t-field--half" }),
         deadline: T.field({ label: "Closes", type: "datetime-local", value: T.toLocalInput(exam.deadline), cls: "t-field--half" }),
@@ -220,8 +219,8 @@
       ])));
       form.appendChild(T.section("About this assessment", aboutFields(cls)));
       form.appendChild(T.section("Settings", h("div", { class: "t-grid-2" }, [sq.wrap, sc.wrap, calc.wrap, form2.wrap])));
-      // Math symbols only in math subjects, so other classes never show them.
-      if (mathClass) {
+      // Math symbol groups only matter for older "Math solution" questions.
+      if (mathClass && hasMath()) {
         symbolsBox = h("div", { class: "t-symbols" });
         form.appendChild(T.section("Math symbols for students", symbolsBox));
         drawSymbols();
@@ -345,6 +344,49 @@
 
     function isMathClass(cls) {
       return !!(cls && ExamApp.mathSubject && ExamApp.mathSubject.is(cls.subjectCode, cls.subjectTitle));
+    }
+
+    /* Question types this class offers for NEW questions. Math subjects:
+       multiple choice and typed answer only. */
+    function offeredTypes() {
+      if (mathClass && X.mathQuestionTypes) return X.mathQuestionTypes.slice();
+      return Object.keys(X.questionTypes).filter(function (k) { return k !== "math"; });
+    }
+    function typeLabel(t) {
+      return (mathClass && X.mathTypeLabels && X.mathTypeLabels[t]) || X.questionTypes[t] || X.formats[t] || t;
+    }
+    function formatOptions() {
+      var keys = mathClass ? ["mixed"].concat(offeredTypes()) : Object.keys(X.formats).filter(function (k) { return k !== "math"; });
+      if (exam.examType && keys.indexOf(exam.examType) === -1) keys.push(exam.examType);     // older exam: keep its format readable
+      return keys.map(function (k) { return [k, typeLabel(k)]; });
+    }
+    /* Typed math answers are compared without spaces ("x + 1" = "x+1"). */
+    function mathText(s) { return String(s || "").normalize("NFC").replace(/\s+/g, ""); }
+
+    /* Symbol buttons for math classes: insert into the last text box used in
+       this question card (prompt, choices or accepted answers). */
+    function symbolBar(card) {
+      var last = null;
+      card.addEventListener("focusin", function (e) {
+        var t = e.target;
+        if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (t.type === "text" || !t.type || t.type === "search")))) last = t;
+      });
+      var bar = h("div", { class: "t-symbar", role: "group", "aria-label": "Insert a math symbol" });
+      (X.mathSymbols || []).forEach(function (s) {
+        var b = h("button", { type: "button", class: "t-symbar__btn", "aria-label": "Insert " + s }, s);
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // keep the caret in the text box
+        b.addEventListener("click", function () {
+          var t = last || card.querySelector("textarea");
+          if (!t) return;
+          var a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd;
+          t.value = t.value.slice(0, a) + s + t.value.slice(z);
+          t.focus();
+          try { t.setSelectionRange(a + s.length, a + s.length); } catch (err) { /* not a text field */ }
+          t.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        bar.appendChild(b);
+      });
+      return bar;
     }
 
     /* ---- about this assessment ---------------------------------------------------- */
@@ -478,10 +520,11 @@
         title.input.addEventListener("input", function () { sec.title = title.input.value; changed(); });
         var list = h("ol", { class: "t-qlist", start: String(number + 1) });
         sec.questions.forEach(function (q, qi) { number++; list.appendChild(questionCard(sec, q, qi, number)); });
-        var typeSel = T.field({ label: "Question type", type: "select", options: Object.keys(X.questionTypes).filter(function (k) { return k !== "math" || mathClass; })
-          .map(function (k) { return [k, X.questionTypes[k]]; }),
-          value: exam.examType === "mixed" ? "mcq" : exam.examType });
-        if (exam.examType !== "mixed") typeSel.input.disabled = true;
+        var offered = offeredTypes();
+        var fixed = exam.examType !== "mixed" && offered.indexOf(exam.examType) !== -1;
+        var typeSel = T.field({ label: "Question type", type: "select", options: offered.map(function (k) { return [k, typeLabel(k)]; }),
+          value: fixed ? exam.examType : offered[0] });
+        if (fixed) typeSel.input.disabled = true;
         qBox.appendChild(h("fieldset", { class: "t-qsection cut-frame" }, [
           h("legend", { class: "visually-hidden" }, "Section " + (si + 1)),
           h("div", { class: "t-qsection__head" }, [title.wrap, h("div", { class: "t-row-actions" }, [
@@ -507,12 +550,13 @@
 
     function questionCard(sec, q, qi, number) {
       var li = h("li", { class: "t-q cut-frame" });
-      var prompt = T.field({ id: "prompt-" + q.id, label: "Question " + number + " · " + X.questionTypes[q.type], type: "textarea", rows: 2, value: q.prompt, maxlength: 4000 });
+      var prompt = T.field({ id: "prompt-" + q.id, label: "Question " + number + " · " + typeLabel(q.type), type: "textarea", rows: 2, value: q.prompt, maxlength: 4000 });
       prompt.input.addEventListener("input", function () { q.prompt = prompt.input.value; changed(); });
       var pts = T.field({ label: "Points", type: "number", min: 0.5, step: 0.5, value: q.points, cls: "t-field--points" });
       pts.input.addEventListener("input", function () { q.points = +pts.input.value; changed(); });
 
       li.appendChild(h("div", { class: "t-q__head" }, [prompt.wrap, pts.wrap]));
+      if (mathClass && q.type !== "math") li.appendChild(symbolBar(li));
       li.appendChild(imageEditor(q));
       li.appendChild(answerEditor(q));
       li.appendChild(h("div", { class: "t-row-actions t-q__tools" }, [
@@ -588,8 +632,15 @@
         });
         box.appendChild(tf);
       } else if (q.type === "identification") {
-        var idf = T.field({ label: "Accepted answers (one per line)", type: "textarea", rows: 2, value: (q.answer || []).join("\n"), hint: "Matching ignores capital letters and extra spaces." });
-        idf.input.addEventListener("input", function () { q.answer = idf.input.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); changed(); });
+        var idf = T.field({ label: mathClass ? "Correct answer — every form you accept, one per line" : "Accepted answers (one per line)", type: "textarea", rows: 2,
+          value: (q.answer || []).join("\n"),
+          hint: mathClass ? "Example: 1/2 on one line and 0.5 on the next. Spaces and capital letters don't matter; x^2 and x² are different, so add both if both are fine."
+            : "Matching ignores capital letters and extra spaces." });
+        idf.input.addEventListener("input", function () {
+          q.answer = idf.input.value.split("\n").map(function (s) { return mathClass ? mathText(s) : s.trim(); }).filter(Boolean)
+            .filter(function (s, i, all) { return all.indexOf(s) === i; });
+          changed();
+        });
         box.appendChild(idf.wrap);
       } else if (q.type === "enumeration") {
         var cnt = T.field({ label: "Items the student must give", type: "number", min: 1, max: 20, value: q.answer.count, cls: "t-field--points" });
@@ -795,6 +846,12 @@
     function payload() {
       var p = JSON.parse(JSON.stringify(exam));
       ["status", "reviewNote", "history"].forEach(function (k) { delete p[k]; });
+      // Math subjects: typed-answer keys are kept without spaces, like the students' answers.
+      if (mathClass) p.sections.forEach(function (s) { s.questions.forEach(function (q) {
+        if (q.type === "identification" && Array.isArray(q.answer)) {
+          q.answer = q.answer.map(mathText).filter(Boolean).filter(function (x, i, all) { return all.indexOf(x) === i; });
+        }
+      }); });
       p.baseVersion = version;
       p.idempotencyKey = api.idempotencyKey("exm");
       return p;

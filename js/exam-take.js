@@ -371,6 +371,7 @@
     clearStartKey();
     if (att.status !== "in-progress") { renderDone({ submittedAt: att.submittedAt, reason: att.reason, notReceived: [] }); return; }
     skew = Date.parse(att.serverNow) - Date.now();
+    mathExam = !!(ExamApp.mathSubject && ExamApp.mathSubject.is(att.subjectCode, att.subject));
     answers = att.answers || {};
     flags = att.flags || {};
     versions = att.versions || {};
@@ -1181,6 +1182,10 @@
   }
 
   var SYMBOLS = ["^", "√(", "π", "θ", "∫", "Σ", "Δ", "±", "≤", "≥", "≠", "∞", "°", "(", ")", "/"];
+  // Typed answers in math subjects (same set the teacher's editor offers).
+  var MATH_SYMBOLS = ["²", "³", "√", "π", "θ", "°", "±", "×", "÷", "≤", "≥", "≠", "∞", "Δ", "Σ", "∫", "^", "/"];
+  var mathExam = false;
+  function mathText(s) { return String(s || "").normalize("NFC").replace(/\s+/g, ""); }
 
   function insertAtCaret(input, text) {
     var s = input.selectionStart, e = input.selectionEnd;
@@ -1219,9 +1224,33 @@
     tf: function (q, pid) { return choiceList(q, pid, [{ value: true, label: "True" }, { value: false, label: "False" }]); },
 
     identification: function (q, pid) {
-      var t = textField("q-" + q.id + "-a", "Your answer", answers[q.id], { maxLength: 500, describedBy: pid });
-      t.input.addEventListener("input", function () { setAnswer(q, t.input.value); });
-      return t.field;
+      if (!mathExam) {
+        var t = textField("q-" + q.id + "-a", "Your answer", answers[q.id], { maxLength: 500, describedBy: pid });
+        t.input.addEventListener("input", function () { setAnswer(q, t.input.value); });
+        return t.field;
+      }
+      // Math subject: a typed answer with symbol buttons. Spaces don't count
+      // ("x + 1" = "x+1"), the same way the teacher's answer key is saved.
+      var wrap = el("div", "exam-eq");
+      var m = textField("q-" + q.id + "-a", "Type your answer", answers[q.id], { maxLength: 500, describedBy: pid + " q-" + q.id + "-help" });
+      var help = el("p", "field__hint", "Use the buttons for symbols such as √ or ². Spaces don't matter.");
+      help.id = "q-" + q.id + "-help";
+      var pal = el("div", "exam-eq__palette");
+      pal.setAttribute("role", "group");
+      pal.setAttribute("aria-label", "Insert symbol");
+      MATH_SYMBOLS.forEach(function (s) {
+        var b = el("button", "exam-eq__sym", s);
+        b.type = "button";
+        b.setAttribute("aria-label", "Insert " + s);
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        b.addEventListener("click", function () { insertAtCaret(m.input, s); });
+        pal.appendChild(b);
+      });
+      m.input.addEventListener("input", function () { setAnswer(q, mathText(m.input.value)); });
+      wrap.appendChild(m.field);
+      wrap.appendChild(pal);
+      wrap.appendChild(help);
+      return wrap;
     },
 
     enumeration: function (q, pid) {
