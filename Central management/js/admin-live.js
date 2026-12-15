@@ -28,6 +28,9 @@
     "import.cancel": "Cancelled a masterlist import",
     "import.template-save": "Saved a column mapping",
     "import.template-delete": "Deleted a column mapping",
+    "admin.added": "Added a Super Admin",
+    "admin.enabled": "Turned on a Super Admin",
+    "admin.disabled": "Turned off a Super Admin",
   };
 
   function error(code, message, details) {
@@ -409,6 +412,27 @@
         p_updated_at: input.updatedAt,
       }, token);
     },
+    addAdmin: function (token, email) {
+      return rpc("admin_add_admin", { p_email: String(email || "").trim().toLowerCase() }, token);
+    },
+    setAdminActive: function (token, email, active) {
+      return rpc("admin_set_admin_active", { p_email: String(email || ""), p_active: !!active }, token);
+    },
+    listAllClasses: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_classes", { p_q: options.q || null, p_status: options.status || null,
+        p_page: options.page || 1, p_page_size: options.pageSize || ExamApp.adminConfig.pageSize }, token);
+    },
+    listAllExams: function (token, options) {
+      options = options || {};
+      return rpc("admin_list_exams", { p_q: options.q || null, p_status: options.status || null,
+        p_page: options.page || 1, p_page_size: options.pageSize || ExamApp.adminConfig.pageSize }, token);
+    },
+    getLiveMonitoring: function (token) { return rpc("admin_live_monitoring", {}, token); },
+    getSecurityOverview: function (token) { return rpc("admin_security_overview", {}, token); },
+    listIncidents: function (token, days) { return rpc("admin_list_incidents", { p_days: days || 30 }, token); },
+    getSystemHealth: function (token) { return rpc("admin_system_health", {}, token); },
+    getReports: function (token) { return rpc("admin_reports", {}, token); },
     importPreview: function (token, input) {
       return rpc("admin_import_preview", {
         p_kind: input.kind,

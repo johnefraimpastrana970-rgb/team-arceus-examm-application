@@ -54,28 +54,28 @@
       { key: "masterlist", label: "Student Masterlist" },
       { key: "teachers", label: "Teacher Masterlist" },
       { key: "imports", label: "Masterlist Imports" },
-      { key: "admins", label: "Administrative Roles", soon: "Phase 3" },
+      { key: "admins", label: "Administrative Roles" },
     ] },
     { group: "Academic Oversight", items: [
       { key: "academic", label: "Academic Oversight" },
-      { key: "classes", label: "Class Management", soon: "Phase 4" },
+      { key: "classes", label: "Class Management" },
       { key: "classMasterlists", label: "Class Masterlists" },
     ] },
     { group: "Examination Oversight", items: [
-      { key: "exams", label: "Examination Control", soon: "Phase 5" },
-      { key: "monitoring", label: "Live Monitoring", soon: "Phase 5" },
+      { key: "exams", label: "Examination Control" },
+      { key: "monitoring", label: "Live Monitoring" },
     ] },
     { group: "Security & Operations", items: [
-      { key: "security", label: "Security Center", soon: "Phase 7" },
+      { key: "security", label: "Security Center" },
       { key: "activity", label: "Audit & Activity Log" },
-      { key: "incidents", label: "Error & Incident Center", soon: "Phase 7" },
-      { key: "health", label: "System Health", soon: "Phase 8" },
-      { key: "backups", label: "Backup & Recovery", soon: "Phase 8" },
+      { key: "incidents", label: "Error & Incident Center" },
+      { key: "health", label: "System Health" },
+      { key: "backups", label: "Backup & Recovery" },
     ] },
     { group: "Administration", items: [
       { key: "requests", label: "Teacher Appeals" },
-      { key: "settings", label: "System Configuration", soon: "Phase 8" },
-      { key: "reports", label: "Reports & Analytics", soon: "Phase 8" },
+      { key: "settings", label: "System Configuration" },
+      { key: "reports", label: "Reports & Analytics" },
     ] },
   ];
 
@@ -167,7 +167,7 @@
       loadRegion(body, "Loading", function () {
         return call("listAdmins").then(function (list) {
           body.innerHTML = "";
-          body.appendChild(h("p", { class: "text-muted" }, "Both accounts have full access. Send the other Super Admin a password-reset link if needed; their current password remains active until they finish the reset."));
+          body.appendChild(h("p", { class: "text-muted" }, "Every active Super Admin has full access. Add or turn off accounts in Administrative Roles. Send another Super Admin a password-reset link if needed; their current password remains active until they finish the reset."));
           body.appendChild(T.table([
             { label: "Gmail", render: function (a) { return a.email + (a.isMe ? " (you)" : ""); } },
             { label: "Password", render: function (a) { return a.passwordSet ? "Set " + ui.formatDate(a.passwordSetAt) : "Not created yet"; } },

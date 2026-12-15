@@ -727,6 +727,13 @@
     };
   });
 
+  ["addAdmin", "setAdminActive", "listAllClasses", "listAllExams", "getLiveMonitoring", "getSecurityOverview",
+   "listIncidents", "getSystemHealth", "getReports"].forEach(function (name) {
+    A[name] = function () {
+      return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "This Central Management module requires the live database."));
+    };
+  });
+
   A.listExamReviews = function () {
     return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Examination review requires the live database."));
   };

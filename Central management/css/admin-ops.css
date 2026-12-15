@@ -296,3 +296,21 @@
 @media (prefers-reduced-motion: reduce) {
   .a-drawer[open] { animation: none; }
 }
+
+/* ---- Operations modules (js/pages/operations.js) ------------------------------------ */
+.t-ops-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--color-text-soft, #d6d1c4); }
+.t-ops-kinds { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.t-ops-kinds li { padding: var(--space-2) var(--space-3); background: var(--ui-control, rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle, rgba(255, 255, 255, 0.1)); }
+.t-ops-kinds strong { color: var(--color-warning, #f0b429); }
+.t-ops-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.t-ops-checks .is-ok span { color: var(--color-success, #6fd18a); font-weight: 700; }
+.t-ops-checks .is-bad { color: var(--color-warning, #f0b429); }
+.t-ops-checks .is-bad span { font-weight: 700; }
+.t-ops-health { margin-bottom: var(--space-4); }
+.t-ops-health--ok { --frame-border: var(--color-success, #6fd18a); }
+.t-ops-health--warn { --frame-border: var(--color-warning, #f0b429); }
+.t-ops-exports { display: grid; gap: var(--space-3); }
+.t-ops-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.t-ops-export .t-cell-note { margin: 0; }
+.cr-stat__note { display: block; margin-top: 2px; }

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Error &amp; Incident Center &#183; Central Management &#183; ICCT Engineering Online Examination</title>
+  <link rel="icon" href="../teacher%20access/student%20access/img/engineering-logo.png" type="image/png">
+  <script src="../js/preferences.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+
+  <!-- Shared design system (Student Portal styles, reused unchanged) -->
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/tokens.css">
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/base.css">
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/components.css">
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/layouts.css">
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/flows.css">
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/app.css">
+  <link rel="stylesheet" href="../teacher%20access/student%20access/css/classroom.css">
+  <link rel="stylesheet" href="../teacher%20access/css/teacher.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-ops.css">
+</head>
+<body data-module="incidents">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--3"></span>
+    <span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+      <!-- Content is rendered by js/pages/operations.js (data-module) from live data. -->
+      <div data-page-root></div>
+      <noscript><p>Central Management needs JavaScript.</p></noscript>
+    </main>
+  </div>
+
+  <!-- Shared core -->
+  <script src="../js/config.js?v=live-only-20261213"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <!-- UI kit shared with the Teacher Portal -->
+  <script src="../teacher%20access/js/teacher-config.js"></script>
+  <script src="../teacher%20access/js/components/teacher-ui.js"></script>
+  <!-- Central Management -->
+  <script src="js/admin-config.js?v=live-only-20261213"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="../js/security/security-log.js"></script>
+  <script src="../js/security/access-policy.js"></script>
+  <script src="../js/security/route-guard.js"></script>
+  <script src="js/admin-auth.js"></script>
+  <script src="js/admin-csv.js"></script>
+  <script src="js/admin-live.js"></script>
+  <script src="js/components/admin-ui.js"></script>
+  <script src="js/ops/admin-ops-api.js"></script>
+  <script src="js/admin-search.js"></script>
+  <script src="js/admin-shell.js"></script>
+  <script src="js/pages/operations.js?v=ops-20261216"></script>
+</body>
+</html>

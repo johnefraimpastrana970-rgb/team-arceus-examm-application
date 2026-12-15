@@ -61,6 +61,16 @@
     listColumnTemplates:  { method: "GET",  path: "/api/admin/import-templates?kind=" },
     saveColumnTemplate:   { method: "PUT",  path: "/api/admin/import-templates" },
     deleteColumnTemplate: { method: "DELETE", path: "/api/admin/import-templates/:id" },
+    // 20261227: operations modules
+    addAdmin:             { method: "POST", path: "/api/admin/admins" },
+    setAdminActive:       { method: "PATCH", path: "/api/admin/admins/:email" },
+    listAllClasses:       { method: "GET",  path: "/api/admin/classes?q=&status=&page=" },
+    listAllExams:         { method: "GET",  path: "/api/admin/exams?q=&status=&page=" },
+    getLiveMonitoring:    { method: "GET",  path: "/api/admin/monitoring" },
+    getSecurityOverview:  { method: "GET",  path: "/api/admin/security" },
+    listIncidents:        { method: "GET",  path: "/api/admin/incidents?days=" },
+    getSystemHealth:      { method: "GET",  path: "/api/admin/health" },
+    getReports:           { method: "GET",  path: "/api/admin/reports" },
   });
 
   var METHODS = [
@@ -105,6 +115,16 @@
     "importCancel",  // (token, batchId) -> Batch
     "listImports",   // (token, { kind, status, from, to, page, pageSize }) -> { items: [Batch], total, page, pages }
     "getImport",     // (token, batchId, { filter, page, pageSize }) -> { batch, rows, total, page, pages }
+    // Operations modules (20261227): Super Admin only, read-only except the two role changes
+    "addAdmin",            // (token, email) -> { email, active }   logged
+    "setAdminActive",      // (token, email, active) -> { email, active }   never yourself; logged
+    "listAllClasses",      // (token, { q, status, page, pageSize }) -> paged classes of every teacher
+    "listAllExams",        // (token, { q, status, page, pageSize }) -> paged examinations of every class (no answer keys)
+    "getLiveMonitoring",   // (token) -> { serverNow, exams, attempts }
+    "getSecurityOverview", // (token) -> { signIns24h, rateLimitedNow, warnings7d, topWarnings, accounts, … }
+    "listIncidents",       // (token, days) -> { days, items: [{ at, source, severity, title, detail }] }
+    "getSystemHealth",     // (token) -> { serverNow, postgres, latestMigration, counts, buckets, checks }
+    "getReports",          // (token) -> { totals, byProgram, examStatus, bySubject, submissionsByMonth }
     "listColumnTemplates",  // (token, kind) -> [{ id, kind, name, mapping, createdBy, updatedAt }]
     "saveColumnTemplate",   // (token, { kind, name, mapping }) -> Template   same name replaces
     "deleteColumnTemplate", // (token, id) -> { deleted: true }

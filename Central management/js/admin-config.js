@@ -25,6 +25,17 @@
       classMasterlists: "class-masterlists.html",
       activity: "activity.html",
       requests: "appeals.html",                   // appeals.html?status=open&ref=<reference>
+      // Operations modules (js/pages/operations.js, 20261227)
+      admins: "admin-roles.html",
+      classes: "class-management.html",
+      exams: "exam-control.html",
+      monitoring: "live-monitoring.html",
+      security: "security-center.html",
+      incidents: "incident-center.html",
+      health: "system-health.html",
+      backups: "backup-recovery.html",
+      settings: "system-configuration.html",
+      reports: "reports-analytics.html",
     }),
 
     /* Super Admins sign in with their Gmail and a password they create. */
