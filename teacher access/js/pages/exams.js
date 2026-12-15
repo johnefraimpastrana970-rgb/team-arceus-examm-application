@@ -116,6 +116,9 @@
           if (err && (err.code === "VERSION_CONFLICT" || err.code === "APPROVAL_REQUIRED")) reload();
         });
       } }));
+      if (e.status === "published" && e.availableAt && e.deadline && Date.parse(e.availableAt) <= Date.now() && Date.parse(e.deadline) > Date.now()) {
+        a.push(h("a", { class: "btn btn--primary btn--sm", href: R.monitoring + "?exam=" + encodeURIComponent(e.id) }, "Monitor live"));
+      }
       if (e.status === "published" || e.status === "archived") a.push(h("a", { class: "btn btn--ghost btn--sm", href: R.grades + "?exam=" + encodeURIComponent(e.id) }, "Grades"));
       a.push(T.btn("Export", { onClick: function () { X.exportExam(ctx, e.id).catch(function (err) { T.showError(ctx.alert, err); }); }, aria: "Export " + e.title }));
       a.push(T.btn("Duplicate", { onClick: function () { duplicate(e); } }));

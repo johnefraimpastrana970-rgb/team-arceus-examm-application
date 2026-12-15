@@ -496,3 +496,22 @@ math-field.t-mf::part(virtual-keyboard-toggle) { display: none; }
   font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 1.05rem; }
 .t-symbar__btn:hover { box-shadow: inset 0 0 0 1px var(--color-gold, #d9a521); color: var(--color-gold-bright, #f2c14e); }
 .t-symbar__btn:focus-visible { outline: 2px solid var(--color-focus, #fff); outline-offset: 2px; }
+
+/* ---- Live Monitoring (js/pages/monitoring.js) ---------------------------------------- */
+.t-mon__status { margin: 0 0 var(--space-3); }
+.t-mon__stat--warn .cr-stat__value { color: var(--color-warning, #f0b429); }
+.t-mon__exams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.t-mon__exam { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--ui-control, rgba(255, 255, 255, 0.03)); }
+.t-mon__exam.is-on { --frame-border: var(--color-gold-bright, #f2c14e); box-shadow: inset 0 0 0 2px var(--color-gold, #d9a521); }
+.t-mon__exam-head { display: flex; justify-content: space-between; gap: var(--space-3); align-items: flex-start; }
+.t-mon__title { font-size: var(--fs-md); margin: 2px 0 0; }
+.t-mon__counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin: 0; }
+.t-mon__counts dt { font-size: var(--fs-xs); color: var(--color-text-muted); }
+.t-mon__counts dd { margin: 0; font-family: var(--font-display); font-size: var(--fs-md); }
+.t-mon__counts .is-warn dd { color: var(--color-warning, #f0b429); }
+.t-mon__prog { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.t-mon__bar { position: relative; display: inline-block; width: 70px; height: 6px; background: var(--ui-track-3, rgba(255, 255, 255, 0.12)); }
+.t-mon__bar span { position: absolute; inset: 0 auto 0 0; background: var(--color-success, #6fd18a); }
+.t-mon__feed { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.t-mon__feed time { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .t-mon__counts { grid-template-columns: repeat(2, 1fr); } }

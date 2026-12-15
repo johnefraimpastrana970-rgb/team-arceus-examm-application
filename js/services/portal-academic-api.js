@@ -84,6 +84,8 @@
     teacherListExamIntegrity: "teacher_list_exam_integrity",
     studentGetClassPeople: "student_get_class_people",
     studentReportExamIntegrity: "student_report_exam_integrity",
+    // 20261228: teacher live monitoring
+    teacherLiveMonitoring: "teacher_live_monitoring",
   });
   /* Class design values the database accepts (academic_class_profiles). */
   var CLASS_THEMES = Object.freeze(["orange", "gold", "blue", "green", "teal", "purple", "red", "slate"]);
@@ -587,6 +589,14 @@
     listExamIntegrity: function (examId) {
       return rpc("teacher", "teacherListExamIntegrity", { p_exam_id: examId }).then(function (value) {
         return rowsFrom(value, RPCS.teacherListExamIntegrity);
+      });
+    },
+    // Own examinations open now, attempts in progress, recent warnings.
+    liveMonitoring: function () {
+      return rpc("teacher", "teacherLiveMonitoring", {}).then(function (value) {
+        var out = objectFrom(value, RPCS.teacherLiveMonitoring);
+        if (!Array.isArray(out.exams) || !Array.isArray(out.attempts)) throw failure("BAD_RESPONSE", "Supabase returned invalid monitoring data.");
+        return out;
       });
     },
     CLASS_THEMES: CLASS_THEMES,
