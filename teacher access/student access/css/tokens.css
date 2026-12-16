@@ -255,6 +255,43 @@ html[data-text-size="large"] {
   font-size: 112.5%;
 }
 
+/* Font choice (Settings → Font). Only fonts already on the device are used,
+   so nothing extra is downloaded. Headings keep their size and colour. */
+html[data-font="clear"] {
+  --font-display: "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-body:    "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+}
+html[data-font="wide"] {
+  --font-display: Verdana, Tahoma, "DejaVu Sans", "Segoe UI", sans-serif;
+  --font-body:    Verdana, Tahoma, "DejaVu Sans", "Segoe UI", sans-serif;
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+}
+html[data-font="wide"] body { line-height: 1.65; }
+html[data-font="serif"] {
+  --font-display: Georgia, Cambria, "Times New Roman", serif;
+  --font-body:    Georgia, Cambria, "Times New Roman", serif;
+}
+/* Plain fonts read best without the extra-wide display tracking. */
+html[data-font="clear"] h1, html[data-font="clear"] h2, html[data-font="clear"] h3,
+html[data-font="wide"] h1, html[data-font="wide"] h2, html[data-font="wide"] h3,
+html[data-font="serif"] h1, html[data-font="serif"] h2, html[data-font="serif"] h3 { letter-spacing: 0.01em; }
+
+/* Font chooser (student Settings page and the Display dialog). */
+.font-choice { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.font-choice__opt { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-3); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle, rgba(255, 255, 255, 0.1)); }
+.font-choice__opt:has(input:checked) { box-shadow: inset 0 0 0 2px var(--color-orange, #ff6b1a); }
+.font-choice__opt input { margin-top: 0.35em; }
+.font-choice__text { display: grid; gap: 2px; }
+.font-choice__name { font-weight: 600; }
+.font-choice__sample { font-size: 1.05rem; }
+.font-choice__hint { font-size: 0.8125rem; color: var(--color-text-muted, #a8a29a); }
+.font-choice__sample--default { font-family: "Rajdhani", "Segoe UI", sans-serif; }
+.font-choice__sample--clear { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif; }
+.font-choice__sample--wide { font-family: Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: 0.02em; word-spacing: 0.08em; }
+.font-choice__sample--serif { font-family: Georgia, Cambria, "Times New Roman", serif; }
+
 html[data-motion="reduce"] {
   --dur-fast: 0ms;
   --dur-med: 0ms;

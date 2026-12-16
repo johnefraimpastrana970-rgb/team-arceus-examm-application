@@ -39,6 +39,7 @@
     uploads:       '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
     grades:        '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     monitoring:    '<path d="M2 12h4l3-7 4 14 3-7h6"/>',
+    font:          '<path d="M4 20 10 4h2l6 16M7 14h8"/>',
     reports:       '<path d="M5 3h10l4 4v14H5Z"/><path d="M9 17v-4M12 17V10M15 17v-6"/>',
     appeals:       '<path d="M4 5h16v11H9l-5 4Z"/><path d="M12 8v3M12 13.5v.5"/>',
     activity:      '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
@@ -107,6 +108,7 @@
               '<p class="menu__who"><span>Signed in as</span><strong data-who>' + esc(session.employeeId) + "</strong><span data-who-dept></span></p>" +
               '<ul class="menu__list" role="menu" aria-label="Account menu">' +
                 '<li role="none"><a class="menu__item" role="menuitem" href="' + profileRoute + '">' + icon("profile") + "<span>Profile viewer</span></a></li>" +
+                '<li role="none"><button class="menu__item" role="menuitem" type="button" data-display>' + icon("font") + "<span>Display &amp; font</span></button></li>" +
                 '<li role="none"><button class="menu__item menu__item--danger" role="menuitem" type="button" data-logout>' + icon("logout") + "<span>Log out</span></button></li>" +
               "</ul></div></div></div></div>";
   }
@@ -139,6 +141,7 @@
     });
     document.addEventListener("click", function (e) { if (!menu.contains(e.target)) close(false); });
     panel.querySelector("[data-logout]").addEventListener("click", logout);
+    panel.querySelector("[data-display]").addEventListener("click", function () { close(false); ExamApp.teacherUI.displayDialog(); });
   }
 
   /* ---- sidebar --------------------------------------------------------------- */

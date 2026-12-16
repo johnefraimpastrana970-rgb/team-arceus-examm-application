@@ -11,10 +11,12 @@
   var text = document.getElementById("pref-text");
   var status = document.getElementById("settings-status");
   var themes = document.querySelectorAll('input[name="pref-theme"]');
+  var fonts = document.querySelectorAll('input[name="pref-font"]');
 
   function sync() {
     var p = prefs.get();
     Array.prototype.forEach.call(themes, function (r) { r.checked = r.value === p.theme; });
+    Array.prototype.forEach.call(fonts, function (r) { r.checked = r.value === p.font; });
     motion.checked = p.motion === "reduce";
     text.checked = p.textSize === "large";
   }
@@ -29,6 +31,15 @@
       if (!r.checked) return;
       prefs.set("theme", r.value);
       announce((r.value === "light" ? "Light" : "Dark") + " mode on. Saved.");
+    });
+  });
+
+  Array.prototype.forEach.call(fonts, function (r) {
+    r.addEventListener("change", function () {
+      if (!r.checked) return;
+      prefs.set("font", r.value);
+      var f = (prefs.FONTS || []).filter(function (x) { return x.id === r.value; })[0];
+      announce((f ? f.label : "Font") + " font on. Saved.");
     });
   });
 

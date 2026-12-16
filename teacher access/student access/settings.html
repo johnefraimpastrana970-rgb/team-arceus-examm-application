@@ -85,6 +85,38 @@
             </label>
             <input class="switch" type="checkbox" role="switch" id="pref-text">
           </div>
+          <fieldset class="setting setting--fieldset">
+            <legend class="setting__text">
+              <span class="setting__label">Font</span>
+              <span class="setting__hint">If the letters are hard to read, pick the font that is easiest for you. It changes every page, including examinations.</span>
+            </legend>
+            <div class="font-choice">
+              <label class="font-choice__opt">
+                <input type="radio" name="pref-font" value="default">
+                <span class="font-choice__text"><span class="font-choice__name">Engineering (default)</span>
+                  <span class="font-choice__sample font-choice__sample--default">The quick brown fox 0123456789</span>
+                  <span class="font-choice__hint">The app's original style.</span></span>
+              </label>
+              <label class="font-choice__opt">
+                <input type="radio" name="pref-font" value="clear">
+                <span class="font-choice__text"><span class="font-choice__name">Clear</span>
+                  <span class="font-choice__sample font-choice__sample--clear">The quick brown fox 0123456789</span>
+                  <span class="font-choice__hint">A plain, everyday font. Easiest for most people.</span></span>
+              </label>
+              <label class="font-choice__opt">
+                <input type="radio" name="pref-font" value="wide">
+                <span class="font-choice__text"><span class="font-choice__name">Wide and spaced</span>
+                  <span class="font-choice__sample font-choice__sample--wide">The quick brown fox 0123456789</span>
+                  <span class="font-choice__hint">Wider letters with more space between them. Helps if letters run together.</span></span>
+              </label>
+              <label class="font-choice__opt">
+                <input type="radio" name="pref-font" value="serif">
+                <span class="font-choice__text"><span class="font-choice__name">Book</span>
+                  <span class="font-choice__sample font-choice__sample--serif">The quick brown fox 0123456789</span>
+                  <span class="font-choice__hint">A classic book-style font.</span></span>
+              </label>
+            </div>
+          </fieldset>
           <div class="card__actions">
             <button class="btn btn--ghost btn--sm" type="button" id="pref-reset">Reset to defaults</button>
           </div>

@@ -397,8 +397,50 @@
     });
   }
 
+  /* Display & font (account menu in the Teacher Portal and Central
+     Management). Same per-device preferences as the student Settings page
+     (js/preferences.js); every change applies at once. */
+  function displayDialog() {
+    var P = ExamApp.prefs;
+    if (!P) return;
+    var cur = P.get();
+    var uid0 = ++uid;
+    function radio(name, value, checked, onChange) {
+      var i = h("input", { type: "radio", name: name, value: value });
+      i.checked = checked;
+      i.addEventListener("change", function () { if (i.checked) onChange(value); });
+      return i;
+    }
+    var fontBox = h("fieldset", { class: "t-display__set" }, [h("legend", { class: "field__label" }, "Font"),
+      h("p", { class: "field__hint" }, "If the letters are hard to read, pick the font that is easiest for you. It changes every page on this device.")]);
+    var list = h("div", { class: "font-choice" });
+    (P.FONTS || []).forEach(function (f) {
+      list.appendChild(h("label", { class: "font-choice__opt" }, [
+        radio("dz-font-" + uid0, f.id, cur.font === f.id, function (v) { P.set("font", v); announce(f.label + " font on.", "info"); }),
+        h("span", { class: "font-choice__text" }, [h("span", { class: "font-choice__name" }, f.label),
+          h("span", { class: "font-choice__sample font-choice__sample--" + f.id }, "The quick brown fox 0123456789"),
+          h("span", { class: "font-choice__hint" }, f.hint)]),
+      ]));
+    });
+    fontBox.appendChild(list);
+    var themeBox = h("fieldset", { class: "t-display__set" }, [h("legend", { class: "field__label" }, "Theme"),
+      h("div", { class: "t-row-actions" }, [["dark", "Dark"], ["light", "Light"]].map(function (t) {
+        return h("label", { class: "check" }, [radio("dz-theme-" + uid0, t[0], cur.theme === t[0], function (v) { P.set("theme", v); }), h("span", null, t[1])]);
+      }))]);
+    var big = field({ label: "Larger text", type: "checkbox", value: cur.textSize === "large" });
+    big.input.addEventListener("change", function () { P.set("textSize", big.input.checked ? "large" : "default"); });
+    var calm = field({ label: "Reduce motion (no animations)", type: "checkbox", value: cur.motion === "reduce" });
+    calm.input.addEventListener("change", function () { P.set("motion", calm.input.checked ? "reduce" : "system"); });
+    dialog({ title: "Display & font", eyebrow: "This device", wide: true,
+      body: h("div", { class: "stack" }, [fontBox, themeBox, big.wrap, calm.wrap,
+        h("p", { class: "text-muted t-cell-note" }, "Saved on this device only, for every portal opened here.")]),
+      actions: [{ label: "Reset to defaults", onClick: function () { P.reset(); announce("Display reset to defaults.", "info"); } },
+                { label: "Done", primary: true }] });
+  }
+
   ExamApp.teacherUI = Object.freeze({
     el: el,
+    displayDialog: displayDialog,
     esc: esc,
     relative: relative,
     dayTime: dayTime,

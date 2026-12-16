@@ -29,6 +29,7 @@
     collapse:         '<path d="M15 6l-6 6 6 6"/>',
     burger:           '<path d="M4 7h16M4 12h16M4 17h16"/>',
     key:              '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+    font:             '<path d="M4 20 10 4h2l6 16M7 14h8"/>',
     admins:           '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16c.8-1.8 2-2.7 3.5-2.7s2.7.9 3.5 2.7"/>',
     academic:         '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c1.8 1.6 3.8 2.4 6 2.4s4.2-.8 6-2.4v-5"/>',
     classes:          '<rect x="3" y="5" width="18" height="12"/><path d="M8 21h8M12 17v4"/>',
@@ -139,6 +140,7 @@
               '<ul class="menu__list" role="menu" aria-label="Account menu">' +
                 '<li role="none"><button class="menu__item" role="menuitem" type="button" data-change-password>' + icon("key") + "<span>Change password</span></button></li>" +
                 '<li role="none"><button class="menu__item" role="menuitem" type="button" data-admins>' + icon("profile") + "<span>Super Admins</span></button></li>" +
+                '<li role="none"><button class="menu__item" role="menuitem" type="button" data-display>' + icon("font") + "<span>Display &amp; font</span></button></li>" +
                 '<li role="none"><button class="menu__item menu__item--danger" role="menuitem" type="button" data-logout>' + icon("logout") + "<span>Log out</span></button></li>" +
               "</ul></div></div></div></div>";
   }
@@ -154,6 +156,7 @@
     panel.querySelector("[data-logout]").addEventListener("click", logout);
     panel.querySelector("[data-change-password]").addEventListener("click", function () { close(false); changePasswordDialog(); });
     panel.querySelector("[data-admins]").addEventListener("click", function () { close(false); adminsDialog(); });
+    panel.querySelector("[data-display]").addEventListener("click", function () { close(false); T.displayDialog(); });
   }
 
   /* The Super Admin accounts; reset the OTHER admin's forgotten password. */
