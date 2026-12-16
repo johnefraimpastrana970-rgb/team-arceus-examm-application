@@ -82,6 +82,17 @@ a {
   border: 0;
 }
 
+/* Sign-in bot trap (js/security/bot-guard.js): off-screen, never seen,
+   never focused, hidden from screen readers. Only bots fill it in. */
+.bot-trap {
+  position: absolute !important;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .skip-link {
   position: absolute;
   left: var(--space-4);

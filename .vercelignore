@@ -1,0 +1,11 @@
+docs/
+supabase/
+tests/
+tools/
+.idea/
+.env.example
+*.iml
+*.csv
+.gitignore
+.gitattributes
+start-app.cmd

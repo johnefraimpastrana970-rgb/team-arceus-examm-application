@@ -52,6 +52,8 @@
     ui.hideAlert(alerts.email);
     var errors = ui.validateFields(emailFields);
     if (errors.length) { ui.showAlert(alerts.email, { title: "Check the form", items: errors }); return; }
+    var bot = ExamApp.botGuard ? ExamApp.botGuard.check(e.currentTarget, "admin-signin") : null;
+    if (bot) { ui.showAlert(alerts.email, { tone: bot.code === "TOO_FAST" ? "info" : "warning", title: "Not sent yet", message: bot.message }); return; }
     var btn = document.getElementById("email-submit");
     ui.setBusy(btn, true, "Checking");
     api.checkAccount(email.value).then(function (res) {
@@ -67,13 +69,19 @@
     });
   });
 
+  var BG = ExamApp.botGuard;
+  if (BG) ["email-form", "password-form", "create-form"].forEach(function (id) { var f = document.getElementById(id); if (f) BG.protect(f); });
+
   document.getElementById("password-form").addEventListener("submit", function (e) {
     e.preventDefault();
     ui.hideAlert(alerts.password);
     if (!pw.value) { ui.showAlert(alerts.password, { title: "Check the form", message: "Enter your password." }); return; }
+    var bot = BG ? BG.check(e.currentTarget, "admin-signin") : null;
+    if (bot) { ui.showAlert(alerts.password, { tone: bot.code === "TOO_FAST" ? "info" : "warning", title: "Not signed in", message: bot.message }); return; }
     var btn = document.getElementById("password-submit");
     ui.setBusy(btn, true, "Signing in");
-    api.signIn(current, pw.value).then(function (res) { finish(res, alerts.password); }, function (err) {
+    api.signIn(current, pw.value).then(function (res) { if (BG) BG.passed("admin-signin"); finish(res, alerts.password); }, function (err) {
+      if (BG && err && err.code !== "NETWORK" && err.code !== "SERVER_BUSY") BG.failed("admin-signin");
       ui.setBusy(btn, false);
       pw.value = ""; pw.focus();
       ui.showAlert(alerts.password, { title: err && err.code === "RATE_LIMITED" ? "Account locked for now" : "Unable to sign in", message: ui.errorMessage(err) });

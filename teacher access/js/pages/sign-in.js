@@ -17,6 +17,7 @@
 
   var root = document.getElementById("signin-root");
   var form = document.getElementById("signin-form");
+  if (ExamApp.botGuard) ExamApp.botGuard.protect(form);
   var input = document.getElementById("employee-id");
   var submit = document.getElementById("signin-submit");
   var alertEl = document.getElementById("signin-alert");
@@ -58,8 +59,12 @@
     ui.hideAlert(alertEl);
     var errors = ui.validateFields(fields);
     if (errors.length) { ui.showAlert(alertEl, { title: "Check the form", items: errors }); return; }
+    var BG = ExamApp.botGuard;
+    var bot = BG ? BG.check(form, "teacher-signin") : null;
+    if (bot) { ui.showAlert(alertEl, { tone: bot.code === "TOO_FAST" ? "info" : "warning", title: "Not sent yet", message: bot.message }); return; }
     ui.setBusy(submit, true, "Sending code");
     api.startSignIn(normalizeEmployeeId(input.value)).then(function (res) {
+      if (BG) BG.passed("teacher-signin");
       ui.setBusy(submit, false);
       document.getElementById("identity-id").textContent = res.employeeId;
       ui.showStep(root, "verify");
@@ -82,6 +87,7 @@
       });
     }).catch(function (err) {
       ui.setBusy(submit, false);
+      if (BG && err && err.code !== "NETWORK" && err.code !== "SERVICE_UNAVAILABLE") BG.failed("teacher-signin");
       var title = err && err.code === "RATE_LIMITED" ? "Too many attempts" : err && err.code === "NOT_ELIGIBLE" ? "Sign-in not available" : "Unable to continue";
       ui.showAlert(alertEl, { title: title, message: ui.errorMessage(err) });
     });

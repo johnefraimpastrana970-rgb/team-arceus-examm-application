@@ -150,6 +150,13 @@ async function identifierHash(portal: string, identifier: string, secret: string
   return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/* The caller's network address, as reported by the Supabase gateway. */
+function clientIp(request: Request) {
+  const direct = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip") ?? "";
+  const forwarded = (request.headers.get("x-forwarded-for") ?? "").split(",")[0] ?? "";
+  return (direct || forwarded).trim().slice(0, 64);
+}
+
 function challengeView(
   challenge: { id: string; expires_at: string; last_sent_at: string; attempts: number; resends: number },
 ) {
@@ -208,8 +215,25 @@ Deno.serve(async (request) => {
     }
 
     if (action === "start") {
+      // Bot trap: the sign-in forms send an always-empty hidden field.
+      if (typeof body?.website === "string" && body.website !== "") {
+        return respond({ error: "Invalid sign-in request." }, 400);
+      }
       const identifier = normalizeIdentifier(body?.identifier);
       if (!identifier || identifier.length > 80) return respond({ error: "Enter a valid ID." }, 400);
+
+      // Per network address: 120 code requests per 15 minutes (a lab of
+      // students signing in together still fits; a bot trying many IDs
+      // does not). Counted separately from the per-ID limit below.
+      const ip = clientIp(request);
+      if (ip) {
+        const ipHash = await identifierHash("ip", ip, serviceKey);
+        const { data: ipAllowed, error: ipError } = await service.rpc("allow_identifier_auth_ip", { p_ip_hash: ipHash });
+        if (ipError) throw ipError;
+        if (!ipAllowed) {
+          return respond({ error: "Too many sign-in requests from this network. Wait a few minutes and try again." }, 429);
+        }
+      }
 
       const keyHash = await identifierHash(portal, identifier, serviceKey);
       const { data: allowed, error: limitError } = await service.rpc(

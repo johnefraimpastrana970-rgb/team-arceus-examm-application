@@ -20,6 +20,7 @@
 
   var root = document.getElementById("login-root");
   var form = document.getElementById("login-form");
+  if (ExamApp.botGuard) ExamApp.botGuard.protect(form);
   var idInput = document.getElementById("student-id");
   var submitBtn = document.getElementById("login-submit");
   var loginAlert = document.getElementById("login-alert");
@@ -100,14 +101,23 @@
       return;
     }
 
+    var BG = ExamApp.botGuard;
+    var bot = BG ? BG.check(form, "student-signin") : null;
+    if (bot) {
+      ui.showAlert(loginAlert, { tone: bot.code === "TOO_FAST" ? "info" : "warning", title: "Not sent yet", message: bot.message });
+      return;
+    }
+
     ui.setBusy(submitBtn, true, "Checking");
     idInput.readOnly = true;
     api.startLogin(V.normalizeStudentId(idInput.value)).then(function (tx) {
+      if (BG) BG.passed("student-signin");
       login = tx;
       document.getElementById("identity-id").textContent = tx.studentId;
       ui.showStep(root, "verify");
       advance();
     }).catch(function (err) {
+      if (BG && err && err.code !== "NETWORK" && err.code !== "SERVICE_UNAVAILABLE") BG.failed("student-signin");
       var msg = ui.errorMessage(err);
       if (err && err.code === "NOT_REGISTERED") {
         ui.showAlert(loginAlert, {

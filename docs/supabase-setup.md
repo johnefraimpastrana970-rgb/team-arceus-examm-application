@@ -91,6 +91,23 @@ editing `supabase/functions/.env`, apply it with:
 supabase secrets set --env-file supabase/functions/.env
 ```
 
+### Vercel static deployment
+
+The app is served directly from the repository root; it has no build step.
+Deploy from the project root with the Vercel CLI (`npx vercel`), then use
+`npx vercel --prod` for production deployments. The repository currently has
+no Git remote, so CLI deployments do not enable automatic Git deployments.
+`.vercelignore` omits documentation, migrations, functions, tests, and local
+development tooling from the public site.
+
+After deployment, add the exact production origin (for example,
+`https://your-project.vercel.app`) to the `ALLOWED_ORIGINS` value used by the
+`identifier-auth` Edge Function and apply it with
+`supabase secrets set --env-file supabase/functions/.env`. Also add the
+production origin to Supabase Auth's allowed redirect URLs. Preview deployment
+origins are different; only allow them if sign-in is intentionally needed on
+previews.
+
 With the Supabase CLI linked to this project, deploy using:
 
 ```powershell
