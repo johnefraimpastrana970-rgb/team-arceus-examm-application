@@ -30,7 +30,7 @@
 
 create schema if not exists app_private;
 revoke all on schema app_private from public;
-grant usage on schema app_private to anon, authenticated;
+grant usage on schema app_private to anon, authenticated, service_role;
 
 create table if not exists app_private.api_rate_buckets (
   rule text not null,
@@ -150,7 +150,7 @@ end;
 $$;
 
 revoke all on function app_private.api_request_guard() from public;
-grant execute on function app_private.api_request_guard() to anon, authenticated;
+grant execute on function app_private.api_request_guard() to anon, authenticated, service_role;
 
 -- Turn the guard on for the API (only where PostgREST's login role exists).
 do $$

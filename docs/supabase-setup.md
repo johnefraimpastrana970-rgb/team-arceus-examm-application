@@ -79,7 +79,7 @@ Set the `ALLOWED_ORIGINS` Edge Function secret to the exact origins serving the
 app, comma-separated, for example:
 
 ```text
-http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5500,http://localhost:5500
+http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:5500,http://localhost:5500,https://icct-engineering-exam-app.vercel.app
 ```
 
 Port 5500 is VS Code Live Server's default. If the app is served from an origin
@@ -93,26 +93,37 @@ supabase secrets set --env-file supabase/functions/.env
 
 ### Vercel static deployment
 
-The app is served directly from the repository root; it has no build step.
+The production deployment is at
+`https://icct-engineering-exam-app.vercel.app`. The student panel is at
+`/teacher%20access/student%20access/main.html`, the teacher panel at
+`/teacher%20access/main.html`, and Central Management at
+`/Central%20management/main.html`. The app is served directly from the
+repository root; it has no build step.
 Deploy from the project root with the Vercel CLI (`npx vercel`), then use
 `npx vercel --prod` for production deployments. The repository currently has
 no Git remote, so CLI deployments do not enable automatic Git deployments.
 `.vercelignore` omits documentation, migrations, functions, tests, and local
 development tooling from the public site.
 
-After deployment, add the exact production origin (for example,
-`https://your-project.vercel.app`) to the `ALLOWED_ORIGINS` value used by the
-`identifier-auth` Edge Function and apply it with
-`supabase secrets set --env-file supabase/functions/.env`. Also add the
-production origin to Supabase Auth's allowed redirect URLs. Preview deployment
-origins are different; only allow them if sign-in is intentionally needed on
-previews.
+The current Vercel origin is already in `supabase/functions/.env` and the
+`identifier-auth` function is deployed with it. For another deployment, add its
+exact origin (for example, `https://your-project.vercel.app`) to
+`ALLOWED_ORIGINS`, apply the secret with
+`supabase secrets set --env-file supabase/functions/.env`, and redeploy
+`identifier-auth`. In **Authentication → URL Configuration**, add
+`https://icct-engineering-exam-app.vercel.app/**` to the allowed redirect URLs
+for Central Management password recovery. Preview deployment origins are
+different; only allow them if sign-in is intentionally needed on previews.
 
-With the Supabase CLI linked to this project, deploy using:
+This Vercel project was created with a direct folder upload and is not connected
+to a Git remote. For later uploads, link the local folder to the existing Vercel
+project once with `npx vercel link` and select `icct-engineering-exam-app`, then
+deploy updates with `npx vercel --prod`.
+
+With the Supabase CLI targeting this project, deploy the Edge Function using:
 
 ```powershell
-supabase link --project-ref pqmtkrteoelkwoodourq
-supabase functions deploy identifier-auth --no-verify-jwt
+supabase functions deploy identifier-auth --remote=pqmtkrteoelkwoodourq --no-verify-jwt
 ```
 
 `--no-verify-jwt` is required because the function is called before the user
@@ -277,6 +288,16 @@ Apply it in the SQL Editor after `20261210000000_masterlist_imports.sql` and
 before adding teachers with IDs outside the old format. The migration changes
 the database constraint and validation helper; it does not rewrite existing
 teacher records.
+
+## PostgREST request guard
+
+The rate-limit migration, `20261229000000_rate_limits.sql`, configures a
+pre-request guard for PostgREST. Apply
+`20261230000000_rate_guard_service_role_permissions.sql` after it: Edge
+Functions use `service_role`, which needs schema usage and execute permission
+to reach the guard's intentional early return. Existing installations need
+only the corrective migration; fresh installations should apply both in
+timestamp order.
 
 For administrator accounts, configure Supabase Auth email delivery and the
 allowed redirect URL for the Central Management sign-in page. Keep email

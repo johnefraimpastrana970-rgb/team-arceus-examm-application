@@ -14,7 +14,8 @@
 
    • Sidebar (main navigation): the ten Student Panel pages. Collapsible on
      desktop (remembered on this device), a slide-out drawer on small screens.
-   • Header account menu: Help, Log out. Vault appears only when enabled.
+   • Header account menu: Profile, Log out. Vault appears only when enabled.
+     Help articles open from Help & Appeals (sidebar).
    • "Return to Dashboard" bar at the top of <main> on every page except the
      dashboard (vault sub-pages also get "Back to Vault overview").
 
@@ -39,6 +40,7 @@
     profile:       '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     settings:      '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
     help:          '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5M12 17v.5"/>',
+    appeals:       '<path d="M4 5h16v11H9l-5 4Z"/><path d="M12 8v3M12 13.5v.5"/>',
     vault:         '<path d="M12 3 20 6v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6Z"/><path d="M9.5 13.5a2.5 2.5 0 0 1 5 0M12 10v.01M10 16.5c.6-.8 1-1.8 1-3"/>',
     logout:        '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
     collapse:      '<path d="M15 6l-6 6 6 6"/>',
@@ -55,13 +57,13 @@
     { key: "results",       label: "My Results",      href: routes.results },
     { key: "notifications", label: "Notifications",   href: routes.notifications },
     { key: "archived",      label: "Archived Classes", href: routes.archived },
+    { key: "appeals",       label: "Help & Appeals",  href: routes.appeals },
     { key: "settings",      label: "Settings",        href: routes.settings },
   ];
 
   /* Header account menu — only what the sidebar does not already hold. */
   var MENU = [
     { key: "profile", label: "Profile settings", href: routes.profile },
-    { key: "help", label: "Help", href: routes.help },
   ];
   if (ExamApp.config.vault.enabled) {
     MENU.unshift({ key: "vault", label: "Biometric Vault", href: routes.vault });
@@ -187,8 +189,8 @@
       '<ul class="side-nav__list">' +
         NAV.map(function (it) {
           return '<li><a class="side-nav__link" href="' + it.href + '" data-nav-key="' + it.key + '"' +
-            (it.key === page ? ' aria-current="page"' : "") + ' title="' + it.label + '">' +
-            icon(it.key, "side-nav__icon") + '<span class="side-nav__text">' + it.label + "</span>" +
+            (it.key === page || (it.key === "appeals" && page === "help") ? ' aria-current="page"' : "") + ' title="' + esc(it.label) + '">' +
+            icon(it.key, "side-nav__icon") + '<span class="side-nav__text">' + esc(it.label) + "</span>" +
             (it.key === "notifications" ? '<span class="side-nav__badge" data-unread hidden></span>' : "") +
             "</a></li>";
         }).join("") +

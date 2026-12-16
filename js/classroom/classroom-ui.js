@@ -858,9 +858,9 @@
 
   /* ---- notification row ---------------------------------------------------- */
 
-  /* Notifications are examination-only (see notificationsFor in the mock). */
-  var NOTE_ICON = { "exam-date": "calendar", "special-exam": "star", "f2f-lab": "monitor" };
-  var NOTE_LABEL = { "exam-date": "Possible exam date", "special-exam": "Special examination", "f2f-lab": "Face-to-face · computer lab" };
+  /* Examination notices (see notificationsFor in the mock) and appeal updates. */
+  var NOTE_ICON = { appeal: "activity", "exam-date": "calendar", "special-exam": "star", "f2f-lab": "monitor" };
+  var NOTE_LABEL = { appeal: "Appeal", "exam-date": "Possible exam date", "special-exam": "Special examination", "f2f-lab": "Face-to-face · computer lab" };
 
   /* opts: { token, compact, onChange(n) } — opening marks it read first. */
   function notificationItem(n, opts) {
@@ -913,6 +913,7 @@
   /* Where a notification / activity link points. */
   function linkFor(link) {
     if (!link) return null;
+    if (link.kind === "appeal") return routes.appeals + (link.reference ? "?ref=" + encodeURIComponent(link.reference) : "");
     if (link.kind === "posted") return routes.answerExam + (link.postId ? "?post=" + encodeURIComponent(link.postId) : "");
     if (link.kind === "class" && link.classId) return classUrl(link.classId);
     if (link.kind === "exam" && link.classId) return classUrl(link.classId, "classwork");

@@ -30,7 +30,7 @@
     if (!items.length) {
       var unreadView = show === "unread";
       ui.renderState(box, { tone: "info", title: unreadView ? "No unread notifications" : "No notifications",
-        text: unreadView ? "You're all caught up." : type ? "Nothing of this type yet." : "Possible exam dates, special examinations and face-to-face computer-lab exams will appear here." });
+        text: unreadView ? "You're all caught up." : type ? "Nothing of this type yet." : "Updates about your appeals will appear here." });
       return;
     }
     var ul = el("ul", "cr-notes cr-notes--full");

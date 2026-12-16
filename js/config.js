@@ -33,6 +33,7 @@
       profile: "profile.html",
       settings: "settings.html",
       help: "help.html",
+      appeals: "appeals.html",           // Help & Appeal Center: appeals.html?ref=<reference>, ?new=<category>
       // ICCT Biometric Authentication Vault (separate module: js/vault/)
       vault: "vault.html",
       vaultFingerprint: "vault-fingerprint.html",

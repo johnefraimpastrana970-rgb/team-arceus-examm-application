@@ -86,6 +86,18 @@
     studentReportExamIntegrity: "student_report_exam_integrity",
     // 20261228: teacher live monitoring
     teacherLiveMonitoring: "teacher_live_monitoring",
+    // 20261231: Appeal Center (student side) and student notifications
+    studentAppealOptions: "student_appeal_options",
+    studentAppealClassmates: "student_appeal_classmates",
+    studentSubmitAppeal: "student_submit_appeal",
+    studentListAppeals: "student_list_appeals",
+    studentGetAppeal: "student_get_appeal",
+    studentRespondAppealInvitation: "student_respond_appeal_invitation",
+    studentReplyAppeal: "student_reply_appeal",
+    studentRequestAppealReopen: "student_request_appeal_reopen",
+    studentRegisterAppealFile: "student_register_appeal_file",
+    studentListNotifications: "student_list_notifications",
+    studentMarkNotificationsRead: "student_mark_notifications_read",
   });
   /* Class design values the database accepts (academic_class_profiles). */
   var CLASS_THEMES = Object.freeze(["orange", "gold", "blue", "green", "teal", "purple", "red", "slate"]);
@@ -121,6 +133,9 @@
       return failure(coded[1], coded[2] || message, details);
     }
     if ((body && body.code === "PGRST202") || response.status === 404) {
+      if (/^student.*(appeal|notification)/i.test(rpc)) {
+        return failure("FEATURE_UNAVAILABLE", "This feature is not switched on yet. Try again later.", { status: response.status, rpc: rpc });
+      }
       return failure("BACKEND_NOT_READY",
         /^((student|teacher).*(Exam|exam)|admin.*Exam)/.test(rpc)
           ? "The examination database functions are not installed yet. Apply the examination lifecycle migration in Supabase."
@@ -219,7 +234,7 @@
           Accept: "application/json",
         },
         body: JSON.stringify(params || {}),
-      });
+      }, rpcName);
     }).catch(function (error) {
       if (error instanceof ExamApp.ApiError) {
         var auth = authFor(portal);
@@ -415,6 +430,70 @@
     }).then(function (blob) {
       return { name: String(file.name || "attachment"), type: file.type || annFileType(file.name), blob: blob };
     });
+  }
+
+  /* ---- Appeal evidence: private Storage bucket "appeal-files" -------------
+     Objects live at <appeal-id>/<random-uuid>.<ext>. Storage RLS lets the
+     submitter upload while the appeal is open and lets only the parties of
+     the appeal download. Registered evidence cannot be deleted. */
+  var APPEAL_FILE_BUCKET = "appeal-files";
+
+  function appealFileProblem(file) {
+    var problem = annFileProblem(file);
+    if (problem && problem.code !== "FILE_TYPE") return problem;
+    if (problem || !EXAM_FILE_TYPES[annFileType(file.name)]) {
+      return failure("FILE_TYPE", "“" + String(file.name || "") + "” is not an allowed type. Allowed: PDF, PNG, JPEG or Word (.docx).");
+    }
+    return null;
+  }
+
+  // Stores one file, then registers it (messageId null = sent with the appeal itself).
+  function uploadAppealFile(appealId, messageId, file, idempotencyKey) {
+    var problem = appealFileProblem(file);
+    if (problem) return Promise.reject(problem);
+    var type = annFileType(file.name);
+    var path = appealId + "/" + randomUuid() + "." + EXAM_FILE_TYPES[type].ext;
+    return checkSignature(file.blob, type).then(function () {
+      return storage("POST", APPEAL_FILE_BUCKET + "/" + encodePath(path), {
+        headers: { "Content-Type": type, "x-upsert": "false", "cache-control": "no-store" }, body: file.blob,
+      }, "student");
+    }).then(function (response) {
+      if (!response.ok) {
+        return storageError(response).then(function (err) {
+          if (err.code === "NOT_ALLOWED") throw failure("NOT_ALLOWED", "Files can only be added to your own open appeals.");
+          if (err.code === "FILE_TOO_LARGE") throw failure("FILE_TOO_LARGE", "Files must be 10 MB or smaller.");
+          throw err;
+        });
+      }
+      return rpc("student", "studentRegisterAppealFile", {
+        p_appeal_id: appealId, p_message_id: messageId || null, p_path: path, p_name: file.name, p_idempotency_key: idempotencyKey,
+      }).then(function (value) {
+        return objectFrom(value, RPCS.studentRegisterAppealFile);
+      }, function (err) {
+        if (!finalFailure(err)) throw err;
+        // Refused for good: remove the unregistered object (best effort).
+        var rethrow = function () { throw err; };
+        return storage("DELETE", APPEAL_FILE_BUCKET, {
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }),
+        }, "student").then(rethrow, rethrow);
+      });
+    });
+  }
+
+  function downloadAppealFile(file, portal) {
+    var path = file && file.path;
+    if (typeof path !== "string" || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|png|jpg|docx)$/.test(path)) {
+      return Promise.reject(failure("VALIDATION", "This file cannot be opened."));
+    }
+    return storage("GET", "authenticated/" + APPEAL_FILE_BUCKET + "/" + encodePath(path), null, portal).then(function (response) {
+      if (!response.ok) {
+        return storageError(response).then(function (err) {
+          if (err.code === "NOT_ALLOWED" || err.code === "FILE_MISSING") throw failure("FILE_MISSING", "This file is not available to you.");
+          throw err;
+        });
+      }
+      return response.blob();
+    }).then(function (blob) { return { name: String(file.name || "attachment"), blob: blob }; });
   }
 
   function rowsFrom(value, rpcName) {
@@ -876,8 +955,55 @@
     },
   });
 
+  function studentObject(name, params) {
+    return rpc("student", name, params || {}).then(function (value) { return objectFrom(value, RPCS[name]); });
+  }
+
+  /* Help & Appeal Center (student side) and student notifications. */
+  var studentAppeals = Object.freeze({
+    appealOptions: function () {
+      return studentObject("studentAppealOptions").then(function (v) {
+        if (!Array.isArray(v.categories) || !Array.isArray(v.classes) || !v.student) throw failure("BAD_RESPONSE", "Supabase returned an invalid appeal form.");
+        return v;
+      });
+    },
+    appealClassmates: function (classId) {
+      return rpc("student", "studentAppealClassmates", { p_class_id: classId }).then(function (v) { return rowsFrom(v, RPCS.studentAppealClassmates); });
+    },
+    // input: { kind, category, classId, examId, unverifiedClass, summary, description, incidentDate,
+    //          contactMethod, classmates, separate, idempotencyKey }   rejects SIMILAR_OPEN (details.reference)
+    submitAppeal: function (input) { return studentObject("studentSubmitAppeal", { p: input || {} }); },
+    listAppeals: function () {
+      return studentObject("studentListAppeals").then(function (v) {
+        if (!Array.isArray(v.items) || !Array.isArray(v.invitations)) throw failure("BAD_RESPONSE", "Supabase returned an invalid appeal list.");
+        return v;
+      });
+    },
+    getAppeal: function (reference) { return studentObject("studentGetAppeal", { p_reference: String(reference || "") }); },
+    respondAppealInvitation: function (reference, affected) {
+      return studentObject("studentRespondAppealInvitation", { p_reference: String(reference || ""), p_affected: !!affected });
+    },
+    replyAppeal: function (reference, message, isPrivate, idempotencyKey) {
+      return studentObject("studentReplyAppeal", { p_reference: String(reference || ""), p_message: String(message || ""),
+        p_private: !!isPrivate, p_idempotency_key: idempotencyKey });
+    },
+    requestAppealReopen: function (reference, reason) {
+      return studentObject("studentRequestAppealReopen", { p_reference: String(reference || ""), p_reason: String(reason || "") });
+    },
+    checkAppealFile: appealFileProblem,
+    uploadAppealFile: uploadAppealFile,
+    getAppealFile: function (file) { return downloadAppealFile(file, "student"); },
+    listNotifications: function () {
+      return rpc("student", "studentListNotifications", {}).then(function (v) { return rowsFrom(v, RPCS.studentListNotifications); });
+    },
+    // ids: an array, or "all".
+    markNotificationsRead: function (ids) {
+      return studentObject("studentMarkNotificationsRead", { p_ids: ids === "all" ? null : (Array.isArray(ids) ? ids : []).slice(0, 200) });
+    },
+  });
+
   ExamApp.portalAcademicApi = Object.freeze({
-    student: Object.freeze(Object.assign({}, student, studentExams)),
+    student: Object.freeze(Object.assign({}, student, studentExams, studentAppeals)),
     teacher: teacher,
   });
 })(window.ExamApp);

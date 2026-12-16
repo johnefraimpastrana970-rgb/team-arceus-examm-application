@@ -187,7 +187,7 @@
       return C.listNotifications(token).then(function (list) {
         box.innerHTML = "";
         var show = list.filter(function (n) { return !n.read; }).concat(list.filter(function (n) { return n.read; })).slice(0, 4);
-        if (!show.length) { ui.renderState(box, { tone: "info", title: "You're all caught up", text: "Possible exam dates, special examinations and face-to-face computer-lab exams will appear here." }); return; }
+        if (!show.length) { ui.renderState(box, { tone: "info", title: "You're all caught up", text: "Updates about your appeals will appear here." }); return; }
         var ul = el("ul", "cr-notes");
         show.forEach(function (n) { ul.appendChild(CUI.notificationItem(n, { token: token, compact: true })); });
         box.appendChild(ul);

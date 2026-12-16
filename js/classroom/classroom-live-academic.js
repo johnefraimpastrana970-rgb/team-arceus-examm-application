@@ -79,7 +79,23 @@
     });
   }
 
+  /* Notifications (student_list_notifications). An invitation the student
+     has not accepted opens My appeals, where it can be answered. */
+  function noteView(n) {
+    return {
+      id: n.id, type: n.type, priority: n.priority, title: n.title, body: n.body, at: n.at, read: !!n.read,
+      link: n.type === "appeal" ? { kind: "appeal", reference: n.appealOpen ? n.appealRef : null }
+        : n.classId ? { kind: "class", classId: n.classId } : null,
+    };
+  }
+
   ExamApp.classroom.registerPartialAdapter("live", {
+    listNotifications: function () {
+      return student.listNotifications().then(function (list) { return list.map(noteView); });
+    },
+    markNotificationsRead: function (token, ids) {
+      return student.markNotificationsRead(ids);
+    },
     getStream: function (token, classId) {
       return announcements(classId, 50);
     },

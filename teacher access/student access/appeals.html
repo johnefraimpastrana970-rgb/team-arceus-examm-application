@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-auth-pending>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Help &amp; Appeal Center · ICCT Engineering Online Examination</title>
+  <link rel="icon" href="img/engineering-logo.png" type="image/png">
+  <script src="../../js/preferences.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layouts.css">
+  <link rel="stylesheet" href="css/flows.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/classroom.css">
+  <link rel="stylesheet" href="css/appeals.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="backdrop backdrop--quiet" aria-hidden="true">
+    <span class="shard shard--1"></span><span class="shard shard--2"></span><span class="shard shard--4"></span><span class="shard shard--5"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header" data-app-header></header>
+
+    <main class="app-main app-main--wide" id="main" tabindex="-1">
+      <div class="alert cut-frame" id="page-alert" role="alert" tabindex="-1" hidden></div>
+      <p class="visually-hidden" id="ap-live" role="status" aria-live="polite"></p>
+
+      <!-- My appeals -->
+      <section data-view="list" aria-labelledby="ap-list-title">
+        <div class="cr-view-head">
+          <div>
+            <h1 class="cr-view-title" id="ap-list-title" tabindex="-1">Help &amp; Appeal Center</h1>
+            <p class="page-head__sub">Report a problem and follow it here. For quick answers, read the <a href="help.html">help articles</a>.</p>
+          </div>
+          <button class="btn btn--primary" type="button" data-new>New appeal</button>
+        </div>
+        <div data-region="invitations"></div>
+        <div data-region="list"></div>
+      </section>
+
+      <!-- New appeal -->
+      <section data-view="form" aria-labelledby="ap-form-title" hidden>
+        <div class="cr-view-head">
+          <div>
+            <h1 class="cr-view-title" id="ap-form-title" tabindex="-1">New appeal</h1>
+            <p class="page-head__sub" id="ap-me"></p>
+          </div>
+          <button class="btn btn--ghost btn--sm" type="button" data-back>Back to my appeals</button>
+        </div>
+        <div data-region="form-state"></div>
+        <form class="apl-form" id="ap-form" novalidate hidden>
+          <div class="field">
+            <label class="field__label" for="ap-category">What is the problem about?</label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <select class="input input--select" id="ap-category" required aria-describedby="ap-category-hint ap-category-error"></select>
+            </div></div>
+            <p class="field__hint" id="ap-category-hint"></p>
+            <p class="field__error" id="ap-category-error" hidden></p>
+          </div>
+
+          <fieldset class="field apl-kinds">
+            <legend class="field__label">Who is affected?</legend>
+            <label class="check"><input type="radio" name="kind" value="individual" checked><span><strong>Only me</strong></span></label>
+            <label class="check"><input type="radio" name="kind" value="group"><span><strong>Me and some classmates</strong><br>You choose them. Each one confirms.</span></label>
+            <label class="check"><input type="radio" name="kind" value="section"><span><strong>My whole section</strong><br>Classmates are asked whether it affected them.</span></label>
+          </fieldset>
+
+          <div class="field" data-field="class">
+            <label class="field__label" for="ap-class">Class</label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <select class="input input--select" id="ap-class" aria-describedby="ap-class-hint ap-class-error"></select>
+            </div></div>
+            <p class="field__hint" id="ap-class-hint"></p>
+            <p class="field__error" id="ap-class-error" hidden></p>
+          </div>
+
+          <div class="field" data-field="typed">
+            <label class="field__label" for="ap-typed">Subject and section you cannot access</label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <input class="input" id="ap-typed" type="text" maxlength="160" autocomplete="off" placeholder="e.g. CE301, BSCE - 3A" aria-describedby="ap-typed-error">
+            </div></div>
+            <p class="field__error" id="ap-typed-error" hidden></p>
+          </div>
+
+          <div class="field" data-field="exam">
+            <label class="field__label" for="ap-exam">Examination or quiz <span class="field__optional">(optional)</span></label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <select class="input input--select" id="ap-exam"></select>
+            </div></div>
+          </div>
+
+          <div class="field" data-field="mates">
+            <span class="field__label" id="ap-mates-label">Affected classmates</span>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <input class="input" id="ap-mates" type="search" autocomplete="off" placeholder="Search a name" aria-label="Search classmates" aria-describedby="ap-mates-count ap-mates-error">
+            </div></div>
+            <div class="apl-mates" role="group" aria-labelledby="ap-mates-label" data-region="mates"></div>
+            <p class="field__counter" id="ap-mates-count" aria-live="polite"></p>
+            <p class="field__error" id="ap-mates-error" hidden></p>
+          </div>
+
+          <div class="field" data-field="summary">
+            <label class="field__label" for="ap-summary">One-line summary</label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <input class="input" id="ap-summary" type="text" maxlength="120" autocomplete="off" aria-describedby="ap-summary-hint ap-summary-error">
+            </div></div>
+            <p class="field__hint" id="ap-summary-hint">Classmates see this before they confirm.</p>
+            <p class="field__error" id="ap-summary-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="ap-description">What happened?</label>
+            <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+              <textarea class="input input--textarea" id="ap-description" rows="6" maxlength="4000" required aria-describedby="ap-description-hint ap-description-count ap-description-error"></textarea>
+            </div></div>
+            <p class="field__hint" id="ap-description-hint"></p>
+            <p class="field__counter" id="ap-description-count"></p>
+            <p class="field__error" id="ap-description-error" hidden></p>
+          </div>
+
+          <div class="apl-pair">
+            <div class="field">
+              <label class="field__label" for="ap-date">When did it happen?</label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <input class="input" id="ap-date" type="date" required aria-describedby="ap-date-error">
+              </div></div>
+              <p class="field__error" id="ap-date-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="ap-contact">How should we contact you?</label>
+              <div class="field__glow"><div class="input-frame cut-frame cut-frame--sm">
+                <select class="input input--select" id="ap-contact">
+                  <option value="portal">Here in the portal</option>
+                  <option value="email">My registered Gmail</option>
+                  <option value="in-person">In person</option>
+                </select>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="ap-files">Evidence <span class="field__optional">(optional)</span></label>
+            <input class="apl-file" id="ap-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.docx" aria-describedby="ap-files-hint ap-files-error">
+            <p class="field__hint" id="ap-files-hint">Up to 5 files, 10 MB each: PDF, PNG, JPEG or Word. Evidence cannot be removed after sending.</p>
+            <ul class="apl-files" data-region="files"></ul>
+            <p class="field__error" id="ap-files-error" hidden></p>
+          </div>
+
+          <p class="notice cut-frame" id="ap-route"></p>
+          <div class="form-actions">
+            <button class="btn btn--ghost" type="button" data-back>Cancel</button>
+            <button class="btn btn--primary" type="submit" id="ap-submit">Send appeal</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- One appeal -->
+      <section data-view="detail" hidden>
+        <div data-region="detail"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../../js/config.js?v=live-only-20261213"></script>
+  <script src="../../js/validation.js"></script>
+  <script src="../../js/services/api.js"></script>
+  <script src="../../js/supabase-config.js"></script>
+  <script src="../../js/services/portal-identity-auth.js"></script>
+  <script src="../../js/classroom/classroom-api.js"></script>
+  <script src="../../js/vault/vault-api.js"></script>
+  <script src="../../js/security/security-log.js"></script>
+  <script src="../../js/security/access-policy.js"></script>
+  <script src="../../js/security/route-guard.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/services/portal-academic-api.js"></script>
+  <script src="../../js/classroom/classroom-live-academic.js"></script>
+  <script src="../../js/ui.js"></script>
+  <script src="../../js/components/app-shell.js"></script>
+  <script src="../../js/classroom/classroom-ui.js"></script>
+  <script src="../../js/appeals-center.js"></script>
+</body>
+</html>

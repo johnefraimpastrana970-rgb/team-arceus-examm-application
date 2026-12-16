@@ -35,7 +35,7 @@
       <div class="cr-view-head">
         <div>
           <h1 class="cr-view-title" tabindex="-1">Notifications</h1>
-          <p class="page-head__sub">Enrolment, announcements, new examinations, deadlines, schedule changes, released results and instructor feedback.</p>
+          <p class="page-head__sub">Updates about your appeals.</p>
         </div>
         <button class="btn btn--ghost btn--sm" type="button" data-mark-all disabled>Mark all as read</button>
       </div>
@@ -50,9 +50,7 @@
           <div class="input-frame cut-frame cut-frame--sm">
             <select class="input cr-select__input" id="note-type">
               <option value="">All types</option>
-              <option value="exam-date">Possible exam dates</option>
-              <option value="special-exam">Special examinations</option>
-              <option value="f2f-lab">Face-to-face · computer lab</option>
+              <option value="appeal">Appeals</option>
             </select>
           </div>
         </div>
@@ -66,12 +64,16 @@
   <script src="../../js/config.js?v=live-only-20261213"></script>
   <script src="../../js/validation.js"></script>
   <script src="../../js/services/api.js"></script>
+  <script src="../../js/supabase-config.js"></script>
+  <script src="../../js/services/portal-identity-auth.js"></script>
   <script src="../../js/classroom/classroom-api.js"></script>
   <script src="../../js/vault/vault-api.js"></script>
   <script src="../../js/security/security-log.js"></script>
   <script src="../../js/security/access-policy.js"></script>
   <script src="../../js/security/route-guard.js"></script>
   <script src="../../js/auth.js"></script>
+  <script src="../../js/services/portal-academic-api.js"></script>
+  <script src="../../js/classroom/classroom-live-academic.js"></script>
   <script src="../../js/ui.js"></script>
   <script src="../../js/components/app-shell.js"></script>
   <script src="../../js/classroom/classroom-ui.js"></script>

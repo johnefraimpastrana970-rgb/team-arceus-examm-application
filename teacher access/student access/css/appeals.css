@@ -1,0 +1,60 @@
+/* Help & Appeal Center (student). Builds on components.css, flows.css and classroom.css. */
+
+.apl-form { max-width: 760px; }
+.apl-form > .notice { margin: var(--space-5) 0 0; }
+.apl-form .form-actions { margin-top: var(--space-5); }
+
+.apl-kinds { margin-inline: 0; padding: 0; border: 0; }
+.apl-kinds legend { padding: 0; margin-bottom: var(--space-2); }
+.apl-kinds .check { padding: var(--space-2) 0; color: var(--color-text-muted); }
+.apl-kinds .check strong { color: var(--color-text); }
+
+.apl-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
+.apl-pair .field + .field { margin-top: 0; }
+
+.apl-mates { max-height: 260px; overflow-y: auto; padding: var(--space-2) var(--space-3); background: var(--ui-sunken-2); }
+.apl-mates .check { padding: var(--space-2) 0; }
+
+.apl-file { width: 100%; font: inherit; color: var(--color-text-muted); }
+.apl-file::file-selector-button {
+  margin-right: var(--space-3); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border-subtle);
+  background: var(--ui-control); color: var(--color-text); font: inherit; cursor: pointer;
+}
+.apl-file:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.apl-files { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.apl-files li { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
+
+/* ---- list ---- */
+.apl-section-title { margin: var(--space-5) 0 var(--space-3); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.apl-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.apl-item {
+  display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5);
+  background: var(--ui-panel-2); box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+[data-region="invitations"]:not(:empty) { margin-bottom: var(--space-5); }
+.apl-item--ask { box-shadow: inset 3px 0 0 var(--color-orange), inset 0 0 0 1px var(--color-border-subtle); }
+.apl-item__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.apl-item__title { margin: 0; font-family: var(--font-body); font-size: 1.125rem; font-weight: var(--fw-bold); letter-spacing: 0; text-transform: none; }
+.apl-item__meta { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.apl-item__text { margin: 0; overflow-wrap: anywhere; }
+.apl-item__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+
+/* ---- detail ---- */
+.apl-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--space-6); align-items: start; }
+.apl-detail__side { display: grid; gap: var(--space-5); }
+.apl-detail h2 { margin: 0 0 var(--space-3); font-size: var(--fs-sm); }
+.apl-thread { display: grid; gap: var(--space-3); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
+.apl-msg { max-width: 92%; padding: var(--space-3) var(--space-4); background: var(--ui-panel-5); box-shadow: inset 3px 0 0 var(--color-gold); }
+.apl-msg--mine { justify-self: end; background: var(--tint-orange-5); box-shadow: inset -3px 0 0 var(--color-orange); }
+.apl-msg__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-1); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.apl-msg__meta strong { color: var(--color-text); }
+.apl-msg__body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.apl-msg .apl-files { margin-top: var(--space-2); }
+.apl-people { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.apl-people li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.apl-reply .check { margin-top: var(--space-4); }
+
+@media (max-width: 900px) {
+  .apl-detail { grid-template-columns: minmax(0, 1fr); }
+  .apl-msg { max-width: 100%; }
+}
