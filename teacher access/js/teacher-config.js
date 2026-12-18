@@ -43,11 +43,12 @@
       activity: "activity.html",
       examPosts: "exam-post.html",           // exam-post.html?id=<postId>  (new post: ?new=1&class=<classId>)
       monitoring: "exam-monitor.html",       // live: own examinations open now + attempts in progress
+      violations: "violations.html",         // violation report: violations.html?exam=<examId>&student=<studentId>
     }),
 
     /* Pages that exist. Shell links to anything else are disabled. */
     builtPages: Object.freeze(["dashboard", "profile", "notifications", "subjects", "classes", "schedules", "students",
-      "announcements", "exams", "monitoring", "examPosts", "uploads", "grades", "reports", "studentAppeals", "appeals", "activity"]),
+      "announcements", "exams", "monitoring", "examPosts", "violations", "uploads", "grades", "reports", "studentAppeals", "appeals", "activity"]),
 
     /* Dashboard windows. The SERVER computes every figure; these only
        tell it which window to use. */

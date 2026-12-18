@@ -107,6 +107,28 @@
     return h("div", null, [h("h2", null, title), T.kv(pairs.filter(function (p) { return p && p[1]; }))]);
   }
 
+  /* Recorded exam events the student attached to the appeal.
+     load() -> Promise of rows; link(row) -> href of the full report, or "". */
+  function events(load, link) {
+    var list = h("div", { class: "text-muted" }, "Loading recorded events…");
+    load().then(function (rows) {
+      list.innerHTML = ""; list.className = "";
+      if (!rows.length) { list.appendChild(h("p", { class: "text-muted" }, "None attached.")); return; }
+      list.appendChild(h("ul", { class: "apl-people", "aria-label": "Attached recorded events" }, rows.map(function (v) {
+        var href = link ? link(v) : "", type = v.violationType + (v.repeat > 1 ? " ×" + v.repeat : "");
+        var state = v.review ? v.review.label : v.maybeTechnical ? "Not reviewed · may be technical" : "Not reviewed";
+        return h("li", null, [
+          h("span", null, [href ? h("a", { href: href }, type) : type, " ",
+            h("span", { class: "text-muted" }, [v.examTitle, ui.formatDate(v.timestamp), v.detail].filter(Boolean).join(" · "))]),
+          h("span", { class: "text-muted" }, state)]);
+      })));
+    }, function (err) {
+      list.innerHTML = "";
+      list.appendChild(h("p", { class: "text-muted", role: "status" }, ui.errorMessage(err)));
+    });
+    return h("div", null, [h("h2", null, "Recorded exam events"), list]);
+  }
+
   function failedFiles(alertEl, failed, text) {
     ui.showAlert(alertEl, { tone: "warning", title: "Saved, but some files were not attached", message: text || "You can attach them to another message.", items: failed });
     alertEl.hidden = false;
@@ -114,7 +136,7 @@
 
   return Object.freeze({
     TERM: TERM, dateOnly: dateOnly, term: term, today: today, filePicker: filePicker, uploadAll: uploadAll,
-    thread: thread, progress: progress, facts: facts, failedFiles: failedFiles,
+    thread: thread, progress: progress, facts: facts, events: events, failedFiles: failedFiles,
   });
   }
 

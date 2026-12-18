@@ -39,6 +39,7 @@
     uploads:       '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
     grades:        '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     monitoring:    '<path d="M2 12h4l3-7 4 14 3-7h6"/>',
+    violations:    '<path d="M12 3 3 19h18Z"/><path d="M12 10v4M12 16.5v.5"/>',
     font:          '<path d="M4 20 10 4h2l6 16M7 14h8"/>',
     reports:       '<path d="M5 3h10l4 4v14H5Z"/><path d="M9 17v-4M12 17V10M15 17v-6"/>',
     appeals:       '<path d="M4 5h16v11H9l-5 4Z"/><path d="M12 8v3M12 13.5v.5"/>',
@@ -65,6 +66,7 @@
     { group: "Examinations", items: [
       { key: "exams",         label: "Examination Center" },
       { key: "monitoring",    label: "Live Monitoring" },
+      { key: "violations",    label: "Violation Monitoring" },
       { key: "examPosts",     label: "Post an Exam" },
       { key: "uploads",       label: "Upload Center" },
       { key: "grades",        label: "Grades & Results" },

@@ -82,6 +82,18 @@
     studentReportExamIntegrity: "student_report_exam_integrity",
     // 20261228: teacher live monitoring
     teacherLiveMonitoring: "teacher_live_monitoring",
+    // 20270104: examination violation monitoring
+    teacherListViolationExams: "teacher_list_violation_exams",
+    teacherListExamViolations: "teacher_list_exam_violations",
+    teacherExamViolationSummary: "teacher_exam_violation_summary",
+    teacherStudentViolationHistory: "teacher_student_violation_history",
+    teacherReviewExamViolation: "teacher_review_exam_violation",
+    teacherLogViolationReport: "teacher_log_violation_report",
+    teacherPortalAppealViolations: "teacher_portal_appeal_violations",
+    studentReportExamAccessDenied: "student_report_exam_access_denied",
+    studentListMyViolations: "student_list_my_violations",
+    studentLinkAppealViolations: "student_link_appeal_violations",
+    studentAppealViolations: "student_appeal_violations",
     // 20261231: Appeal Center (student side) and student notifications
     studentAppealOptions: "student_appeal_options",
     studentAppealClassmates: "student_appeal_classmates",
@@ -686,6 +698,36 @@
         return out;
       });
     },
+    /* Examination Violation Monitoring (violations.html). */
+    listViolationExams: function () {
+      return rpc("teacher", "teacherListViolationExams", {}).then(function (value) { return rowsFrom(value, RPCS.teacherListViolationExams); });
+    },
+    // p: { examId, q, studentId, kind, from, to, review, sort, dir, page, pageSize, all }
+    listExamViolations: function (p) {
+      return rpc("teacher", "teacherListExamViolations", { p: p || {} }).then(function (value) {
+        var out = objectFrom(value, RPCS.teacherListExamViolations);
+        if (!Array.isArray(out.rows)) throw failure("BAD_RESPONSE", "Supabase returned an invalid violation report.");
+        return out;
+      });
+    },
+    examViolationSummary: function (examId) {
+      return rpc("teacher", "teacherExamViolationSummary", { p_exam_id: examId }).then(function (value) { return objectFrom(value, RPCS.teacherExamViolationSummary); });
+    },
+    studentViolationHistory: function (examId, studentId) {
+      return rpc("teacher", "teacherStudentViolationHistory", { p_exam_id: examId, p_student_id: studentId })
+        .then(function (value) { return objectFrom(value, RPCS.teacherStudentViolationHistory); });
+    },
+    // p: { eventId, decision, note }
+    reviewViolation: function (p) {
+      return rpc("teacher", "teacherReviewExamViolation", { p: p || {} }).then(function (value) { return objectFrom(value, RPCS.teacherReviewExamViolation); });
+    },
+    // p: { examId, action: "view" | "export", format, scope, rows }
+    logViolationReport: function (p) {
+      return rpc("teacher", "teacherLogViolationReport", { p: p || {} }).then(function (value) { return objectFrom(value, RPCS.teacherLogViolationReport); });
+    },
+    appealViolations: function (reference) {
+      return rpc("teacher", "teacherPortalAppealViolations", { p_reference: String(reference || "") }).then(function (value) { return rowsFrom(value, RPCS.teacherPortalAppealViolations); });
+    },
     CLASS_THEMES: CLASS_THEMES,
     CLASS_GLYPHS: CLASS_GLYPHS,
     updateClass: function (input) {
@@ -937,6 +979,12 @@
         return rpc("student", "studentReportExamIntegrity", { p_attempt_id: attemptId, p: payload || {} })
           .then(function (value) { return objectFrom(value, RPCS.studentReportExamIntegrity); });
     },
+    // A refused start (reason: "not-enrolled" | "code-invalid"). The server
+    // checks the refusal again and records only a real one.
+    reportExamAccessDenied: function (examId, reason) {
+        return rpc("student", "studentReportExamAccessDenied", { p_exam_id: examId, p: { reason: reason } })
+          .then(function (value) { return objectFrom(value, RPCS.studentReportExamAccessDenied); });
+    },
     // Code-protected examination: unlock once, then start as usual.
     unlockExam: function (examId, code) {
         return rpc("student", "studentUnlockExam", { p_exam_id: examId, p_code: String(code || "").slice(0, 40) }).then(function (value) {
@@ -998,6 +1046,16 @@
     requestAppealReopen: function (reference, reason) {
       return studentObject("studentRequestAppealReopen", { p_reference: String(reference || ""), p_reason: String(reason || "") });
     },
+    // The student's own recorded examination events, to attach to an appeal.
+    listMyViolations: function (examId) {
+      return rpc("student", "studentListMyViolations", { p: examId ? { examId: examId } : {} }).then(function (v) { return rowsFrom(v, RPCS.studentListMyViolations); });
+    },
+    linkAppealViolations: function (reference, ids) {
+      return studentObject("studentLinkAppealViolations", { p_reference: String(reference || ""), p_ids: (Array.isArray(ids) ? ids : []).slice(0, 50) });
+    },
+    appealViolations: function (reference) {
+      return rpc("student", "studentAppealViolations", { p_reference: String(reference || "") }).then(function (v) { return rowsFrom(v, RPCS.studentAppealViolations); });
+    },
     checkAppealFile: appealFileProblem,
     uploadAppealFile: function (appealId, messageId, file, idempotencyKey) { return uploadAppealFile("student", appealId, messageId, file, idempotencyKey); },
     getAppealFile: function (file) { return downloadAppealFile(file, "student"); },
@@ -1011,6 +1069,14 @@
   });
 
   ExamApp.portalAcademicApi = Object.freeze({
+    /* For the Realtime connection (js/services/realtime-channel.js): the
+       project address, public key and the signed-in user's current token,
+       refreshed when it is about to expire. */
+    connection: function (portal) {
+      return authorized(portal).then(function (c) {
+        return { url: c.config.url, anonKey: c.config.anonKey, token: c.tokenSession.access_token };
+      });
+    },
     student: Object.freeze(Object.assign({}, student, studentExams, studentAppeals)),
     teacher: Object.freeze(Object.assign({}, teacher, {
       checkAppealFile: appealFileProblem,

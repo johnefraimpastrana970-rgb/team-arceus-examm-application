@@ -478,6 +478,7 @@
       if (r[1]) add(kv, el("dt", null, r[0]), el("dd", null, r[1]));
     });
     add(side, add(el("div"), el("h2", null, "Details"), kv));
+    if (a.isSubmitter) side.appendChild(eventsPanel(a));
 
     if (a.participants) {
       var people = el("ul", "apl-people");
@@ -498,6 +499,115 @@
     });
     add(side, add(el("div"), el("h2", null, "Progress"), tl));
     box.appendChild(add(el("div", "apl-detail"), main, side));
+  }
+
+  /* ---- recorded exam events attached to the appeal -------------------------
+     The student may attach events the system recorded during their own
+     examinations, so the teacher or Super Admin can look at them. A record is
+     not proof of cheating; attaching one only asks for it to be reviewed. */
+  function eventLine(v) {
+    return add(el("li"), el("span", null, v.violationType + (v.repeat > 1 ? " ×" + v.repeat : "")),
+      el("span", "text-muted", [v.examTitle, ui.formatDate(v.timestamp)].filter(Boolean).join(" · ")));
+  }
+
+  function eventsPanel(a) {
+    var wrap = el("div", "apl-events"), list = el("div"), note = el("p", "text-muted"), attached = {};
+    note.setAttribute("role", "status");
+    add(wrap, el("h2", null, "Recorded exam events"), list, note);
+    CUI.skeleton(list, { label: "Loading recorded events", count: 1 });
+
+    function draw(events) {
+      attached = {};
+      list.innerHTML = "";
+      events.forEach(function (v) { attached[v.id] = true; });
+      if (!events.length) {
+        list.appendChild(el("p", "text-muted", a.canReply
+          ? "None attached. If this appeal is about something recorded during one of your exams, you can attach it."
+          : "None attached."));
+        return;
+      }
+      var ul = el("ul", "apl-people");
+      ul.setAttribute("aria-label", "Attached recorded events");
+      events.forEach(function (v) { ul.appendChild(eventLine(v)); });
+      list.appendChild(ul);
+    }
+
+    function picker(openBtn) {
+      openBtn.hidden = true;
+      var box = el("div", "apl-events__pick"), chosen = {}, all = [];
+      var exam = el("select", "input"), examLabel = el("label", "field__label", "Examination"), boxes = el("div", "apl-mates"), count = el("p", "text-muted");
+      exam.id = "ap-ev-exam"; examLabel.htmlFor = exam.id;
+      boxes.setAttribute("role", "group"); boxes.setAttribute("aria-label", "Your recorded events");
+      count.setAttribute("aria-live", "polite");
+      var save = button("Attach selected", "btn--primary", attach), cancel = button("Cancel", "btn--ghost", close);
+      add(box, add(el("div", "field"), examLabel, add(el("div", "input-frame cut-frame cut-frame--sm"), exam)), boxes, count, add(el("div", "form-actions"), save, cancel));
+      wrap.appendChild(box);
+      CUI.skeleton(boxes, { label: "Loading your recorded events", count: 2 });
+
+      function close() { box.remove(); openBtn.hidden = false; openBtn.focus(); }
+      function tally() {
+        var n = Object.keys(chosen).length;
+        count.textContent = n + " chosen";
+        save.disabled = n === 0;
+      }
+      function render() {
+        boxes.innerHTML = "";
+        var shown = all.filter(function (v) { return !exam.value || v.examTitle === exam.value; });
+        if (!shown.length) boxes.textContent = all.length ? "No other recorded events for this examination." : "No events were recorded during your exams.";
+        shown.forEach(function (v) {
+          var label = el("label", "check"), cb = el("input");
+          cb.type = "checkbox"; cb.checked = !!chosen[v.id];
+          cb.addEventListener("change", function () {
+            if (cb.checked && Object.keys(chosen).length >= 50) { cb.checked = false; count.textContent = "You can attach at most 50 events at a time."; return; }
+            if (cb.checked) chosen[v.id] = true; else delete chosen[v.id];
+            tally();
+          });
+          boxes.appendChild(add(label, cb, el("span", null, v.violationType + (v.repeat > 1 ? " ×" + v.repeat : "") + " · " + ui.formatDate(v.timestamp)
+            + (v.detail ? " · " + v.detail : ""))));
+        });
+        tally();
+      }
+
+      S.listMyViolations().then(function (rows) {
+        all = rows.filter(function (v) { return !attached[v.id]; });
+        var titles = [];
+        all.forEach(function (v) { if (v.examTitle && titles.indexOf(v.examTitle) === -1) titles.push(v.examTitle); });
+        exam.appendChild(el("option", null, "All examinations")).value = "";
+        titles.forEach(function (t) { exam.appendChild(el("option", null, t)).value = t; });
+        exam.value = a.examTitle && titles.indexOf(a.examTitle) !== -1 ? a.examTitle : "";
+        exam.addEventListener("change", render);
+        render();
+        exam.focus();
+      }, function (err) {
+        boxes.innerHTML = "";
+        boxes.textContent = ui.errorMessage(err);
+        save.disabled = true;
+      });
+
+      function attach(btn) {
+        var ids = Object.keys(chosen).map(Number);
+        if (!ids.length) return;
+        ui.setBusy(btn, true, "Attaching");
+        S.linkAppealViolations(a.reference, ids).then(function (r) {
+          draw(Array.isArray(r.events) ? r.events : []);
+          var msg = r.added === 1 ? "1 recorded event attached." : (r.added || 0) + " recorded events attached.";
+          note.textContent = msg; say(msg);
+          box.remove(); openBtn.hidden = false; openBtn.focus();
+        }, function (err) {
+          ui.setBusy(btn, false);
+          count.textContent = ui.errorMessage(err);
+        });
+      }
+    }
+
+    S.appealViolations(a.reference).then(function (events) {
+      draw(events);
+      if (a.canReply) wrap.appendChild(button("Attach recorded events", "btn--ghost", picker));
+    }, function (err) {
+      list.innerHTML = "";
+      note.textContent = ui.errorMessage(err);
+    });
+    return wrap;
   }
 
   function textBlock(id, label, rows, max) {

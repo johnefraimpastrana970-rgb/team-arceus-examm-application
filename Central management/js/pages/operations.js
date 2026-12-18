@@ -26,7 +26,9 @@
   var EXAM_STATUS = { draft: "Draft", returned: "Draft", pending: "Draft", approved: "Ready to post", published: "Posted", archived: "Archived" };
   var KIND = { "fullscreen-exit": "Left full screen", "tab-hidden": "Switched tab", "window-blur": "Switched window/app",
     "pointer-left": "Mouse left the screen", "split-screen": "Split/resized window", "second-display": "Second display",
-    screenshot: "Screenshot key", print: "Printing", "page-left": "Closed/reloaded page" };
+    screenshot: "Screenshot key", print: "Printing", "page-left": "Closed/reloaded page",
+    copy: "Copy attempt", cut: "Cut attempt", paste: "Paste attempt", drop: "Drag-and-drop attempt", "right-click": "Right-click attempt",
+    shortcut: "Restricted shortcut", repeated: "Repeated violations", "session-interrupted": "Session interrupted", "access-denied": "Unauthorized access attempt" };
 
   function chip(cls, text) { return h("span", { class: "t-status t-status--" + cls }, text); }
   function when(iso) { return iso ? T.dayTime(iso) : "—"; }
@@ -260,10 +262,25 @@
   function security(ctx) {
     ctx.root.appendChild(T.pageHead("Security Center", "Sign-in activity, blocked sign-in attempts, secure-examination warnings and account status.", [
       h("a", { class: "btn btn--ghost btn--sm", href: R.activity }, "Audit & Activity Log"),
-      T.btn("Refresh", { onClick: function () { load(); } }),
+      T.btn("Refresh", { onClick: function () { show(view); } }),
     ]));
+    /* Two views: the overview, and the examination violation reports
+       (js/pages/violation-reports.js), opened with ?view=violations or
+       ?violations=<examId> from an appeal. */
+    var view = T.param("violations") || T.param("view") === "violations" ? "violations" : "overview", report = null;
+    if (ExamApp.adminViolationReports) {
+      ctx.root.appendChild(T.chips([["overview", "Overview"], ["violations", "Violation reports"]], view, function (v) { show(v); }, "Security Center views"));
+    }
     var box = h("div");
     ctx.root.appendChild(box);
+    function show(v) {
+      view = v;
+      if (report) { report.stop(); report = null; }
+      T.setParam("view", v === "violations" ? "violations" : "");
+      if (v === "violations" && ExamApp.adminViolationReports) { report = ExamApp.adminViolationReports.mount(ctx, box); return; }
+      T.setParam("violations", ""); T.setParam("student", "");
+      load();
+    }
     function load() {
       return S.loadRegion(box, "Loading security overview", function () {
         return ctx.call("getSecurityOverview").then(function (d) {
@@ -302,7 +319,7 @@
         });
       });
     }
-    load();
+    show(view);
   }
 
   /* ---- Error & Incident Center --------------------------------------------------------------- */

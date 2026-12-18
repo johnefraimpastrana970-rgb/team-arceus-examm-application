@@ -263,6 +263,8 @@
           ["Class", [a.subjectCode, a.subjectName, a.section].filter(Boolean).join(" · ")], ["Class, as typed", a.unverifiedClass ? a.unverifiedClass + " (not verified)" : ""],
           ["Examination", a.examTitle], ["Student number", a.aboutStudentNo], ["Term", AU.term(a)], ["Happened on", AU.dateOnly(a.incidentDate)], ["Asks for", a.requestedAction],
           ["Previous code", a.legacyReference]]),
+        teacherOwn ? null : AU.events(function () { return api.getAppealViolations(ctx.token, a.reference); },
+          function (v) { return ExamApp.adminConfig.routes.security ? ExamApp.adminConfig.routes.security + "?violations=" + encodeURIComponent(v.examId) + "&student=" + encodeURIComponent(v.studentId) : ""; }),
         AU.facts("Handling", [["Handled by", a.withAdmin ? a.assignedAdmin || "Nobody yet" : "The teacher"], ["Teacher", teacherOwn ? "" : who(a.teacher) || "None"],
           ["Answer by", a.dueAt ? ui.formatDate(a.dueAt) + (a.overdue ? " (overdue)" : "") : ""], ["Sent", ui.formatDate(a.submittedAt)], ["Closed", a.resolvedAt ? ui.formatDate(a.resolvedAt) : ""]]),
         monitor.side(a, function () { refresh(a.reference).catch(failed); }),

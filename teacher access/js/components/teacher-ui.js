@@ -364,6 +364,7 @@
     examPreview: function (id) { return R.examPreview + "?id=" + q(id); },
     examEditor: function (id) { return R.examEditor + "?id=" + q(id); },
     grades: function (id) { return R.grades + "?exam=" + q(id); },
+    violations: function (id, studentId) { return R.violations + (id ? "?exam=" + q(id) + (studentId ? "&student=" + q(studentId) : "") : ""); },
     codes: function (id) { return R.examCodes + "?exam=" + q(id); },
     uploads: function (id) { return R.uploads + "?exam=" + q(id); },
     cls: function (id) { return R.classes + "?id=" + q(id); },

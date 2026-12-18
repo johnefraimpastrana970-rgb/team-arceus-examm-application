@@ -139,6 +139,13 @@
     // Related appeals, incidents and reports (20270103)
     "listRelatedAppeals",    // (token, { key? }) -> { settings, items } or one suggestion with its appeals   calculated; changes nothing
     "dismissRelatedAppeals", // (token, { key, reason })   shown again after a newer report
+    // Examination violation reports (20270104): records are never changed; reviews are separate
+    "listViolations",          // (token, { examId, classId, teacherId, q, studentId, kind, from, to, review, sort, dir, page, pageSize, all }) -> { rows, total, page, pageSize, pages, maxId, serverNow }
+    "getViolationSummary",     // (token, { from, to }) -> { total, students, exams, reviewed, appealed, kinds, byExam }   default: last 30 days
+    "getStudentViolationHistory", // (token, examId, studentId) -> { student, events, appeals }
+    "reviewViolation",         // (token, { eventId, decision, note }) -> the record with its reviews   note 5-2000 characters; logged
+    "logViolationReport",      // (token, { action: "view"|"export", format, scope, rows })   logged
+    "getAppealViolations",     // (token, reference) -> recorded events the student attached to the appeal
     "saveAppealMonitor",     // (token, { minPeople, days })
     "listAppealIncidents",   // (token, { status, page }) -> { items, total, page, pages }
     "getAppealIncident",     // (token, reference) -> Incident (items, possible, events)

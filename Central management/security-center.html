@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pqmtkrteoelkwoodourq.supabase.co wss://pqmtkrteoelkwoodourq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0b0d">
   <title>Security Center &#183; Central Management &#183; ICCT Engineering Online Examination</title>
@@ -66,6 +66,9 @@
   <script src="js/ops/admin-ops-api.js"></script>
   <script src="js/admin-search.js"></script>
   <script src="js/admin-shell.js"></script>
-  <script src="js/pages/operations.js?v=ops-20261216"></script>
+  <script src="../js/services/realtime-channel.js"></script>
+<script src="../js/shared/xlsx-writer.js"></script>
+<script src="js/pages/violation-reports.js?v=vio-20261218b"></script>
+<script src="js/pages/operations.js?v=ops-20261218"></script>
 </body>
 </html>

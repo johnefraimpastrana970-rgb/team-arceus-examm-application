@@ -305,6 +305,7 @@
           ui.setBusy(ok, false);
           msg.textContent = ui.errorMessage(err);
           input.select();
+          if (err && err.code === "EXAM_CODE_INVALID") reportDenied("code-invalid");
         });
       });
     });
@@ -434,7 +435,30 @@
         C.reportIntegrity(token, att.id, { kind: kind, count: count, idempotencyKey: C.idempotencyKey("sec") })
           .catch(function () { /* kept on this device; the exam goes on */ });
       },
+      // Blocked copy / paste / right-click / shortcut: recorded for the
+      // instructor, grouped by exam-lockdown.js (no lock, no warning count).
+      reportBlocked: function (kind, repeat, detail) {
+        reportEvent(att.id, { kind: kind, repeat: repeat, detail: detail });
+      },
     });
+  }
+
+  /* One recorded event for this attempt (violation report). The server sets
+     the time and the student's identity; a failed report never interrupts
+     the examination. */
+  function reportEvent(attemptId, payload) {
+    if (typeof C.reportIntegrity !== "function" || !attemptId) return;
+    C.reportIntegrity(token, attemptId, Object.assign({ count: lockdown ? lockdown.count() : 0, idempotencyKey: C.idempotencyKey("evt") }, payload))
+      .catch(function () { /* the exam goes on */ });
+  }
+
+  /* A refused start. The server checks the refusal again and records only a
+     real one (never shown to the student as an accusation). */
+  function reportDenied(reason) {
+    var live = ExamApp.portalAcademicApi && ExamApp.portalAcademicApi.student;
+    if (!live || typeof live.reportExamAccessDenied !== "function" || !examId) return;
+    if (!session || !session.identitySession) return;
+    live.reportExamAccessDenied(examId, reason).catch(function () { /* nothing to show */ });
   }
 
   function stopSecureMode() {
@@ -666,12 +690,20 @@
     });
   }
 
+  var offlineSince = 0;
   window.addEventListener("online", function () {
+    // Back after more than a minute offline: recorded as a session
+    // interruption (labelled "may be technical" for the instructor).
+    if (offlineSince && attempt && !closed && Date.now() - offlineSince > 60000) {
+      reportEvent(attempt.id, { kind: "session-interrupted", detail: "Offline " + Math.round((Date.now() - offlineSince) / 1000) + " s" });
+    }
+    offlineSince = 0;
     if (closed || passive) return;
     if (inflight) { clearTimeout(retryTimer); sendInflight(); } else save();
   });
   window.addEventListener("offline", function () {
     if (closed || passive || !attempt) return;
+    if (!offlineSince) offlineSince = Date.now();
     setSave("offline");
     showBanner("Your device is offline. Answers are kept on this device until the connection returns.");
   });
@@ -782,6 +814,7 @@
     b.addEventListener("click", takeOver);
     offlineEl.appendChild(b);
     if (ExamApp.telemetry) ExamApp.telemetry.event("tab-passive", {});
+    if (attempt) reportEvent(attempt.id, { kind: "session-interrupted", detail: "Opened in another tab" });
   }
 
   function takeOver() {
@@ -1397,8 +1430,10 @@
       renderIntro(x);
     }).catch(function (err) {
       var code = err && err.code;
+      if (code === "NO_CLASS_ACCESS") reportDenied("not-enrolled");    // its own message below stays as it is
       if (code === "NOT_ENROLLED" || code === "EXAM_NOT_FOUND" || code === "CLASS_NOT_FOUND") {
         if (ExamApp.securityLog) ExamApp.securityLog.record("permission.denied", { env: "student", reason: code === "NOT_ENROLLED" ? "class" : "resource", code: code });
+        reportDenied("not-enrolled");
         gateState({ tone: "warning", title: code === "NOT_ENROLLED" ? "Not available to you" : "Examination not found", text: err.message },
           [link("Go to Examinations", routes.exams, true), link("My Classes", routes.classes)]);
         return;

@@ -139,6 +139,8 @@
           ["Subject", a.subjectName], ["Examination", a.examId ? h("a", { href: T.links.examPreview(a.examId) }, a.examTitle || "Open") : ""],
           ["Term", AU.term(a)], ["Happened on", AU.dateOnly(a.incidentDate)],
           ["Answer by", a.dueAt ? ui.formatDate(a.dueAt) + (a.overdue ? " (overdue)" : "") : ""], ["Handled by", a.withAdmin ? "Super Admin" : "You"]]),
+        AU.events(function () { return ExamApp.portalAcademicApi.teacher.appealViolations(a.reference); },
+          function (v) { return T.links.violations(v.examId, v.studentId); }),
         a.participants ? h("div", null, [h("h2", null, "Students"), h("ul", { class: "apl-people" }, a.participants.map(function (p) {
           return h("li", null, [h("span", null, p.name + " · " + p.studentNo + (p.representative ? " (representative)" : "")),
             h("span", { class: "text-muted" }, { confirmed: "Confirmed", declined: "Not affected", invited: "Not answered" }[p.state])]);

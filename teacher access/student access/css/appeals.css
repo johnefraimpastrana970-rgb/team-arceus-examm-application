@@ -122,3 +122,8 @@
 .apl-trend__col.is-on { background: var(--ui-track-2); }
 .apl-trend__tip { position: absolute; z-index: 1; top: -10px; margin: 0; padding: 4px 10px; background: var(--color-bg-raised); border: 1px solid var(--ui-track-2); color: var(--color-text); white-space: nowrap; pointer-events: none; }
 .apl-trend__x { display: flex; grid-column: 2; justify-content: space-between; }
+
+/* Recorded exam events attached to an appeal */
+.apl-events > .btn { margin-top: var(--space-3); }
+.apl-events__pick { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.apl-events__pick .field, .apl-events__pick .form-actions { margin-top: 0; }

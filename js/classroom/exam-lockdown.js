@@ -95,6 +95,23 @@
     return null;
   }
 
+  /* A short, safe name for a blocked shortcut (shown to the instructor),
+     e.g. "Ctrl+T", "Alt+Tab", "F12". Letters and digits only. */
+  function keyLabel(e) {
+    var key = String(e.key || ""), name = key.length === 1 ? key.toUpperCase() : key;
+    if (name === " ") name = "Space";
+    var parts = [];
+    if (e.ctrlKey) parts.push("Ctrl");
+    if (e.altKey) parts.push("Alt");
+    if (e.shiftKey) parts.push("Shift");
+    if (e.metaKey) parts.push("Win");
+    if (["Control", "Alt", "Shift", "Meta", "OS", "AltGraph"].indexOf(key) === -1) parts.push(name);
+    return parts.join("+").replace(/[^A-Za-z0-9+ ]/g, "").slice(0, 30);
+  }
+
+  /* Blocked action -> recorded type (see student_report_exam_integrity). */
+  var BLOCK_RECORD = { copy: "copy", cut: "cut", paste: "paste", drop: "drop", menu: "right-click", shortcut: "shortcut", print: "shortcut" };
+
   /* ---- environment -------------------------------------------------------- */
 
   function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
@@ -154,8 +171,13 @@
   function wasOpen(attemptId) { try { return sessionStorage.getItem(STORE + "open." + attemptId) === "1"; } catch (e) { return false; } }
 
   /* ---- the session -----------------------------------------------------------
-     start({ root, attemptId, watermark, report(kind, count), onChange(count) })
-     returns { stop(), count(), active() }                                     */
+     start({ root, attemptId, watermark, report(kind, count), onChange(count),
+             reportBlocked(kind, repeat, detail) })
+     returns { stop(), count(), active() }
+     reportBlocked: a blocked copy / paste / right-click / shortcut. These are
+     not security warnings on this device (no lock, no count), but each is
+     recorded for the instructor; the same action repeated within 3 seconds
+     becomes one record with a repeat count.                                   */
 
   var current = null;
 
@@ -294,6 +316,26 @@
       } catch (e) { /* not allowed */ }
     }
 
+    /* Blocked actions waiting to be recorded (grouped for 3 seconds). */
+    var blockedQueue = {}, blockedTimer = null;
+    function noteBlocked(kind, detail) {
+      if (stopped || !opts.reportBlocked) return;
+      if (opts.isActive && !opts.isActive()) return;
+      var type = BLOCK_RECORD[kind] || "shortcut", id = type + "|" + (detail || "");
+      var q = blockedQueue[id] || (blockedQueue[id] = { kind: type, detail: detail || "", n: 0 });
+      q.n++;
+      if (!blockedTimer) blockedTimer = setTimeout(flushBlocked, 3000);
+    }
+    function flushBlocked() {
+      clearTimeout(blockedTimer);
+      blockedTimer = null;
+      var q = blockedQueue;
+      blockedQueue = {};
+      Object.keys(q).forEach(function (id) {
+        try { opts.reportBlocked(q[id].kind, q[id].n, q[id].detail); } catch (e) { /* never break the exam */ }
+      });
+    }
+
     /* ---- listeners ---------------------------------------------------------- */
 
     function blockEvent(kind) {
@@ -302,6 +344,7 @@
         e.preventDefault();
         e.stopPropagation();
         say(BLOCK_TEXT[kind]);
+        noteBlocked(kind, "");
       };
     }
     on(window, "copy", blockEvent("copy"));
@@ -316,7 +359,9 @@
       var t = e.inputType || "";
       if (t === "insertFromPaste" || t === "insertFromPasteAsQuotation" || t === "insertFromDrop" || t === "insertFromYank" || t === "deleteByCut") {
         e.preventDefault();
-        say(BLOCK_TEXT[t === "deleteByCut" ? "cut" : t === "insertFromDrop" ? "drop" : "paste"]);
+        var bk = t === "deleteByCut" ? "cut" : t === "insertFromDrop" ? "drop" : "paste";
+        say(BLOCK_TEXT[bk]);
+        noteBlocked(bk, "");
       }
     });
     on(document, "selectstart", function (e) {
@@ -338,6 +383,7 @@
         if (e.type === "keyup" || e.key !== "PrintScreen") violation(r.kind);
       } else {
         say(BLOCK_TEXT[r.kind] || BLOCK_TEXT.shortcut);
+        noteBlocked(r.kind, keyLabel(e));
       }
     }
     on(window, "keydown", onKey);
@@ -384,6 +430,7 @@
     var api = {
       stop: function (opt) {
         if (stopped) return;
+        flushBlocked();                       // what was blocked just before is still recorded
         stopped = true;
         clearInterval(poll);
         clearTimeout(toastTimer);
@@ -408,6 +455,8 @@
 
   ExamApp.examLockdown = Object.freeze({
     classifyKey: classifyKey,
+    keyLabel: keyLabel,
+    BLOCK_RECORD: BLOCK_RECORD,
     preflight: preflight,
     enterFullscreen: enterFullscreen,
     exitFullscreen: exitFullscreen,

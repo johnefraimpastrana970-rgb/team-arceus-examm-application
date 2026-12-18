@@ -13,7 +13,9 @@
   var REFRESH_MS = 15000;
   var KIND = { "fullscreen-exit": "left full screen", "tab-hidden": "switched tab", "window-blur": "switched window/app",
     "pointer-left": "mouse left the screen", "split-screen": "split/resized window", "second-display": "second display",
-    screenshot: "screenshot key", print: "tried to print", "page-left": "closed/reloaded the page" };
+    screenshot: "screenshot key", print: "tried to print", "page-left": "closed/reloaded the page",
+    copy: "copy attempt", cut: "cut attempt", paste: "paste attempt", drop: "drag-and-drop attempt", "right-click": "right-click attempt",
+    shortcut: "restricted shortcut", repeated: "repeated violations", "session-interrupted": "session interrupted", "access-denied": "unauthorized access attempt" };
 
   function stat(label, value, warn) {
     return h("li", { class: "cr-stat cut-frame" + (warn ? " t-mon__stat--warn" : "") }, [h("span", { class: "cr-stat__value" }, String(value)), h("span", { class: "cr-stat__label" }, label)]);
@@ -79,6 +81,7 @@
             h("div", { class: "t-row-actions" }, [
               T.btn(on ? "Show all students" : "Show only this exam", { onClick: function () { examFilter = on ? "" : e.id; T.setParam("exam", examFilter); draw(d); } }),
               h("a", { class: "btn btn--ghost btn--sm", href: T.links.grades(e.id) }, "Grades & warnings"),
+              h("a", { class: "btn btn--ghost btn--sm", href: T.links.violations(e.id) }, "Violation report"),
             ]),
           ]);
         }))));

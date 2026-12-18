@@ -548,6 +548,14 @@
       return rpc("admin_list_exams", { p_q: options.q || null, p_status: options.status || null,
         p_page: options.page || 1, p_page_size: options.pageSize || ExamApp.adminConfig.pageSize }, token);
     },
+    listViolations: function (token, input) { return rpc("admin_list_violations", { p: input || {} }, token); },
+    getViolationSummary: function (token, input) { return rpc("admin_violation_summary", { p: input || {} }, token); },
+    getStudentViolationHistory: function (token, examId, studentId) {
+      return rpc("admin_student_violation_history", { p_exam_id: examId, p_student_id: String(studentId || "") }, token);
+    },
+    reviewViolation: function (token, input) { return rpc("admin_review_violation", { p: input || {} }, token); },
+    logViolationReport: function (token, input) { return rpc("admin_log_violation_report", { p: input || {} }, token); },
+    getAppealViolations: function (token, reference) { return rpc("admin_appeal_violations", { p_reference: String(reference || "") }, token); },
     getLiveMonitoring: function (token) { return rpc("admin_live_monitoring", {}, token); },
     getSecurityOverview: function (token) { return rpc("admin_security_overview", {}, token); },
     listIncidents: function (token, days) { return rpc("admin_list_incidents", { p_days: days || 30 }, token); },
@@ -602,6 +610,14 @@
   ExamApp.adminApi.registerAdapter("live", adapter);
 
   ExamApp.checkAdminAppealFile = appealFileProblem;
+  /* For js/services/realtime-channel.js: the signed-in Super Admin's socket details. */
+  ExamApp.adminLive = Object.freeze({
+    connection: function () {
+      var session = auth.getSession();
+      if (!session || !session.token) return Promise.reject(error("ADMIN_SESSION_INVALID", "Your session has ended. Please sign in again."));
+      return currentToken(session.token).then(function (token) { return { url: config.url, anonKey: config.anonKey, token: token }; });
+    },
+  });
   /* The header bell. js/ops/admin-ops-api.js, loaded after this file, registers it. */
   ExamApp.adminLiveOps = {
     mode: "live",
