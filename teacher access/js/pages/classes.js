@@ -26,7 +26,7 @@
     ctx.root.appendChild(T.pageHead("Classes", "Your class sections. Only classes in your assigned subjects are shown.",
       [canCreate ? T.btn("New class", { primary: true, onClick: function () { createDialog(ctx, reload); } }) : null]));
     if (!canCreate) ctx.root.appendChild(h("p", { class: "text-muted t-note" }, ["Creating classes needs the department's permission. ",
-      h("a", { href: R.appeals + "?new=permission" }, "Request it in the Appeal Center"), "."]));
+      h("a", { href: R.appeals + "?new=permission" }, "Request it in My Appeals"), "."]));
     ctx.root.appendChild(T.chips([["active", "Active"], ["archived", "Archived"]], view, function (v) { view = v; T.setParam("view", v === "archived" ? v : ""); reload(); }, "Class status"));
     var box = h("div");
     ctx.root.appendChild(box);

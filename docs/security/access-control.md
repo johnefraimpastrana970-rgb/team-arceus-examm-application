@@ -84,7 +84,9 @@ When the resource is in scope but a permission flag is missing, the server answe
 | `grade.edit` / `result.release` | ✖ | own exam; assigned teacher may release after all submissions are finalized | ✖ (only to resolve an appeal) |
 | `student.view` | ✖ (no other students) | assigned classes, minimal fields (`teacherPolicy.STUDENT_FIELDS`) | institution |
 | `announcement.view` / `.manage` | enrolled classes / ✖ | assigned / own classes | institution |
-| `appeal.submit` | own (email change) | own → Central Management | — |
+| `appeal.submit` | own | own → Central Management | — |
+| `appeal.review` | ✖ | assigned (resolve only while not escalated) | institution |
+| `appeal.escalate` | ✖ | assigned, with a reason | — |
 | `appeal.decide` | ✖ | ✖ | institution |
 | `masterlist.view` / `.edit` / `.import` / `.export` | ✖ | ✖ | institution |
 | `audit.view` | ✖ | own activity | institution |

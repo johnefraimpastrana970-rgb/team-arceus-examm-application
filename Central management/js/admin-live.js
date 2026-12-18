@@ -22,8 +22,44 @@
     "teachers.preview": "Checked a teacher masterlist file",
     "teachers.export": "Exported teacher masterlist",
     "teacher.view": "Viewed teacher record",
-    "appeal.view": "Opened a teacher appeal",
+    "appeal.view": "Opened an appeal",
     "appeal.review": "Reviewed a teacher appeal",
+    "appeal.submit": "Sent an appeal",
+    "appeal.reply": "Replied to an appeal",
+    "appeal.respond": "Replied to own appeal",
+    "appeal.participation": "Answered a group appeal",
+    "appeal.reopen-request": "Asked to reopen an appeal",
+    "appeal.file.upload": "Attached a file to an appeal",
+    "appeal.student-start": "Started reviewing a student appeal",
+    "appeal.student-reply": "Replied to a student appeal",
+    "appeal.student-ask": "Asked a student for information",
+    "appeal.student-resolve": "Resolved a student appeal",
+    "appeal.student-escalate": "Escalated a student appeal",
+    "appeal.student-admin": "Wrote to the Super Admin about an appeal",
+    "appeal.student-note": "Added a teacher note to an appeal",
+    "appeal.message": "Replied to an appeal",
+    "appeal.acknowledgment": "Acknowledged an appeal",
+    "appeal.info-request": "Asked for information on an appeal",
+    "appeal.under-investigation": "Started an appeal investigation",
+    "appeal.investigate": "Saved an appeal investigation",
+    "appeal.decision": "Sent a decision on an appeal",
+    "appeal.approved": "Approved an appeal",
+    "appeal.rejected": "Rejected an appeal",
+    "appeal.resolved": "Resolved an appeal",
+    "appeal.reopened": "Reopened an appeal",
+    "appeal.keep-closed": "Kept an appeal closed",
+    "appeal.take-over": "Took over an appeal from a teacher",
+    "appeal.note": "Added a Super Admin note to an appeal",
+    "appeal.assign": "Assigned an appeal",
+    "appeal.category-add": "Added an appeal category",
+    "appeal.category-edit": "Edited an appeal category",
+    "appeal.related-dismiss": "Marked appeals as not related",
+    "appeal.monitor-settings": "Changed when related appeals are suggested",
+    "appeal.incident-create": "Created an appeal incident",
+    "appeal.incident-edit": "Edited an appeal incident",
+    "appeal.incident-link": "Added appeals to an incident",
+    "appeal.incident-unlink": "Removed appeals from an incident",
+    "appeal.incident-message": "Sent a message to the appeals of an incident",
     "class-masterlist.view": "Viewed class masterlist",
     "import.cancel": "Cancelled a masterlist import",
     "import.template-save": "Saved a column mapping",
@@ -108,25 +144,109 @@
     };
   }
 
+  // Pages keep the token they were opened with; after a renewal it maps to the new one.
+  var renewedAs = Object.create(null), renewing = null;
+
   function currentToken(token) {
+    while (renewedAs[token]) token = renewedAs[token];
     var session = auth.getSession();
     if (!session || session.token !== token || !session.refreshToken ||
         !session.expiresAt || Date.parse(session.expiresAt) - Date.now() > 60000) {
       return Promise.resolve(token);
     }
-    return request("/auth/v1/token?grant_type=refresh_token", {
+    if (renewing) return renewing;
+    return renewing = request("/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       body: { refresh_token: session.refreshToken },
     }, "refresh").then(function (payload) {
       var renewed = sessionData(payload);
       auth.updateTokens(renewed);
+      if (renewed.token !== token) renewedAs[token] = renewed.token;
+      renewing = null;
       return renewed.token;
     }).catch(function (err) {
+      renewing = null;
       if (err.code === "INVALID_CREDENTIALS" || err.code === "ADMIN_SESSION_INVALID") {
         throw error("ADMIN_SESSION_INVALID", "Your session has ended. Please sign in again.");
       }
       throw err;
     });
+  }
+
+  /* ---- Appeal evidence: private Storage bucket "appeal-files" -------------
+     <appeal-id>/<random-uuid>.<ext>. Storage RLS decides; a file is listed
+     only after admin_attach_appeal_file checked the stored object. */
+  var APPEAL_BUCKET = "appeal-files", APPEAL_FILE_MAX = 10 * 1024 * 1024;
+  var APPEAL_TYPES = {
+    pdf: { mime: "application/pdf", magic: [0x25, 0x50, 0x44, 0x46] },
+    png: { mime: "image/png", magic: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+    jpg: { mime: "image/jpeg", magic: [0xff, 0xd8, 0xff] },
+    docx: { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", magic: [0x50, 0x4b, 0x03, 0x04] },
+  };
+  function appealFileExt(name) {
+    var m = /\.([A-Za-z0-9]+)$/.exec(String(name || "")), ext = m ? m[1].toLowerCase() : "";
+    if (ext === "jpeg") ext = "jpg";
+    return Object.prototype.hasOwnProperty.call(APPEAL_TYPES, ext) ? ext : "";
+  }
+  function appealFileProblem(file) {
+    if (!file || !file.blob || typeof file.blob.slice !== "function") return error("VALIDATION", "Choose a file.");
+    var name = String(file.name || "");
+    if (!name || name.length > 200 || /[\/\\\u0000-\u001f]/.test(name)) return error("VALIDATION", "The file name must be 1 to 200 characters, without slashes.");
+    if (!appealFileExt(name)) return error("FILE_TYPE", "“" + name + "” is not an allowed type. Allowed: PDF, PNG, JPEG or Word (.docx).");
+    if (!file.blob.size) return error("VALIDATION", "“" + name + "” is empty.");
+    if (file.blob.size > APPEAL_FILE_MAX) return error("FILE_TOO_LARGE", "“" + name + "” is larger than 10 MB.");
+    return null;
+  }
+  function storage(method, path, init, token) {
+    return currentToken(token).then(function (accessToken) {
+      var controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, 120000);
+      var headers = Object.assign({ apikey: config.anonKey, Authorization: "Bearer " + accessToken }, init && init.headers);
+      return fetch(config.url.replace(/\/$/, "") + "/storage/v1/object/" + path, { method: method, headers: headers, body: init && init.body, signal: controller.signal })
+        .then(function (response) {
+          return response.blob().then(function (blob) {
+            clearTimeout(timer);
+            if (response.ok) return blob;
+            return blob.text().then(function (text) {
+              var body = {};
+              try { body = JSON.parse(text) || {}; } catch (e) { /* not JSON */ }
+              var status = Number(body.statusCode) || response.status;
+              if (status === 401) throw error("ADMIN_SESSION_INVALID", "Your session has ended. Please sign in again.");
+              if (status === 413) throw error("FILE_TOO_LARGE", "Files must be 10 MB or smaller.");
+              if (status === 429) throw error("RATE_LIMITED", "Too many requests. Wait a moment and try again.");
+              if (method === "GET") throw error("FILE_MISSING", "This file is not available.");
+              if (status === 403) throw error("NOT_ALLOWED", "Files can only be added to open appeals.");
+              throw error("UPLOAD_FAILED", "The file could not be stored. Try again.");
+            });
+          });
+        }).catch(function (err) {
+          clearTimeout(timer);
+          if (err instanceof ExamApp.ApiError) throw err;
+          throw err && err.name === "AbortError" ? error("TIMEOUT", "The file transfer timed out. Try again.")
+            : error("NETWORK", "Unable to reach Supabase. Check your connection and try again.");
+        });
+    });
+  }
+  function uploadAppealFile(token, appealId, messageId, file) {
+    var problem = appealFileProblem(file);
+    if (problem) return Promise.reject(problem);
+    var ext = appealFileExt(file.name), type = APPEAL_TYPES[ext], path = appealId + "/" + crypto.randomUUID() + "." + ext;
+    return file.blob.slice(0, 8).arrayBuffer().then(function (buffer) {
+      var bytes = new Uint8Array(buffer);
+      if (!type.magic.every(function (v, i) { return bytes[i] === v; })) throw error("FILE_TYPE", "The file's content does not match its type. Nothing was uploaded.");
+      return storage("POST", APPEAL_BUCKET + "/" + path, { headers: { "Content-Type": type.mime, "x-upsert": "false", "cache-control": "no-store" }, body: file.blob }, token);
+    }).then(function () {
+      return rpc("admin_attach_appeal_file", { p_appeal_id: appealId, p_message_id: messageId, p_path: path, p_name: file.name }, token).catch(function (err) {
+        if (["NETWORK", "SERVER_BUSY", "RATE_LIMITED"].indexOf(err.code) !== -1) throw err;
+        // Refused for good: remove the unregistered object (best effort).
+        var rethrow = function () { throw err; };
+        return storage("DELETE", APPEAL_BUCKET, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }) }, token).then(rethrow, rethrow);
+      });
+    });
+  }
+  function getAppealFile(token, file) {
+    var path = file && file.path;
+    if (typeof path !== "string" || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|png|jpg|docx)$/.test(path)) return Promise.reject(error("VALIDATION", "This file cannot be opened."));
+    return storage("GET", "authenticated/" + APPEAL_BUCKET + "/" + path, null, token).then(function (blob) { return { name: String(file.name || "attachment"), blob: blob }; });
   }
 
   function rpc(name, args, token) {
@@ -388,30 +508,30 @@
         p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
       }, token).then(mapActivity);
     },
-    listTeacherAppeals: function (token, options) {
-      options = options || {};
-      return rpc("admin_list_teacher_appeals", {
-        p_status: options.status || null,
-        p_q: options.q || null,
-        p_page: options.page || 1,
-        p_page_size: options.pageSize || ExamApp.adminConfig.pageSize,
-      }, token);
+    listAppeals: function (token, options) {
+      return rpc("admin_list_appeals", { p: Object.assign({ pageSize: ExamApp.adminConfig.pageSize }, options) }, token);
     },
-    getTeacherAppeal: function (token, reference) {
-      return rpc("admin_get_teacher_appeal", { p_reference: String(reference || "") }, token);
-    },
-    reviewTeacherAppeal: function (token, input) {
-      input = input || {};
-      if (typeof input.reference !== "string" || !input.status || !input.updatedAt) {
-        return Promise.reject(error("VALIDATION", "Choose an appeal and a new status."));
-      }
-      return rpc("admin_review_teacher_appeal", {
-        p_reference: input.reference,
-        p_status: input.status,
-        p_response: input.response || null,
-        p_updated_at: input.updatedAt,
-      }, token);
-    },
+    getAppealFilters: function (token) { return rpc("admin_appeal_filters", {}, token); },
+    getAppeal: function (token, reference) { return rpc("admin_open_appeal", { p_reference: String(reference || "") }, token); },
+    getAppealRecords: function (token, reference) { return rpc("admin_appeal_records", { p_reference: String(reference || "") }, token); },
+    respondAppeal: function (token, input) { return rpc("admin_respond_appeal", { p: input }, token); },
+    investigateAppeal: function (token, input) { return rpc("admin_investigate_appeal", { p: input }, token); },
+    assignAppeal: function (token, input) { return rpc("admin_assign_appeal", { p: input }, token); },
+    uploadAppealFile: uploadAppealFile,
+    getAppealFile: getAppealFile,
+    listAppealCategories: function (token) { return rpc("admin_appeal_categories", {}, token); },
+    saveAppealCategory: function (token, input) { return rpc("admin_save_appeal_category", { p: input }, token); },
+    listRelatedAppeals: function (token, input) { return rpc("admin_related_appeals", { p: input || {} }, token); },
+    dismissRelatedAppeals: function (token, input) { return rpc("admin_dismiss_related_appeals", { p: input || {} }, token); },
+    saveAppealMonitor: function (token, input) { return rpc("admin_save_appeal_monitor", { p: input || {} }, token); },
+    listAppealIncidents: function (token, input) { return rpc("admin_list_appeal_incidents", { p: input || {} }, token); },
+    getAppealIncident: function (token, reference) { return rpc("admin_open_appeal_incident", { p_reference: String(reference || "") }, token); },
+    saveAppealIncident: function (token, input) { return rpc("admin_save_appeal_incident", { p: input || {} }, token); },
+    linkAppealIncident: function (token, input) { return rpc("admin_link_appeal_incident", { p: input || {} }, token); },
+    replyAppealIncident: function (token, input) { return rpc("admin_reply_appeal_incident", { p: input || {} }, token); },
+    getAppealRelated: function (token, reference) { return rpc("admin_appeal_related", { p_reference: String(reference || "") }, token); },
+    getAppealSections: function (token, input) { return rpc("admin_appeal_sections", { p: input || {} }, token); },
+    getAppealReport: function (token, input) { return rpc("admin_appeal_report", { p: input || {} }, token); },
     addAdmin: function (token, email) {
       return rpc("admin_add_admin", { p_email: String(email || "").trim().toLowerCase() }, token);
     },
@@ -480,4 +600,20 @@
   };
 
   ExamApp.adminApi.registerAdapter("live", adapter);
+
+  ExamApp.checkAdminAppealFile = appealFileProblem;
+  /* The header bell. js/ops/admin-ops-api.js, loaded after this file, registers it. */
+  ExamApp.adminLiveOps = {
+    mode: "live",
+    listNotifications: function (token) {
+      return rpc("admin_list_notices", {}, token).then(function (r) {
+        return { unread: r.unread, overdue: r.overdue, items: r.items.map(function (n) {
+          return { id: n.id, severity: n.priority === "high" ? "high" : "info", source: "Appeals", at: n.at, title: n.title, text: n.body, read: n.read,
+            href: n.appealRef ? ExamApp.adminConfig.routes.requests + "?ref=" + encodeURIComponent(n.appealRef) : n.view ? ExamApp.adminConfig.routes.requests + "?view=" + encodeURIComponent(n.view) : "" };
+        }) };
+      });
+    },
+    markNotificationRead: function (token, id) { return rpc("admin_mark_notices_read", { p_ids: [id] }, token).then(function () { return { id: id, read: true }; }); },
+    markAllNotificationsRead: function (token) { return rpc("admin_mark_notices_read", { p_ids: null }, token); },
+  };
 })(window.ExamApp);

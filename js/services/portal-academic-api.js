@@ -63,10 +63,6 @@
     teacherPortalListStudents: "teacher_portal_list_students",
     teacherPortalGetStudent: "teacher_portal_get_student",
     teacherPortalReport: "teacher_portal_report",
-    teacherPortalListAppeals: "teacher_portal_list_appeals",
-    teacherPortalGetAppeal: "teacher_portal_get_appeal",
-    teacherPortalSubmitAppeal: "teacher_portal_submit_appeal",
-    teacherPortalRespondAppeal: "teacher_portal_respond_appeal",
     teacherListExamCodes: "teacher_list_exam_codes",
     teacherGenerateExamCode: "teacher_generate_exam_code",
     teacherRevealExamCode: "teacher_reveal_exam_code",
@@ -98,6 +94,17 @@
     studentRegisterAppealFile: "student_register_appeal_file",
     studentListNotifications: "student_list_notifications",
     studentMarkNotificationsRead: "student_mark_notifications_read",
+    // 20270101: Appeal Center (teacher side)
+    teacherPortalStudentAppeals: "teacher_portal_student_appeals",
+    teacherPortalStudentAppeal: "teacher_portal_student_appeal",
+    teacherPortalStudentAppealAction: "teacher_portal_student_appeal_action",
+    teacherPortalMyAppealOptions: "teacher_portal_my_appeal_options",
+    teacherPortalSendMyAppeal: "teacher_portal_send_my_appeal",
+    teacherPortalMyAppeals: "teacher_portal_my_appeals",
+    teacherPortalMyAppeal: "teacher_portal_my_appeal",
+    teacherPortalReplyMyAppeal: "teacher_portal_reply_my_appeal",
+    teacherPortalReopenMyAppeal: "teacher_portal_reopen_my_appeal",
+    teacherPortalAppealFile: "teacher_portal_appeal_file",
   });
   /* Class design values the database accepts (academic_class_profiles). */
   var CLASS_THEMES = Object.freeze(["orange", "gold", "blue", "green", "teal", "purple", "red", "slate"]);
@@ -133,7 +140,7 @@
       return failure(coded[1], coded[2] || message, details);
     }
     if ((body && body.code === "PGRST202") || response.status === 404) {
-      if (/^student.*(appeal|notification)/i.test(rpc)) {
+      if (/^(student.*(appeal|notification)|teacher_portal_.*appeal)/i.test(rpc)) {
         return failure("FEATURE_UNAVAILABLE", "This feature is not switched on yet. Try again later.", { status: response.status, rpc: rpc });
       }
       return failure("BACKEND_NOT_READY",
@@ -448,7 +455,8 @@
   }
 
   // Stores one file, then registers it (messageId null = sent with the appeal itself).
-  function uploadAppealFile(appealId, messageId, file, idempotencyKey) {
+  function uploadAppealFile(portal, appealId, messageId, file, idempotencyKey) {
+    var register = portal === "teacher" ? "teacherPortalAppealFile" : "studentRegisterAppealFile";
     var problem = appealFileProblem(file);
     if (problem) return Promise.reject(problem);
     var type = annFileType(file.name);
@@ -456,26 +464,26 @@
     return checkSignature(file.blob, type).then(function () {
       return storage("POST", APPEAL_FILE_BUCKET + "/" + encodePath(path), {
         headers: { "Content-Type": type, "x-upsert": "false", "cache-control": "no-store" }, body: file.blob,
-      }, "student");
+      }, portal);
     }).then(function (response) {
       if (!response.ok) {
         return storageError(response).then(function (err) {
-          if (err.code === "NOT_ALLOWED") throw failure("NOT_ALLOWED", "Files can only be added to your own open appeals.");
+          if (err.code === "NOT_ALLOWED") throw failure("NOT_ALLOWED", "Files can only be added to open appeals you take part in.");
           if (err.code === "FILE_TOO_LARGE") throw failure("FILE_TOO_LARGE", "Files must be 10 MB or smaller.");
           throw err;
         });
       }
-      return rpc("student", "studentRegisterAppealFile", {
+      return rpc(portal, register, {
         p_appeal_id: appealId, p_message_id: messageId || null, p_path: path, p_name: file.name, p_idempotency_key: idempotencyKey,
       }).then(function (value) {
-        return objectFrom(value, RPCS.studentRegisterAppealFile);
+        return objectFrom(value, RPCS[register]);
       }, function (err) {
         if (!finalFailure(err)) throw err;
         // Refused for good: remove the unregistered object (best effort).
         var rethrow = function () { throw err; };
         return storage("DELETE", APPEAL_FILE_BUCKET, {
           headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }),
-        }, "student").then(rethrow, rethrow);
+        }, portal).then(rethrow, rethrow);
       });
     });
   }
@@ -991,7 +999,7 @@
       return studentObject("studentRequestAppealReopen", { p_reference: String(reference || ""), p_reason: String(reason || "") });
     },
     checkAppealFile: appealFileProblem,
-    uploadAppealFile: uploadAppealFile,
+    uploadAppealFile: function (appealId, messageId, file, idempotencyKey) { return uploadAppealFile("student", appealId, messageId, file, idempotencyKey); },
     getAppealFile: function (file) { return downloadAppealFile(file, "student"); },
     listNotifications: function () {
       return rpc("student", "studentListNotifications", {}).then(function (v) { return rowsFrom(v, RPCS.studentListNotifications); });
@@ -1004,6 +1012,10 @@
 
   ExamApp.portalAcademicApi = Object.freeze({
     student: Object.freeze(Object.assign({}, student, studentExams, studentAppeals)),
-    teacher: teacher,
+    teacher: Object.freeze(Object.assign({}, teacher, {
+      checkAppealFile: appealFileProblem,
+      uploadAppealFile: function (appealId, messageId, file, idempotencyKey) { return uploadAppealFile("teacher", appealId, messageId, file, idempotencyKey); },
+      getAppealFile: function (file) { return downloadAppealFile(file, "teacher"); },
+    })),
   });
 })(window.ExamApp);

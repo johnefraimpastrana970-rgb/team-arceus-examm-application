@@ -172,6 +172,7 @@
 .a-notif__list > li + li { border-top: 1px solid rgba(217, 165, 33, 0.14); }
 .a-notif__empty { padding: var(--space-4) var(--space-3); }
 .a-notif__item {
+  text-decoration: none;
   display: grid;
   gap: 4px;
   width: 100%;
@@ -186,6 +187,7 @@
 .a-notif__item:hover { background: var(--color-bg-hover); }
 .a-notif__item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .a-notif__item.is-unread { color: var(--color-text); box-shadow: inset 3px 0 0 var(--color-orange); }
+.a-notif__item--overdue { color: var(--color-warning); }
 .a-notif__row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-xs); }
 .a-notif__time { margin-left: auto; color: var(--color-text-muted); }
 .a-notif__title { font-weight: var(--fw-semibold); }

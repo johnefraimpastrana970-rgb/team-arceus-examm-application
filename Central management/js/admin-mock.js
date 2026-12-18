@@ -721,9 +721,12 @@
     };
   });
 
-  ["listTeacherAppeals", "getTeacherAppeal", "reviewTeacherAppeal"].forEach(function (name) {
+  ["listAppeals", "getAppealFilters", "getAppeal", "getAppealRecords", "respondAppeal", "investigateAppeal", "assignAppeal",
+   "uploadAppealFile", "getAppealFile", "listAppealCategories", "saveAppealCategory",
+   "listRelatedAppeals", "dismissRelatedAppeals", "saveAppealMonitor", "listAppealIncidents", "getAppealIncident",
+   "saveAppealIncident", "linkAppealIncident", "replyAppealIncident", "getAppealRelated", "getAppealSections", "getAppealReport"].forEach(function (name) {
     A[name] = function () {
-      return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Teacher appeal review requires the live database."));
+      return Promise.reject(new ExamApp.ApiError("NOT_AVAILABLE", "Appeal Management requires the live database."));
     };
   });
 

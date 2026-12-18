@@ -37,7 +37,8 @@
       students: "students.html",
       grades: "grades.html",                 // grades.html?exam=<examId>
       reports: "reports.html",
-      appeals: "appeals.html",
+      studentAppeals: "student-appeals.html", // student-appeals.html?ref=<reference>
+      appeals: "appeals.html",               // own appeals: ?ref=<reference>  (new: ?new=<category>)
       notifications: "notifications.html",
       activity: "activity.html",
       examPosts: "exam-post.html",           // exam-post.html?id=<postId>  (new post: ?new=1&class=<classId>)
@@ -46,7 +47,7 @@
 
     /* Pages that exist. Shell links to anything else are disabled. */
     builtPages: Object.freeze(["dashboard", "profile", "notifications", "subjects", "classes", "schedules", "students",
-      "announcements", "exams", "monitoring", "examPosts", "uploads", "grades", "reports", "appeals", "activity"]),
+      "announcements", "exams", "monitoring", "examPosts", "uploads", "grades", "reports", "studentAppeals", "appeals", "activity"]),
 
     /* Dashboard windows. The SERVER computes every figure; these only
        tell it which window to use. */
@@ -117,24 +118,11 @@
       mockMaxBytes: 2 * 1024 * 1024,         // MOCK ONLY: browser storage is small
     }),
 
-    /* Teacher appeals → future Super Admin portal. */
+    /* Appeals. Categories and every rule come from the server. */
     appeals: Object.freeze({
-      categories: Object.freeze({
-        "subject-assignment": "Incorrect subject assignment",
-        "enrollment": "Incorrect student enrollment",
-        "exam-approval": "Examination approval issue",
-        "schedule-conflict": "Schedule conflict",
-        "permission": "Request for additional permissions",
-        "technical": "Technical problem",
-        "record-correction": "Academic record correction",
-        "exam-irregularity": "Examination irregularity",
-      }),
-      statuses: Object.freeze({
-        "submitted": "Submitted", "under-review": "Under Review", "info-requested": "Requires Additional Information",
-        "approved": "Approved", "rejected": "Rejected", "resolved": "Resolved",
-      }),
       descriptionMin: 20,
-      descriptionMax: 2000,
+      descriptionMax: 4000,
+      maxFiles: 5,
     }),
 
     pageSize: 20,

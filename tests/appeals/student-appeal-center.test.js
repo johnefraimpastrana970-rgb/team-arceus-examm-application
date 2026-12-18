@@ -54,11 +54,11 @@ test("the browser calls exactly the functions the migration grants", () => {
 
 test("before the migration is live, students get a calm message, not a setup error", () => {
   const api = read("js/services/portal-academic-api.js");
-  const m = /if \((\/\^student.*?\/i)\.test\(rpc\)\) \{\s+return failure\("FEATURE_UNAVAILABLE"/.exec(api);
+  const m = /if \((\/\^\(student.*?\/i)\.test\(rpc\)\) \{\s+return failure\("FEATURE_UNAVAILABLE"/.exec(api);
   assert.ok(m, "appeal and notification functions have their own message");
   const pattern = new RegExp(m[1].slice(1, -2), "i");
-  for (const name of ["student_list_appeals", "student_submit_appeal", "student_list_notifications"]) assert.match(name, pattern);
-  for (const name of ["student_list_exams", "student_list_academic_classes"]) assert.doesNotMatch(name, pattern);
+  for (const name of ["student_list_appeals", "student_submit_appeal", "student_list_notifications", "teacher_portal_student_appeals", "teacher_portal_my_appeal"]) assert.match(name, pattern);
+  for (const name of ["student_list_exams", "student_list_academic_classes", "teacher_portal_dashboard"]) assert.doesNotMatch(name, pattern);
   assert.match(api, /body: JSON\.stringify\(params \|\| \{\}\),\s+\}, rpcName\);/, "the function name reaches the error mapping");
 });
 

@@ -57,6 +57,7 @@
     "grade.release":         { scope: "exam", flag: "releaseResults" },
     "report.view":           { scope: "subject" },
     "appeal.manage":         { scope: "account" },
+    "appeal.review":         { scope: "class" },         // assigned student appeals; never one the Super Admin handles
     "notification.view":     { scope: "account" },
     "activity.view":         { scope: "account" },
   });

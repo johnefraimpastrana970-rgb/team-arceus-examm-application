@@ -133,17 +133,17 @@ test("student stream: live announcements, marked read, files downloadable", asyn
   assert.match(read("js/classroom/classroom-ui.js"), /f\.download\(\)/);
 });
 
-test("Super Admin: Teacher Appeals page is live and wired", () => {
+test("Super Admin: Appeal Management page is live and wired", () => {
   const nav = read("Central management/js/admin-shell.js");
-  assert.match(nav, /\{ key: "requests", label: "Teacher Appeals" \}/);
+  assert.match(nav, /\{ key: "requests", label: "Appeal Management" \}/);
   assert.match(read("Central management/js/admin-config.js"), /requests: "appeals\.html"/);
   const html = read("Central management/appeals.html");
   const liveAt = html.indexOf('<script src="js/admin-live.js"'), pageAt = html.indexOf('<script src="js/pages/appeals.js"');
   assert.ok(liveAt > 0 && pageAt > liveAt, "appeals.html loads the live adapter before the page");
   const live = read("Central management/js/admin-live.js");
-  ["admin_list_teacher_appeals", "admin_get_teacher_appeal", "admin_review_teacher_appeal"].forEach((r) => assert.match(live, new RegExp('"' + r + '"')));
+  ["admin_list_appeals", "admin_open_appeal", "admin_respond_appeal"].forEach((r) => assert.match(live, new RegExp('"' + r + '"')));
   const api = read("Central management/js/admin-api.js");
-  ["listTeacherAppeals", "getTeacherAppeal", "reviewTeacherAppeal"].forEach((m) => {
+  ["listAppeals", "getAppeal", "respondAppeal"].forEach((m) => {
     assert.match(api, new RegExp('"' + m + '"'));
     assert.match(read("Central management/js/admin-mock.js"), new RegExp('"' + m + '"'));
   });

@@ -62,6 +62,8 @@
     "announcement.view":       row("assigned", "assigned", "institution"),
     "announcement.manage":     row(null, "own", "institution"),
     "appeal.submit":           row("own", "own"),
+    "appeal.review":           row(null, "assigned", "institution"),         // teacher: answer, resolve unless escalated
+    "appeal.escalate":         row(null, "assigned"),
     "appeal.decide":           row(null, null, "institution"),
     "masterlist.view":         row(null, null, "institution"),
     "masterlist.edit":         row(null, null, "institution"),

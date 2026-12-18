@@ -1,12 +1,10 @@
 /* ==========================================================================
    CENTRAL MANAGEMENT — Operations API (frontend facade).
 
-   The institution-wide modules (notifications, incidents, monitoring,
-   examination control, …) have NO backend yet. They talk to this facade,
-   which is deliberately separate from ExamApp.adminApi:
+   The header notifications. Deliberately separate from ExamApp.adminApi:
 
-     ExamApp.adminApi     → live Supabase (masterlists, activity, sign-in)
-     ExamApp.adminOpsApi  → live operations adapter, when one is registered
+     ExamApp.adminApi     → live Supabase (masterlists, appeals, activity, sign-in)
+     ExamApp.adminOpsApi  → ExamApp.adminLiveOps from admin-live.js, when loaded
 
    Rules
      • Operations without a live adapter are unavailable; they never return
@@ -18,7 +16,7 @@
   var ApiError = ExamApp.ApiError;
 
   var METHODS = [
-    "listNotifications",       // (token) -> { items: [Notification], unread }
+    "listNotifications",       // (token) -> { items: [Notification], unread, overdue }
     "markNotificationRead",    // (token, id) -> { id, read: true }
     "markAllNotificationsRead",// (token) -> { updated }
   ];
@@ -46,6 +44,8 @@
       });
     };
   });
+
+  if (ExamApp.adminLiveOps) api.registerAdapter(ExamApp.adminLiveOps);
 
   ExamApp.adminOpsApi = Object.freeze(api);
 })(window.ExamApp);

@@ -84,6 +84,13 @@
     saveGrade:       { method: "PUT",  path: "/api/teacher/submissions/:submissionId/grade" },
     releaseResults:  { method: "POST", path: "/api/teacher/exams/:examId/release" },
     getReport:       { method: "GET",  path: "/api/teacher/reports?subjectId=&classId=" },
+    listStudentAppeals:{ method: "GET", path: "/api/teacher/student-appeals?view=&kind=&q=&page=" },
+    getStudentAppeal:{ method: "GET",  path: "/api/teacher/student-appeals/:reference" },
+    actOnStudentAppeal:{ method: "POST", path: "/api/teacher/student-appeals/:reference/actions" },
+    getAppealOptions:{ method: "GET",  path: "/api/teacher/appeals/options" },
+    requestAppealReopen:{ method: "POST", path: "/api/teacher/appeals/:reference/reopen-request" },
+    uploadAppealFile:{ method: "POST", path: "Storage: appeal-files/<appeal-id>/<file>" },
+    getAppealFile:   { method: "GET",  path: "Storage: appeal-files/<appeal-id>/<file>" },
     listAppeals:     { method: "GET",  path: "/api/teacher/appeals" },
     getAppeal:       { method: "GET",  path: "/api/teacher/appeals/:reference" },
     submitAppeal:    { method: "POST", path: "/api/teacher/appeals" },
@@ -176,8 +183,16 @@
     // Appeals
     "listAppeals",    // (token) -> [Appeal]  own only
     "getAppeal",      // (token, reference) -> Appeal
-    "submitAppeal",   // (token, { category, subjectId?, classId?, description, attachmentName?, idempotencyKey }) -> Appeal
-    "respondToAppeal",// (token, reference, { message }) -> Appeal   only when more information was requested
+    "getAppealOptions", // (token) -> { teacher, categories, classes, terms }
+    "submitAppeal",   // (token, { category, classId?, unverifiedClass?, academicYear?, semester?, examId?, studentNo?, description, incidentDate, requestedAction?, separate?, idempotencyKey }) -> Appeal   rejects SIMILAR_OPEN
+    "respondToAppeal",// (token, reference, { message, idempotencyKey }) -> { messageId }   while the appeal is open
+    "requestAppealReopen", // (token, reference, reason) -> Appeal   only the Super Admin reopens
+    // Student appeals assigned to this teacher
+    "listStudentAppeals", // (token, { view, kind?, q?, page? }) -> { items, total, page, pages, counts }
+    "getStudentAppeal",   // (token, reference) -> StudentAppeal (with can: { start, reply, ask, note, resolve, escalate, admin })
+    "actOnStudentAppeal", // (token, { reference, action, message, version, idempotencyKey }) -> { appeal, messageId }   rejects ADMIN_REQUIRED, VERSION_CONFLICT
+    "uploadAppealFile",   // (token, appealId, messageId | null, { name, blob }, idempotencyKey) -> file
+    "getAppealFile",      // (token, { path, name }) -> { name, blob }
     // Notifications + activity
     "listNotifications",     // (token, { type? }) -> [Notification]
     "markNotificationsRead", // (token, ids[] | "all") -> { unread }
@@ -219,7 +234,8 @@
 
   var REQUEST_TIMEOUT_MS = 12000;
   // Calls that move files take longer (each file upload has its own 2-minute limit).
-  var LONG_TIMEOUT_MS = { saveAnnouncement: 600000, deleteAnnouncement: 60000, getAnnouncementFile: 130000 };
+  var LONG_TIMEOUT_MS = { saveAnnouncement: 600000, deleteAnnouncement: 60000, getAnnouncementFile: 130000,
+    uploadAppealFile: 130000, getAppealFile: 130000 };
 
   var teacherApi = {
     ENDPOINTS: ENDPOINTS,

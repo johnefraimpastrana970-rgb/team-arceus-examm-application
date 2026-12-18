@@ -28,7 +28,7 @@
     var examId = T.param("exam");
     ctx.root.appendChild(T.pageHead("Examination codes", "Codes let enrolled students join an approved or published examination."));
     if (!ExamApp.teacherPolicy.can(ctx.profile, "exam.code")) {
-      var d = h("div"); T.empty(d, "Permission required", "Your account cannot generate examination codes. Request the permission in the Appeal Center.");
+      var d = h("div"); T.empty(d, "Permission required", "Your account cannot generate examination codes. Request the permission in My Appeals.");
       ctx.root.appendChild(d); return;
     }
     var pick = T.field({ label: "Examination", type: "select", options: [["", "Loading…"]] });

@@ -24,7 +24,7 @@
       academic: "academic.html",
       classMasterlists: "class-masterlists.html",
       activity: "activity.html",
-      requests: "appeals.html",                   // appeals.html?status=open&ref=<reference>
+      requests: "appeals.html",                   // appeals.html?view=<list>&ref=<reference>
       // Operations modules (js/pages/operations.js, 20261227)
       admins: "admin-roles.html",
       classes: "class-management.html",

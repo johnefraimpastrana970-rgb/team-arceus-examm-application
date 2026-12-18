@@ -70,7 +70,7 @@
     ctx.root.appendChild(T.pageHead("Upload Center", "Attach reviewers, reference sheets and answer sheets to your examinations."));
     var canUpload = ExamApp.teacherPolicy.can(ctx.profile, "upload.manage");
     if (!canUpload) {
-      var d0 = h("div"); T.empty(d0, "Permission required", "Your account cannot upload files. Request the permission in the Appeal Center."); ctx.root.appendChild(d0); return;
+      var d0 = h("div"); T.empty(d0, "Permission required", "Your account cannot upload files. Request the permission in My Appeals."); ctx.root.appendChild(d0); return;
     }
     examFiles(ctx, ctx.root, false);
   });

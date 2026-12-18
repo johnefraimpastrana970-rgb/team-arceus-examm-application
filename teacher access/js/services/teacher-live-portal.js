@@ -9,7 +9,6 @@
       typeof ExamApp.portalAcademicApi.teacher.portal !== "function") return;
 
   var P = ExamApp.portalAcademicApi.teacher.portal;
-  var APPEALS = (ExamApp.teacherConfig && ExamApp.teacherConfig.appeals) || { categories: {} };
   var SEMESTER = { first: "First semester", second: "Second semester", summer: "Summer" };
 
   var ACTION_LABEL = {
@@ -36,6 +35,11 @@
     "student.enrolled-by-teacher": "Enrolled student", "class-masterlist.view": "Viewed class masterlist",
     "grade.saved": "Saved grade", "grade.finalized": "Finalized grade", "grade.released": "Released results",
     "report.view": "Viewed report", "appeal.submit": "Submitted appeal", "appeal.respond": "Answered appeal",
+    "appeal.reopen-request": "Asked to reopen appeal", "appeal.file.upload": "Attached file to appeal",
+    "appeal.student-start": "Started reviewing student appeal", "appeal.student-reply": "Replied to student appeal",
+    "appeal.student-ask": "Asked student for information", "appeal.student-note": "Added internal appeal note",
+    "appeal.student-resolve": "Resolved student appeal", "appeal.student-escalate": "Escalated appeal to Super Admin",
+    "appeal.student-admin": "Wrote to Super Admin about appeal",
   };
 
   function label(action) {
@@ -49,9 +53,6 @@
   function subjectView(s) {
     if (!s) return s;
     return Object.assign({}, s, { semester: SEMESTER[s.semester] || s.semester || "", description: s.description || "" });
-  }
-  function appealView(a) {
-    return Object.assign({}, a, { categoryLabel: APPEALS.categories[a.category] || a.category, history: a.history || [] });
   }
   function list(value) {
     if (!Array.isArray(value)) throw new ExamApp.ApiError("BAD_RESPONSE", "Supabase returned an invalid list.");
@@ -248,21 +249,51 @@
       return P("teacherPortalReport", { p_subject_id: String(opts.subjectId || ""), p_class_id: opts.classId || null });
     },
 
-    // Appeals
+    // My appeals (this teacher → Super Admin)
+    getAppealOptions: function () {
+      return P("teacherPortalMyAppealOptions").then(function (v) { list(v.categories); list(v.classes); list(v.terms); return v; });
+    },
     listAppeals: function () {
-      return P("teacherPortalListAppeals").then(function (v) { return list(v).map(appealView); });
+      return P("teacherPortalMyAppeals").then(list);
     },
     getAppeal: function (token, reference) {
-      return P("teacherPortalGetAppeal", { p_reference: String(reference || "") }).then(appealView);
+      return P("teacherPortalMyAppeal", { p_reference: String(reference || "") });
     },
     submitAppeal: function (token, input) {
-      return P("teacherPortalSubmitAppeal", { p: input || {} }).then(appealView);
+      return P("teacherPortalSendMyAppeal", { p: input || {} });
     },
     respondToAppeal: function (token, reference, input) {
-      return P("teacherPortalRespondAppeal", {
-        p_reference: String(reference || ""), p_message: (input && input.message) || "",
-        p_attachment_name: (input && input.attachmentName) || null,
-      }).then(appealView);
+      return P("teacherPortalReplyMyAppeal", {
+        p_reference: String(reference || ""), p_message: (input && input.message) || "", p_idempotency_key: input && input.idempotencyKey,
+      });
+    },
+    requestAppealReopen: function (token, reference, reason) {
+      return P("teacherPortalReopenMyAppeal", { p_reference: String(reference || ""), p_reason: String(reason || "") });
+    },
+
+    // Student appeals assigned to this teacher
+    listStudentAppeals: function (token, opts) {
+      opts = opts || {};
+      return P("teacherPortalStudentAppeals", { p: {
+        view: opts.view || "action", kind: opts.kind || "", q: opts.q || "", page: String(opts.page || 1),
+        pageSize: String(opts.pageSize || (ExamApp.teacherConfig && ExamApp.teacherConfig.pageSize) || 20),
+      } }).then(function (r) { list(r.items); return r; });
+    },
+    getStudentAppeal: function (token, reference) {
+      return P("teacherPortalStudentAppeal", { p_reference: String(reference || "") });
+    },
+    actOnStudentAppeal: function (token, input) {
+      input = input || {};
+      return P("teacherPortalStudentAppealAction", { p: {
+        reference: String(input.reference || ""), action: String(input.action || ""), message: String(input.message || ""),
+        version: input.version, idempotencyKey: input.idempotencyKey,
+      } });
+    },
+    uploadAppealFile: function (token, appealId, messageId, file, idempotencyKey) {
+      return A.uploadAppealFile(appealId, messageId, file, idempotencyKey);
+    },
+    getAppealFile: function (token, file) {
+      return A.getAppealFile(file);
     },
 
     // Examination codes

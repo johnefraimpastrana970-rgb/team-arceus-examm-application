@@ -74,7 +74,7 @@
       { key: "backups", label: "Backup & Recovery" },
     ] },
     { group: "Administration", items: [
-      { key: "requests", label: "Teacher Appeals" },
+      { key: "requests", label: "Appeal Management" },
       { key: "settings", label: "System Configuration" },
       { key: "reports", label: "Reports & Analytics" },
     ] },
@@ -93,7 +93,7 @@
     { label: "Add a teacher", href: function () { return routes.teachers + "?action=add"; } },
     { label: "Import teacher masterlist", href: function () { return routes.imports + "?kind=teacher"; } },
     { label: "Manage academic assignments", href: function () { return routes.academic; } },
-    { label: "Review teacher appeals", href: function () { return routes.requests + "?status=open"; } },
+    { label: "Review appeals", href: function () { return routes.requests; } },
     { label: "View audit & activity log", href: function () { return routes.activity; } },
   ];
 
@@ -285,7 +285,7 @@
     return { close: close };
   }
 
-  /* ---- notifications (hidden until a live notifications adapter exists) --- */
+  /* ---- notifications (hidden while the database has no notifications) ------ */
   function wireNotifications(root, token) {
     var menu = root.querySelector('[data-dropdown="notifications"]');
     var ops = ExamApp.adminOpsApi, U = ExamApp.adminUI;
@@ -293,7 +293,11 @@
     if (!ops || !U || ops.mode() !== "live") { menu.hidden = true; return; }
     var countEl = menu.querySelector("[data-notif-count]");
     function setCount(n) { countEl.hidden = !n; countEl.textContent = n > 9 ? "9+" : String(n); menu.querySelector("button").setAttribute("aria-label", "Notifications" + (n ? ", " + n + " unread" : "")); }
-    function refreshCount() { ops.listNotifications(token).then(function (r) { setCount(r.unread); }, function () { setCount(0); }); }
+    function refreshCount() {
+      return ops.listNotifications(token).then(function (r) { menu.hidden = false; setCount(r.unread); }, function (err) {
+        if (err && err.code === "MIGRATION_REQUIRED") { menu.hidden = true; clearInterval(timer); }   // not switched on yet
+      });
+    }
 
     function render(panel) {
       panel.innerHTML = "";
@@ -308,17 +312,22 @@
       ops.listNotifications(token).then(function (r) {
         list.innerHTML = "";
         setCount(r.unread);
+        if (r.overdue) list.appendChild(h("li", null, h("a", { class: "a-notif__item a-notif__item--overdue", href: routes.requests + "?view=overdue" },
+          h("span", { class: "a-notif__title" }, r.overdue + (r.overdue === 1 ? " appeal is" : " appeals are") + " overdue"))));
         if (!r.items.length) { list.appendChild(h("li", { class: "a-notif__empty text-muted" }, "No notifications.")); return; }
         r.items.forEach(function (n) {
-          var item = h("button", { type: "button", class: "a-notif__item" + (n.read ? "" : " is-unread") }, [
-            h("span", { class: "a-notif__row" }, [U.severityChip(n.severity), h("span", { class: "a-notif__source" }, n.source),
+          var item = h(n.href ? "a" : "button", { type: n.href ? null : "button", href: n.href || null, class: "a-notif__item" + (n.read ? "" : " is-unread") }, [
+            h("span", { class: "a-notif__row" }, [n.severity === "info" ? null : U.severityChip(n.severity), h("span", { class: "a-notif__source" }, n.source),
               h("time", { class: "a-notif__time", datetime: n.at, title: ui.formatDate(n.at) }, T.relative(n.at))]),
             h("span", { class: "a-notif__title" }, [n.title, n.read ? null : h("span", { class: "visually-hidden" }, " (unread)")]),
             h("span", { class: "a-notif__text" }, n.text),
           ]);
-          item.addEventListener("click", function () {
+          item.addEventListener("click", function (e) {
+            var go = n.href && !(e.ctrlKey || e.metaKey || e.shiftKey);
             if (n.read) return;
-            ops.markNotificationRead(token, n.id).then(function () { item.classList.remove("is-unread"); refreshCount(); });
+            if (go) e.preventDefault();                    // save "read" first, then open it
+            ops.markNotificationRead(token, n.id).then(function () { item.classList.remove("is-unread"); if (!go) refreshCount(); }, function () {})
+              .then(function () { if (go) location.href = n.href; });
           });
           list.appendChild(h("li", null, item));
         });
@@ -326,6 +335,8 @@
       }, function (err) { list.innerHTML = ""; list.appendChild(h("li", { class: "a-notif__empty" }, ui.errorMessage(err))); });
     }
     wireDropdown(menu, render);
+    menu.hidden = true;                                    // shown after the first answer
+    var timer = setInterval(function () { if (document.visibilityState === "visible" && menu.querySelector(".menu__panel").hidden) refreshCount(); }, 60000);
     refreshCount();
   }
 

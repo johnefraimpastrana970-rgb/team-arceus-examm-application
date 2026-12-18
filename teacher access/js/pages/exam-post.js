@@ -172,7 +172,7 @@
       "Attach an exam file, post it to a class and share the generated code. Students enter the code to open and answer it."));
     if (!can) {
       var d0 = h("div");
-      T.empty(d0, "Permission required", "Posting an exam needs the “upload files” and “generate exam codes” permissions. Request them in the Appeal Center.");
+      T.empty(d0, "Permission required", "Posting an exam needs the “upload files” and “generate exam codes” permissions. Request them in My Appeals.");
       ctx.root.appendChild(d0);
     } else {
       ctx.root.appendChild(form(ctx, reloadList));

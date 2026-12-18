@@ -16,11 +16,11 @@ function loadAdapter() {
   const calls = [];
   const window = { ExamApp: {
     ApiError: function (code, message) { this.code = code; this.message = message; },
-    teacherConfig: { pageSize: 20, appeals: { categories: { technical: "Technical problem" } } },
+    teacherConfig: { pageSize: 20 },
     teacherApi: { registerPartialAdapter: (mode, a) => { assert.equal(mode, "live"); Object.assign(registered, a); } },
     portalAcademicApi: { teacher: { portal: (name, params) => { calls.push({ name, params }); return Promise.resolve(
       name === "teacherPortalListActivity" ? { items: [{ id: "l1", action: "exam.code.reveal", target: "Midterm", result: "success", at: "x" }], total: 1, page: 1, pageSize: 20 }
-        : name === "teacherPortalGetAppeal" ? { reference: "TAP-ABCDEF", category: "technical", history: [] }
+        : name === "teacherPortalMyAppeal" ? { reference: "TCH-APL-2026-000001", categoryLabel: "Masterlist discrepancy", history: [] }
           : /List|listExam/i.test(name) ? [] : {}); } } },
   } };
   vm.runInNewContext(read("teacher access/js/services/teacher-live-portal.js"), { window });
@@ -29,7 +29,8 @@ function loadAdapter() {
 
 const PAGE_METHODS = ["listSubjects", "getSubject", "getDashboard", "getUnreadCount", "listNotifications", "markNotificationsRead",
   "listActivity", "listAnnouncements", "saveAnnouncement", "setAnnouncementPinned", "archiveAnnouncement", "deleteAnnouncement",
-  "listStudents", "getStudent", "getReport", "listAppeals", "getAppeal", "submitAppeal", "respondToAppeal",
+  "listStudents", "getStudent", "getReport", "getAppealOptions", "listAppeals", "getAppeal", "submitAppeal", "respondToAppeal", "requestAppealReopen",
+  "listStudentAppeals", "getStudentAppeal", "actOnStudentAppeal", "uploadAppealFile", "getAppealFile",
   "listExamCodes", "generateExamCode", "revealExamCode", "setExamCodeActive", "revokeExamCode"];
 
 test("every remaining Teacher page method has a live (Supabase) adapter", () => {
@@ -47,8 +48,8 @@ test("adapter calls only Teacher Portal RPCs and labels activity", async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0].params)), { p_page: 2, p_page_size: 20, p_group: "exam", p_result: "denied" });
   await registered.markNotificationsRead("t", "all");
   assert.equal(calls[1].params.p_ids, "all");
-  const appeal = await registered.getAppeal("t", "TAP-ABCDEF");
-  assert.equal(appeal.categoryLabel, "Technical problem");
+  const appeal = await registered.getAppeal("t", "TCH-APL-2026-000001");
+  assert.equal(appeal.categoryLabel, "Masterlist discrepancy");
   const api = read("js/services/portal-academic-api.js");
   new Set(calls.map((c) => c.name)).forEach((n) => assert.match(api, new RegExp(n + ': "')));
 });

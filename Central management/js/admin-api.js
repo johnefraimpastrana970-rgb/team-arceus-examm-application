@@ -50,9 +50,28 @@
     listClassMasterlists: { method: "GET",  path: "/api/admin/class-masterlists" },
     getClassMasterlist:   { method: "GET",  path: "/api/admin/class-masterlists/:classId" },
     listActivity:         { method: "GET",  path: "/api/admin/activity?page=" },
-    listTeacherAppeals:   { method: "GET",  path: "/api/admin/teacher-appeals?status=&q=&page=" },
-    getTeacherAppeal:     { method: "GET",  path: "/api/admin/teacher-appeals/:reference  (audited)" },
-    reviewTeacherAppeal:  { method: "POST", path: "/api/admin/teacher-appeals/:reference/review" },
+    listAppeals:          { method: "GET",  path: "/api/admin/appeals?view=&status=&kind=&category=&q=&page=" },
+    getAppealFilters:     { method: "GET",  path: "/api/admin/appeals/filters" },
+    getAppeal:            { method: "GET",  path: "/api/admin/appeals/:reference  (audited)" },
+    getAppealRecords:     { method: "GET",  path: "/api/admin/appeals/:reference/records" },
+    respondAppeal:        { method: "POST", path: "/api/admin/appeals/:reference/responses" },
+    investigateAppeal:    { method: "POST", path: "/api/admin/appeals/:reference/investigations" },
+    assignAppeal:         { method: "POST", path: "/api/admin/appeals/:reference/assignments" },
+    uploadAppealFile:     { method: "POST", path: "/api/admin/appeals/:reference/files" },
+    getAppealFile:        { method: "GET",  path: "/api/admin/appeals/:reference/files/:id" },
+    listAppealCategories: { method: "GET",  path: "/api/admin/appeal-categories" },
+    saveAppealCategory:   { method: "PUT",  path: "/api/admin/appeal-categories/:key" },
+    listRelatedAppeals:   { method: "GET",  path: "/api/admin/appeals/related?key=" },
+    dismissRelatedAppeals:{ method: "POST", path: "/api/admin/appeals/related/dismissals" },
+    saveAppealMonitor:    { method: "PUT",  path: "/api/admin/appeals/related/settings" },
+    listAppealIncidents:  { method: "GET",  path: "/api/admin/appeal-incidents?status=&page=" },
+    getAppealIncident:    { method: "GET",  path: "/api/admin/appeal-incidents/:reference" },
+    saveAppealIncident:   { method: "PUT",  path: "/api/admin/appeal-incidents/:reference" },
+    linkAppealIncident:   { method: "POST", path: "/api/admin/appeal-incidents/:reference/links" },
+    replyAppealIncident:  { method: "POST", path: "/api/admin/appeal-incidents/:reference/messages" },
+    getAppealRelated:     { method: "GET",  path: "/api/admin/appeals/:reference/related" },
+    getAppealSections:    { method: "GET",  path: "/api/admin/appeals/sections?from=&to=" },
+    getAppealReport:      { method: "GET",  path: "/api/admin/appeals/report?from=&to=&category=&program=" },
     importPreview:        { method: "POST", path: "/api/admin/imports  (validate + stage; saves nothing)" },
     importCommit:         { method: "POST", path: "/api/admin/imports/:batchId/commit" },
     importCancel:         { method: "POST", path: "/api/admin/imports/:batchId/cancel" },
@@ -105,10 +124,30 @@
     "listClassMasterlists", // (token) -> [ClassMasterlist]
     "getClassMasterlist",   // (token, classId) -> { masterlist, students: [{ studentId, fullName, status }] }
     "listActivity",  // (token, { page, pageSize }) -> { items, total, page, pages }
-    // Teacher appeals (Appeal Center submissions)
-    "listTeacherAppeals",  // (token, { status: ""|"open"|status, q, page, pageSize }) -> { items, total, page, pages, counts }
-    "getTeacherAppeal",    // (token, reference) -> Appeal (with teacher, history)   audited
-    "reviewTeacherAppeal", // (token, { reference, status, response, updatedAt }) -> Appeal   rejects VERSION_CONFLICT; the teacher is notified
+    // Appeal Management: every student and teacher appeal (20270102)
+    "listAppeals",         // (token, { view, status, kind, category, program, yearLevel, section, subject, teacher, term, from, to, handledBy, q, page }) -> { items, total, page, pages, counts }
+    "getAppealFilters",    // (token) -> { categories, programs, sections, subjects, teachers, terms }   values that exist in appeals
+    "getAppeal",           // (token, reference) -> Appeal (messages, files, history, investigations, can)   audited
+    "getAppealRecords",    // (token, reference) -> the academic records around the appeal (no examination answers)
+    "respondAppeal",       // (token, { reference, type, to, message, version, idempotencyKey }) -> { messageId, appeal }   always a message in the history
+    "investigateAppeal",   // (token, { reference, verification, findings, …, baseRevision }) -> Appeal   each save is a new revision
+    "assignAppeal",        // (token, { reference, role: "admin"|"teacher", to, reason, version }) -> Appeal
+    "uploadAppealFile",    // (token, appealId, messageId, { name, blob }) -> File
+    "getAppealFile",       // (token, File) -> { name, blob }
+    "listAppealCategories",// (token) -> [Category]
+    "saveAppealCategory",  // (token, Category) -> [Category]   switched off, never deleted
+    // Related appeals, incidents and reports (20270103)
+    "listRelatedAppeals",    // (token, { key? }) -> { settings, items } or one suggestion with its appeals   calculated; changes nothing
+    "dismissRelatedAppeals", // (token, { key, reason })   shown again after a newer report
+    "saveAppealMonitor",     // (token, { minPeople, days })
+    "listAppealIncidents",   // (token, { status, page }) -> { items, total, page, pages }
+    "getAppealIncident",     // (token, reference) -> Incident (items, possible, events)
+    "saveAppealIncident",    // (token, Incident) -> Incident   new ones need two appeals and how the relation was verified
+    "linkAppealIncident",    // (token, { reference, add | remove, reason }) -> Incident   the appeals do not change
+    "replyAppealIncident",   // (token, { reference, type, message, seenAt, idempotencyKey }) -> { sent, skipped, incident }
+    "getAppealRelated",      // (token, reference) -> { incident, openIncidents, suggestion }
+    "getAppealSections",     // (token, { from, to }) -> [{ section, category, people, students, … }]
+    "getAppealReport",       // (token, { from, to, category, program }) -> { totals, trend, by }   figures only
     // Masterlist imports (two steps; preview stores a batch, commit applies it once)
     "importPreview", // (token, { kind, rows, fileName, fileSha256, mapping }) -> Batch + { warnings }
     "importCommit",  // (token, batchId) -> Batch + { alreadyCommitted }   safe to retry
@@ -136,6 +175,9 @@
     importCommit: 120000,
     previewAcademicAssignments: 120000,
     importAcademicAssignments: 120000,
+    uploadAppealFile: 130000,
+    getAppealFile: 130000,
+    replyAppealIncident: 60000,
   };
 
   var adapters = {};

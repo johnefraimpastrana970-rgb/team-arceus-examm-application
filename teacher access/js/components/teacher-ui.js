@@ -74,6 +74,13 @@
     closed:    "Closed",
     unlocked:  "Answering",
     graded:    "Graded",
+    "under-teacher-review": "Under teacher review",
+    "awaiting-student": "Waiting for student",
+    escalated: "Sent to Super Admin",
+    "under-investigation": "Under investigation",
+    "awaiting-teacher": "Waiting for you",
+    "awaiting-admin": "Waiting for Super Admin",
+    reopened:  "Reopened",
   };
 
   function statusChip(status) {
@@ -365,12 +372,13 @@
     schedules: function (classId) { return R.schedules + (classId ? "?class=" + q(classId) : ""); },
     report: function (subjectId) { return R.reports + (subjectId ? "?subject=" + q(subjectId) : ""); },
     appeal: function (ref) { return R.appeals + (ref ? "?ref=" + q(ref) : ""); },
+    studentAppeal: function (ref) { return R.studentAppeals + (ref ? "?ref=" + q(ref) : ""); },
     activity: function (group) { return R.activity + (group ? "?group=" + q(group) : ""); },
     examPost: function (id) { return R.examPosts + (id ? "?id=" + q(id) : ""); },
     notification: function (n) {
       if (n.postId) return links.examPost(n.postId);
       if (n.examId) return n.type === "submission" ? links.grades(n.examId) : n.type === "approval" ? links.exam({ id: n.examId, status: /returned/i.test(n.title) ? "returned" : "x" }) : links.examPreview(n.examId);
-      if (n.appealRef) return links.appeal(n.appealRef);
+      if (n.appealRef) return n.appealKind === "student" ? links.studentAppeal(n.appealRef) : links.appeal(n.appealRef);
       if (n.classId) return n.type === "schedule" ? links.schedules() : n.type === "announcement" ? R.announcements : links.cls(n.classId);
       if (n.type === "admin") return R.notifications + "?type=admin";
       return null;
